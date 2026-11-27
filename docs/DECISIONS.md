@@ -5995,3 +5995,28 @@ LOC-01/03 and ACC-01.
 
 Use “Inquiries” and “للاستفسارات” above the footer email link. This supersedes
 the label wording in ORG-092. Requirements SUP-01, LOC-01/03 and ACC-01.
+
+## ORG-097 — Bring the staff workspace up to date, 27 November 2026
+
+The organizer requested updated staff content and clearer navigation and
+workflow after seeing January attendance dates in the dashboard. The overview
+uses the shared ORG-075 conference dates of 7–8 April 2027. Attendance totals
+depend on the saved check-in configuration. If those dates differ from the
+published days, the overview flags the mismatch, and Launch readiness marks
+the check incomplete. Super Admins can copy the approved days to the settings
+draft and review the change before saving. CSV export continues to reflect
+its source records and explains that older dates can appear.
+
+The follow-up removes the Check-in controls when the saved dates conflict
+with the confirmed conference dates. Check-in resumes when the approved days
+are saved through the existing Registration settings review. The Super Admin
+overview shows all verified participant accounts and separately shows accounts
+linked to the current edition. The edition-based lookup and exports keep their
+existing scope. A deployment with the older database reports the full total as
+unavailable until the reporting migration is applied.
+
+Under ORG-075/077, replacement workflow windows still require their own
+dates and times. Remove the superseded November opening copy and old abstract
+window preset. General conference admission remains free under ORG-056.
+Existing feature gates and permissions govern the navigation and actions.
+Requirements CFG-01, TIM-01, ADM-01/02/03/04, ROL-01/10, LOC-01/03 and ACC-01.

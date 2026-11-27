@@ -5,6 +5,7 @@ import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "../helpers/csp";
 import type { Role } from "../../src/lib/permissions/contract";
 import { ABSTRACT_RUBRIC } from "../../src/features/staff-portal/abstract-rubric";
+import { advisoryCopy } from "../../src/features/staff-portal/advisory-copy";
 import { screeningCopy } from "../../src/features/staff-portal/screening-copy";
 import type { ScreeningReview, ScreeningSettings } from "../../src/features/staff-portal/screening-contract";
 import { submissionWindowCopy } from "../../src/features/staff-portal/submission-window-copy";
@@ -110,22 +111,30 @@ for (const locale of ["en", "ar"] as const) {
 
 for (const locale of ["en", "ar"] as const) {
   const copy = researchCopy[locale];
-  test(`${locale} Super Admin fills published window without saving, then saves UTC and sees closed readiness`, async ({ page }, testInfo) => {
+  test(`${locale} Super Admin enters a window without saving, then saves UTC and sees closed readiness`, async ({ page }, testInfo) => {
     const f = await fixture(page, ["superAdmin"], { empty: true }), text = submissionWindowCopy[locale];
     await page.goto(`/${locale}/staff/science`); const section = page.getByTestId("submission-window");
     await expect(section).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
     await expect(section.getByLabel(text.opens, { exact: true })).toHaveValue("");
-    await section.getByRole("button", { name: text.suggestion, exact: true }).click();
-    await expect(section.getByLabel(text.opens, { exact: true })).toHaveValue("2026-11-23T00:00");
-    await expect(section.getByLabel(text.closes, { exact: true })).toHaveValue("2026-12-13T23:59");
+    await expect(section.getByLabel(text.closes, { exact: true })).toHaveValue("");
+    await section.getByLabel(text.opens, { exact: true }).fill("2027-02-03T09:30");
+    await section.getByLabel(text.closes, { exact: true }).fill("2027-03-04T18:45");
+    await expect(section.getByLabel(text.opens, { exact: true })).toHaveValue("2027-02-03T09:30");
+    await expect(section.getByLabel(text.closes, { exact: true })).toHaveValue("2027-03-04T18:45");
+    const tabs = advisoryCopy[locale];
+    await page.getByRole("tab", { name: tabs.advisory, exact: true }).click();
+    await expect(section).toBeHidden();
+    await page.getByRole("tab", { name: tabs.abstracts, exact: true }).click();
+    await expect(section.getByLabel(text.opens, { exact: true })).toHaveValue("2027-02-03T09:30");
+    await expect(section.getByLabel(text.closes, { exact: true })).toHaveValue("2027-03-04T18:45");
     expect(f.actions).toHaveLength(0);
     await expect(section.getByRole("switch", { name: text.enabled, exact: true })).not.toBeChecked();
     await expect(section.locator("[data-gate]")).toHaveCount(9);
     await section.getByRole("button", { name: text.save, exact: true }).click();
     await expect(section.locator('[data-gate="dates"]')).toHaveAttribute("data-ready", "true");
     await expect(section.locator(".staff-window-utc")).toHaveAttribute("dir", "ltr");
-    await expect(section.locator(".staff-window-utc time")).toHaveText(["2026-11-22T21:00:00.000Z", "2026-12-13T20:59:00.000Z"]);
-    expect(f.actions).toContainEqual(expect.objectContaining({ action: "save-window", version: 0, enabled: false, opensAt: "2026-11-22T21:00:00.000Z", closesAt: "2026-12-13T20:59:00.000Z" }));
+    await expect(section.locator(".staff-window-utc time")).toHaveText(["2027-02-03T06:30:00.000Z", "2027-03-04T15:45:00.000Z"]);
+    expect(f.actions).toContainEqual(expect.objectContaining({ action: "save-window", version: 0, enabled: false, opensAt: "2027-02-03T06:30:00.000Z", closesAt: "2027-03-04T15:45:00.000Z" }));
     await expect(section.locator('[data-gate="evidence"]')).toHaveCount(0);
     await expect(section.locator('[data-gate="similarity"]')).toContainText("ORG-070");
     await expect(section.getByRole("status")).toHaveText(text.closed);

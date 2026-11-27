@@ -1,7 +1,8 @@
 export const checkInCopy = {
   en: {
     intro: "Record conference attendance for the selected day. An internet connection is required.",
-    day: "Conference day", chooseDay: "Choose a day", noDays: "Conference days have not been set. Ask a Super Admin to add them in Registration settings.",
+    dateMismatch: "Check-in becomes available when the saved attendance dates match the published conference dates.",
+    day: "Attendance date", chooseDay: "Choose a day",
     entryPoint: "Entry point (optional)", entryHint: "Use the label agreed with your team.",
     camera: "Scan a ticket", start: "Start camera", stop: "Stop camera", next: "Scan next ticket", starting: "Opening camera…", scanning: "Point the camera at the ticket QR code. Scanning pauses after one ticket.",
     https: "Camera scanning requires HTTPS. You can still enter a reference code below.", permission: "Camera access was refused. Allow access in your browser, or enter the reference code below.",
@@ -23,7 +24,8 @@ export const checkInCopy = {
   },
   ar: {
     intro: "سجّل حضور المؤتمر لليوم المحدد. يلزم الاتصال بالإنترنت.",
-    day: "يوم المؤتمر", chooseDay: "اختر اليوم", noDays: "لم تُحدَّد أيام المؤتمر. اطلب من مشرف أعلى إضافتها في إعدادات التسجيل.",
+    dateMismatch: "يتاح تسجيل الحضور عند مطابقة تواريخ الحضور المحفوظة لموعد المؤتمر المنشور.",
+    day: "تاريخ تسجيل الحضور", chooseDay: "اختر اليوم",
     entryPoint: "نقطة الدخول (اختياري)", entryHint: "استخدم الاسم المتفق عليه مع فريقك.",
     camera: "مسح التذكرة", start: "تشغيل الكاميرا", stop: "إيقاف الكاميرا", next: "مسح التذكرة التالية", starting: "جارٍ تشغيل الكاميرا…", scanning: "وجّه الكاميرا إلى رمز QR في التذكرة. يتوقف المسح بعد قراءة تذكرة واحدة.",
     https: "يتطلب المسح بالكاميرا اتصال HTTPS. يمكنك إدخال الرمز المرجعي أدناه.", permission: "رُفض الوصول إلى الكاميرا. اسمح به من المتصفح، أو أدخل الرمز المرجعي أدناه.",

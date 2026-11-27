@@ -1,5 +1,33 @@
 # Progress and session handover
 
+## 27 November 2026 — Check-in dates and verified account totals
+
+- Production readback confirmed that Check-in uses the saved January dates and
+  the previous account metric counts only profiles linked to this edition.
+  The staff refresh now replaces Check-in controls with a repair message when
+  the saved days conflict with the confirmed April dates.
+- The Super Admin overview displays both the full verified participant account
+  total and the number linked to this edition. With the older database, the
+  full total appears unavailable. Edition export and search still use the
+  original scope.
+- Integrated the staff refresh with main at `f7e9d0c8`, retaining the protected
+  staff navigation improvements. Full ESLint, 5,799 unit tests and the
+  production build with TypeScript passed locally.
+- The organizer, Check-in, staff console, registration settings and Launch
+  readiness browser suites passed 196 cases with six expected profile skips.
+  Coverage includes the two account totals, older database response, account
+  visibility and CSV boundaries, stale-date recovery, and EN/AR desktop and
+  mobile layouts. Screenshots are in `.tools/staff-workflow-verification/`.
+- Another 16 focused browser checks passed for competition eligibility,
+  3MT-only routing, and single protected fetches in review and judging.
+- A disposable PostgreSQL 18.3 PGlite fixture applied
+  `20261127163803_staff_dashboard_verified_account_total.sql` and verified
+  current counts, Super Admin scope, anonymous and service role restrictions
+  and CSV exclusion. Native Supabase pgTAP is blocked locally because the
+  Docker daemon is unavailable.
+- Hosted settings, the database migration and deployment are pending.
+  Requirements CFG-01, CHK-02–05, ADM-01/03, SEC-02, ROL-01/10, LOC-01/03 and ACC-01.
+
 ## 27 November 2026 — Cross-platform release assurance
 
 - Added three GitHub release gate jobs covering the foundation, participant
@@ -99,6 +127,47 @@
   Supabase verification.
 - Requirements AUTH-03/05/07, PRV-02/05, SEC-01/02/06, LOC-01/03,
   ACC-01 and NFR-02.
+
+## 27 November 2026 — Staff dashboard content and workflows
+
+- ORG-097 implements the ORG-075 conference dates in the staff workspace.
+  The overview, Check-in, Registration settings and Launch readiness distinguish
+  confirmed dates from saved attendance dates. Old attendance totals are
+  withheld on the overview until the settings match. The settings editor can
+  copy the confirmed dates into an unsaved draft and retains the review step.
+- The overview highlights tasks with visible counts, including a direct link to
+  registration requests awaiting approval. Detailed statistics are grouped and
+  expandable. Counts refresh while the dashboard is visible and when staff
+  return. Failed refreshes label the last successful counts, while denied
+  responses clear private results. Reports explain their scope and show relevant
+  filters.
+- Navigation prioritizes working tools and groups registration setup. Updated
+  guidance covers free general attendance, early access, team priority,
+  scientific administration, competitions, and content and media. Removed the
+  stale abstract date preset and superseded early registration copy. Switching
+  between scientific tabs preserves in-progress edits.
+- No hosted setting change or activation was performed. Requirements CFG-01,
+  TIM-01, ADM-01/02/03/04, ROL-01/10, LOC-01/03 and ACC-01.
+- Verified with Node 24.21.0. Full ESLint, 5,713 unit tests, and the
+  production build including TypeScript passed. The initial 280-case staff
+  browser run had 262 passes, 10 profile skips, six ambiguous selectors and
+  two narrow-screen overflow failures. The final Chromium build passed all
+  48 applicable focused desktop and mobile cases after selector corrections,
+  with two designed desktop skips. This includes EN/AR reflow at 280 px
+  and 200% text, automatic refresh and stale data, permissions, CSV, content
+  editor focus and registration queue selection.
+- The final build also passed 34 competition staff and 30 research judging
+  browser checks with `playwright.competitions-staff.config.ts` and
+  `playwright.research-judging.config.ts staff-judges.spec.ts`.
+- Two emulated iPhone WebKit overview flows passed after a test-only CSP
+  adjustment for HTTP loopback. With the original policy, WebKit upgraded
+  local asset requests to HTTPS and the HTTP server could not hydrate the page.
+  Production CSP was untouched. Hosted WebKit was untested.
+- A production-mode local run with the staff gate off returned 404 for
+  both workspace locales, the filtered registration route and Check-in.
+  The organizer POST returned 503 with state closed. Browser and settings
+  fixtures used synthetic records. Physical devices and hosted rollout are
+  untested. Overview captures are in `.tools/staff-workflow-verification/`.
 
 ## 27 November 2026 — Footer inquiries label
 

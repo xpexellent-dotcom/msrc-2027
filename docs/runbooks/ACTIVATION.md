@@ -1,5 +1,11 @@
 # Activation — 15 November 2026
 
+> **27 November 2026 update.** The published conference dates are **7–8 April 2027**
+> under ORG-075. Public registration dates are pending under ORG-077. This packet
+> records the planned November 2026 opening procedure. For a future opening, use the
+> separately approved workflow windows and reconcile the saved settings, release
+> gates and opening script before execution. See the [decision register](../DECISIONS.md).
+
 Owner switch-on guide; prepared 22 October 2026. ENG-060; ORG-055/056/057;
 AUTH-01–06, REG-01–08, EML-01–05, CHK-01–05, PRV-03/05/06, SEC-01/02/06,
 INF-04–06 and REL-02/06. This document authorizes no hosted action by itself.
@@ -238,7 +244,10 @@ the real Super Admin application session for authorization and immutable audit.
    insert/update all settings with SQL and lose the audited save path.
 3. Have a second reader verify the **complete** indicator and these values:
 
-| Setting | Approved input / required decision |
+The early-access, opening and closing instants in this table record the
+November activation packet. Check separate approval for current workflow windows.
+
+| Setting | November 2026 packet value or current attendance reference |
 | --- | --- |
 | Attendance | Free, `payment_required=false`; manual approval still applies |
 | General capacity | 2000, owner-entered per ORG-051/055; no migration seed |
@@ -247,7 +256,7 @@ the real Super Admin application session for authorization and immutable audit.
 | Early/priority end and general opening | 18 November 2026, 20:00 Riyadh (`2026-11-18T17:00:00Z`); both window pairs must be populated |
 | Closing | 26 January 2027, 23:59 Riyadh (`2027-01-26T20:59:00Z`), ORG-057 |
 | `offer_window_hours` | 24, ORG-056 |
-| Conference days | `2027-01-27` and `2027-01-28`; separate scanner prerequisite |
+| Attendance dates | Published dates are `2027-04-07` and `2027-04-08` (ORG-075). Use Registration settings to review and save the approved attendance dates. Check-in and seat confirmation use the saved settings. |
 | Minimum age | 18 |
 | Remaining settings | Owner must supply `confirm_seat_lead_days`, `confirm_seat_response_hours`, `places_remaining_threshold`; do not copy synthetic/default proposals. `default_workshop_capacity` remains optional; `payment_window_hours` is unnecessary for free attendance. |
 
@@ -446,7 +455,11 @@ Also set `OUTBOX_ENABLED=false`, `OUTBOX_RESEND_ENABLED=false`,
 arrive. This does not stop participant/staff/Contact mail; use their own gates
 if the incident requires it. Do not rotate keys or delete queued messages.
 
-### B5. Open registration last, on opening night
+### B5. Historical opening switch for 15 November 2026
+
+The dated opening SQL below is retained as a historical record. A new release
+requires a reviewed opening script using the newly approved workflow windows,
+current terms, and confirmed attendance configuration.
 
 1. Complete every go/no-go row in [OPENING_NIGHT](OPENING_NIGHT.md#gono-go-record).
    Confirm the settings screen says complete, approved dates/capacity match,

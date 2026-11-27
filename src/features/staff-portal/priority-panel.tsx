@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/components/ui/link";
 import type { Locale } from "@/lib/i18n";
 import { staffCopy } from "./copy";
 import { consoleCopy } from "./console-copy";
@@ -29,7 +30,7 @@ export function PriorityPanel({ locale, data, busy, query, onQuery, onSearch, ac
   return <>
     <section className="staff-panel" aria-labelledby="staff-priority-title">
       <h2 id="staff-priority-title">{copy.areas.priority}</h2>
-      <p>{text.intro}</p>
+      <p>{text.intro}</p><p><Link href={`/${locale}/staff/early-access`}>{text.earlyAccessLink}</Link></p>
       <h3>{text.find}</h3><p className="staff-muted">{text.findHint}</p>
       <form className="staff-search" onSubmit={(event) => { event.preventDefault(); onSearch(); }}>
         <FormField id="staff-priority-search" type="search" label={copy.searchParticipants} value={query} onChange={(event) => onQuery(event.target.value)} maxLength={120} disabled={busy} />

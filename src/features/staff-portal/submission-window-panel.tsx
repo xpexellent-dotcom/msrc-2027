@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n";
-import { PUBLISHED_WINDOW, riyadhToUtc, utcToRiyadh, validWindow, WINDOW_GATES, windowReadiness, type SubmissionWindow } from "../submissions/submission-window";
+import { riyadhToUtc, utcToRiyadh, validWindow, WINDOW_GATES, windowReadiness, type SubmissionWindow } from "../submissions/submission-window";
 import type { ResearchPayload, ResearchResponse } from "./research-contract";
 
 import { submissionWindowCopy } from "./submission-window-copy";
@@ -26,7 +26,7 @@ export function SubmissionWindowPanel({ locale, initial, admin, busy, act, onSav
         <fieldset disabled={busy || !admin} className="staff-research-fields"><legend className="sr-only">{text.title}</legend>
           <div className="staff-research-grid">{([["window-opens", text.opens, opens, setOpens], ["window-closes", text.closes, closes, setCloses]] as const).map(([id, label, value, change]) => <div className="field" key={id}><label className="field-label" htmlFor={id}>{label}</label><input className="field-input" id={id} type="datetime-local" dir="ltr" value={value} onChange={(event) => change(event.target.value)} /></div>)}</div>
           <label><input type="checkbox" role="switch" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> {text.enabled}</label>
-          <div className="staff-actions"><Button type="button" variant="secondary" onClick={() => { setOpens(utcToRiyadh(PUBLISHED_WINDOW.opensAt)); setCloses(utcToRiyadh(PUBLISHED_WINDOW.closesAt)); }}>{text.suggestion}</Button><Button type="submit" disabled={!valid}>{text.save}</Button></div>
+          <div className="staff-actions"><Button type="submit" disabled={!valid}>{text.save}</Button></div>
         </fieldset>
       </form>
       <p>{text.utc}: <bdi className="staff-window-utc" dir="ltr"><time dateTime={initial.opensAt ?? undefined}>{initial.opensAt ?? "—"}</time><time dateTime={initial.closesAt ?? undefined}>{initial.closesAt ?? "—"}</time></bdi></p>

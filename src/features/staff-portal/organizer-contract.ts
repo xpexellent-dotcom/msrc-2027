@@ -1,5 +1,6 @@
 /** ENG-079 / ADM-01..04: server-authorized organizer projections only. */
 export const ORGANIZER_MODULES = ["registrations", "accounts", "orders", "submissions", "reviews", "accepted", "workshops", "attendance", "certificates", "announcements", "hackathon", "three_minute_thesis", "email_failures"] as const;
+export const ORGANIZER_ACCOUNT_TOTAL = { module: "accounts", dimension: "scope", value: "all_verified" } as const;
 /** Only modules backed by an existing immutable audit source are selectable. */
 export const ORGANIZER_AUDIT_MODULES = ["security", "authorization", "sessions", "staff_email", "participant", "participant_retention", "registrations", "registration_settings", "attendance", "media", "content", "site_import", "submissions", "announcements", "announcement_retention", "announcement_delivery", "identity_retention", "workshops", "certificates", "hackathon", "three_minute_thesis", "competitions", "reporting"] as const;
 export type OrganizerCell = { module: string; dimension: string; value: string; count: number | null };

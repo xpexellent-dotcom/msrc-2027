@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
+import { conferenceConfig } from "@/config/conference";
 import type { Locale } from "@/lib/i18n";
 import { formatStaffDate, formatStaffNumber } from "./console-shell";
 import { registrationSettingsCopy } from "./registration-settings-copy";
 import { parseConferenceDays } from "@/features/attendance/conference-days";
+import { StaffConferenceDateNotice } from "./conference-date-notice";
 import { registrationSettingsChanges, registrationSettingsComplete, riyadhLocalToTimestamp, timestampToRiyadhLocal } from "./registration-settings-validation";
 import type { StaffPayload, StaffRegistrationSettings, StaffRegistrationSettingsAudit, StaffRegistrationSettingsChanges, StaffRegistrationSettingsField, StaffRegistrationSettingsView, StaffResponse, StaffState } from "./ui-contract";
 
@@ -56,6 +58,7 @@ function SettingsEditor({ locale, data, available, busy, act, onResult }: Action
   // Untouched fields follow the current read; once editing starts, polling never replaces the owner's draft.
   const [draft, setDraft] = useState<Draft | null>(null), [confirmation, setConfirmation] = useState<Confirmation | null>(null), [message, setMessage] = useState("");
   const values = draft ?? initialDraft(data.settings), baseline = JSON.stringify(data.settings);
+  const publishedDays = conferenceConfig.dates;
   const confirmationHeading = useRef<HTMLHeadingElement>(null), feedback = useRef<HTMLParagraphElement>(null), reviewAction = useRef<HTMLDivElement>(null), restoreFocus = useRef(false);
   useEffect(() => {
     if (confirmation) confirmationHeading.current?.focus();
@@ -96,6 +99,7 @@ function SettingsEditor({ locale, data, available, busy, act, onResult }: Action
   return <section className="staff-panel staff-settings-editor" aria-labelledby="staff-settings-edit-title">
     <h2 id="staff-settings-edit-title">{text.title}</h2><p>{text.intro}</p>
     {available && !data.settings ? <p className="staff-note">{text.noSettings}</p> : null}
+    {available ? <StaffConferenceDateNotice locale={locale} savedDays={data.settings?.conference_days} /> : null}
     {message ? <p ref={feedback} tabIndex={-1} role="alert" className="staff-feedback">{message}</p> : null}
     {confirmation ? <section className="staff-settings-confirmation" aria-labelledby="staff-settings-confirm-title" data-testid="registration-settings-confirmation">
       <h3 id="staff-settings-confirm-title" ref={confirmationHeading} tabIndex={-1}>{text.confirmTitle}</h3>
@@ -110,6 +114,10 @@ function SettingsEditor({ locale, data, available, busy, act, onResult }: Action
         <FormField id="registration-settings-terms_version" label={text.fields.terms_version} hint={text.termsHint} maxLength={128} required value={values.terms_version} onChange={(event) => edit("terms_version", event.target.value)} />
         <FormField id="registration-settings-conference_days" label={text.fields.conference_days} hint={text.conferenceDaysHint} dir="ltr" maxLength={371}
           value={values.conference_days} onChange={(event) => edit("conference_days", event.target.value)} />
+        {publishedDays ? <div><Button variant="secondary" size="small" onClick={() => {
+          edit("conference_days", `${publishedDays.day1}, ${publishedDays.day2}`);
+          document.getElementById("registration-settings-conference_days")?.focus();
+        }}>{text.usePublishedDays}</Button></div> : null}
         <fieldset className="staff-settings-attendance" aria-describedby="registration-settings-payment-hint"><legend>{text.attendance}</legend>
           <div><label htmlFor="registration-settings-free"><input id="registration-settings-free" name="attendance" type="radio" checked={!values.payment_required} onChange={() => edit("payment_required", false)} />{text.free}</label>
             <label htmlFor="registration-settings-paid"><input id="registration-settings-paid" name="attendance" type="radio" checked={values.payment_required} onChange={() => edit("payment_required", true)} />{text.paid}</label></div>

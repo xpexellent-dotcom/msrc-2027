@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n";
 import { staffCopy } from "./copy";
+import { StaffConferenceDateNotice } from "./conference-date-notice";
 import { launchReadinessCopy } from "./launch-readiness-copy";
 import type { StaffLaunchReadiness, StaffReadinessStatus } from "./ui-contract";
 
@@ -16,6 +17,7 @@ export function LaunchReadinessPanel({ locale, data, areaFailure = false }: { lo
     <section className="staff-panel"><p>{copy.intro}</p><a href="https://github.com/xpexellent-dotcom/msrc-2027/blob/main/docs/runbooks/ACTIVATION.md" target="_blank" rel="noreferrer">{copy.guide}</a></section>
     {!data ? areaFailure ? null : <p role="status">{copy.loading}</p> : <>
       <section className="staff-panel" aria-labelledby="launch-checklist"><h2 id="launch-checklist">{copy.checklist}</h2>
+        <StaffConferenceDateNotice locale={locale} savedDays={data.settings?.conference_days} action="settings" />
         <ul className="staff-readiness-list">{data.checks.map((check) => <li key={check.key} data-testid={`launch-check-${check.key}`}><span>{copy.checks[check.key]}</span><Status locale={locale} status={check.status} /></li>)}</ul>
         <p className="staff-note">{copy.latestDrain}</p>
         <details><summary>{copy.checks.migrations}</summary><p>{copy.functionNote}</p><ul>{Object.entries(data.requiredRpcs).map(([key, present]) => <li key={key}>{copy.rpcs[key as keyof typeof copy.rpcs]}: {present ? copy.present : copy.missing}</li>)}</ul></details>

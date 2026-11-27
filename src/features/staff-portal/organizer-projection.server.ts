@@ -1,6 +1,7 @@
 import "server-only";
 import type { Role } from "@/lib/permissions/contract";
 import { csvDocument, type CsvValue } from "@/lib/csv";
+import { ORGANIZER_ACCOUNT_TOTAL } from "./organizer-contract";
 
 export const organizerModules = ["registrations", "accounts", "orders", "submissions", "reviews", "accepted", "workshops", "attendance", "certificates", "announcements", "hackathon", "three_minute_thesis", "email_failures"] as const;
 const moduleRoles: Record<string, readonly Role[]> = {
@@ -97,6 +98,7 @@ export function organizerExport(value: unknown, kind: string, roles: readonly Ro
       || typeof entry[0] !== "string" || !canReadOrganizerModule(roles, entry[0]) || module !== "all" && entry[0] !== module) return null;
     if (kind === "aggregate") {
       if (!organizerText(entry[1], 200) || !organizerText(entry[2], 300) || entry[3] !== null && !count(entry[3])) return null;
+      if (entry[0] === ORGANIZER_ACCOUNT_TOTAL.module && entry[1] === ORGANIZER_ACCOUNT_TOTAL.dimension && entry[2] === ORGANIZER_ACCOUNT_TOTAL.value) return null;
       if (!roles.includes("superAdmin") && (entry[3] === null || entry[3] < 5)) suppressed.add(JSON.stringify([entry[0], entry[1]]));
     } else {
       if (!organizerText(entry[1], 200) || !organizerText(entry[2], 100)

@@ -75,6 +75,7 @@ for (const locale of ["en", "ar"] as const) {
 test("Arabic judge route redirects to English; independent own card survives reload and can be submitted", async ({ page, context }, info) => {
   const f = await staffFixture(context, ["facultyJudge"], { assignments: [judgeAssignment] }), initialReads = reads(page);
   await page.goto("/ar/judge/research"); await expect(page).toHaveURL("/en/judge/research"); await expect(page.locator("html")).toHaveAttribute("lang", "en"); await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("link", { name: researchStaffCopy.en.staff, exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: researchStaffCopy.en.judgeTitle })).toBeVisible(); await expect(page.getByRole("heading", { name: title, exact: true }).first()).toBeVisible();
   expect(initialReads).toEqual([{ view: "judge_queue" }]);
   const result = await page.request.get("/api/staff-portal/research-event?view=judge_queue"); const body = await result.text(); expect(body).not.toContain("SYNTHETIC PRIVATE PRE-EVENT SCORE"); expect(body).not.toContain("SYNTHETIC PRIVATE REVIEWER NOTE");

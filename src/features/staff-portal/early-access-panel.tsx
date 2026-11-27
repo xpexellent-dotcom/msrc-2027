@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/components/ui/link";
 import type { Locale } from "@/lib/i18n";
 import { staffCopy } from "./copy";
 import { consoleCopy } from "./console-copy";
@@ -42,7 +43,7 @@ export function EarlyAccessPanel({ locale, data, busy, query, onQuery, onSearch,
   return <>
     <section className="staff-panel" aria-labelledby="staff-early-title">
       <h2 id="staff-early-title">{copy.areas["early-access"]}</h2>
-      <p>{text.intro}</p>
+      <p>{text.intro}</p><p><Link href={`/${locale}/staff/registration-settings`}>{text.scheduleLink}</Link></p>
       <form className="staff-early-form" onSubmit={(event) => { event.preventDefault(); void add(); }}>
         <label className="field" htmlFor="staff-early-emails"><span className="field-label">{text.paste}</span>
           <span className="field-hint" id="staff-early-hint">{text.pasteHint}</span>

@@ -1,6 +1,7 @@
 import "server-only";
 import { ROLES, type Role } from "@/lib/permissions/contract";
 import { evaluateActivationEnvironment } from "@/lib/activation/readiness";
+import { staffConferenceDayStatus } from "./conference-day-status";
 import type { StaffLaunchCheckKey, StaffLaunchReadiness, StaffReadinessStatus, StaffRegistrationSettingsView } from "./ui-contract";
 
 const booleans = ["participantAccountsEnabled", "participantPolicyComplete", "retentionEnabled", "outboxDeliveryEnabled", "outboxSweepsEnabled", "registrationSettingsComplete", "confirmationSettingsSet", "registrationEnabled", "conferenceDaysSet", "secondSuperAdminWithAuthenticator", "healthReady", "lastOutboxDrainObservable"] as const;
@@ -35,7 +36,7 @@ export function launchReadinessProjection(value: unknown, settings: StaffRegistr
   add("outboxDelivery", data.outboxDeliveryEnabled === true);
   add("outboxSweeps", data.outboxSweepsEnabled === true);
   add("outboxCap", (data.outboxDailyCap as number) > 0);
-  add("conferenceDays", data.conferenceDaysSet === true && data.conferenceDayCount === 2);
+  add("conferenceDays", data.conferenceDaysSet === true && staffConferenceDayStatus(settings.settings?.conference_days) === "matches");
   add("approvers", (staff.registrationWorkshopAdministrator as number) >= 2, "amber");
   add("checkInStaff", (staff.checkInStaff as number) >= 1);
   add("earlyAccess", (data.earlyAccessCount as number) > 0, "amber");

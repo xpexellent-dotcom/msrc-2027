@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/i18n";
 import type { Role } from "@/lib/permissions/contract";
 import { staffActionSummary, staffCopy } from "./copy";
 import { auditActionLabel, auditResultLabel, auditSearchQuery } from "./audit-labels";
-import { canChangeOwnPassword, STAFF_ROLES, staffMenu, type StaffMenuKey } from "./menu";
+import { canChangeOwnPassword, STAFF_ROLES, staffMenu, type StaffMenuKey, type StaffMenuOptions } from "./menu";
 import { PasswordChangeForm } from "./password-change-form";
 import { clearStaffDraft, normalizeStaffCode, requestStaff, updateStaffDraft, useStaffDraft } from "./staff-client";
 import { isStaffNavigationArea, type StaffAction, type StaffPayload, type StaffPerson, type StaffProfile, type StaffResponse, type StaffScreen, type StaffEmailPreview } from "./ui-contract";
@@ -29,6 +29,8 @@ import { CheckInPanel } from "./check-in-panel";
 import { ParticipantDetailPanel } from "./participant-detail-panel";
 import { MediaLibraryPanel } from "./media-library-panel";
 import { ContentEditorPanel } from "./content-editor-panel";
+import { contentCopy } from "./content-editor-copy";
+import { mediaCopy } from "./media-copy";
 import { ReviewPanel } from "./research-panel";
 import { ScienceWorkspace } from "./science-workspace";
 import { AnnouncementsPanel } from "@/features/announcements/staff-panel";
@@ -65,14 +67,21 @@ function PersonActions({ locale, person, actorId, busy, act }: { locale: Locale;
   </details>;
 }
 
-export function StaffPortal({ locale, screen, landing, initialProfile, initialPasswordChangeAvailable = false, initialEmailPreviews, initialNavigationFormToken, testMode = false }: { locale: Locale; screen: StaffScreen; landing?: LandingKey; initialProfile: StaffProfile | null; initialPasswordChangeAvailable?: boolean; initialEmailPreviews?: StaffEmailPreview[]; initialNavigationFormToken?: string; testMode?: boolean }) {
+export function StaffPortal({
+  locale, screen, landing, initialProfile, initialPasswordChangeAvailable = false, initialEmailPreviews, initialNavigationFormToken,
+  testMode = false, menuOptions, initialRegistrationFilter = "all",
+}: {
+  locale: Locale; screen: StaffScreen; landing?: LandingKey; initialProfile: StaffProfile | null; initialPasswordChangeAvailable?: boolean;
+  initialEmailPreviews?: StaffEmailPreview[]; initialNavigationFormToken?: string; testMode?: boolean;
+  menuOptions?: StaffMenuOptions; initialRegistrationFilter?: RegistrationFilter;
+}) {
   const copy = staffCopy[locale], router = useRouter(), draft = useStaffDraft();
   const [view, setView] = useState<StaffResponse>({ state: initialProfile ? "authenticated" : "ready", profile: initialProfile, emailPreviews: initialEmailPreviews });
   const [busy, setBusy] = useState(true), [outcome, setOutcome] = useState<string>(""), [query, setQuery] = useState("");
   const [signOutFailure, setSignOutFailure] = useState(false);
   const [participantDetail, setParticipantDetail] = useState<string | null>(null);
-  const [queueStatus, setQueueStatus] = useState<RegistrationFilter>("all"), [decidedText, setDecidedText] = useState("");
-  const queueStatusRef = useRef<RegistrationFilter>("all");
+  const [queueStatus, setQueueStatus] = useState<RegistrationFilter>(initialRegistrationFilter), [decidedText, setDecidedText] = useState("");
+  const queueStatusRef = useRef<RegistrationFilter>(initialRegistrationFilter);
   const [passwordChangeRequested, setPasswordChangeRequested] = useState(false);
   const activity = useRef(0), acknowledgedActivity = useRef(-1);
   const restores = useRef(new Set<AbortController>());
@@ -84,7 +93,7 @@ export function StaffPortal({ locale, screen, landing, initialProfile, initialPa
   const logoutRequested = useRef(false);
   const generation = useRef(0), alive = useRef(true), area = isStaffNavigationArea(screen) ? screen : undefined;
   const passwordChangeAvailable = view.passwordChangeAvailable ?? initialPasswordChangeAvailable;
-  const profile = view.profile ?? null, menu = profile ? staffMenu(profile.roles, { passwordChangeAvailable }) : [];
+  const profile = view.profile ?? null, menu = profile ? staffMenu(profile.roles, { ...menuOptions, passwordChangeAvailable }) : [];
   const permitted = screen === "security" ? passwordChangeAvailable && !!profile && canChangeOwnPassword(profile.roles) : screen === "certificates" ? !!profile?.roles.some((role) => role === "superAdmin" || role === "registrationWorkshopAdministrator") : screen === "announcements" ? !!profile?.roles.includes("superAdmin") : screen === "workshops" ? !!profile?.roles.some((role) => role !== "participant") : landing ? menu.some((entry) => entry.key === landing) : !area || menu.some((entry) => entry.key === area);
   const enrollment = view.enrollment ?? draft.enrollment;
   const verification = view.state === "pending-email" || view.state === "pending-totp" || view.state === "enroll-totp";
@@ -227,7 +236,7 @@ export function StaffPortal({ locale, screen, landing, initialProfile, initialPa
     <p data-testid="staff-current-roles">{copy.yourRoles}: {profile.roles.map((role) => copy.roleLabels[role]).join(locale === "ar" ? "، " : ", ")}</p>
     <details className="staff-role-details">
       <summary>{workspaceCopy[locale].capabilities}</summary>
-      <p data-testid="staff-action-summary">{staffActionSummary(locale, profile.roles, { passwordChangeAvailable })}</p>
+      <p data-testid="staff-action-summary">{staffActionSummary(locale, profile.roles, { ...menuOptions, passwordChangeAvailable })}</p>
     </details>
   </> : null;
   const heading = <div className="staff-heading">
@@ -243,8 +252,15 @@ export function StaffPortal({ locale, screen, landing, initialProfile, initialPa
   const searchArea = () => { setDecidedText(""); setOutcome(""); setBusy(true); void restore(undefined, query); };
   const workspace = <>
     {profile && !permitted ? <p role="alert">{copy.states.denied}</p> : null}
-    {profile && permitted && screen === "home" && !landing ? <OrganizerDashboard locale={locale} roles={profile.roles} formToken={view.formToken} passwordChangeAvailable={passwordChangeAvailable} /> : null}
-    {profile && permitted && landing === "content" ? <div className="staff-content-workspace"><ContentEditorPanel locale={locale} /><MediaLibraryPanel locale={locale} /></div> : profile && permitted && landing === "science" ? <ScienceWorkspace locale={locale} roles={profile.roles} /> : profile && permitted && landing === "review" ? <ReviewPanel roles={profile.roles} /> : profile && permitted && landing ? <StaffLanding locale={locale} area={landing} roles={profile.roles} /> : null}
+    {profile && permitted && screen === "home" && !landing ? <OrganizerDashboard key={[...profile.roles].sort().join(",")} locale={locale} roles={profile.roles} formToken={view.formToken} menu={menu} /> : null}
+    {profile && permitted && landing === "content" ? <div className="staff-content-workspace">
+      <nav className="staff-actions" aria-label={copy.areas.content}>
+        <Link href="#content-editor-title">{contentCopy[locale].title}</Link>
+        <Link href="#media-library-title">{mediaCopy[locale].title}</Link>
+      </nav>
+      <ContentEditorPanel locale={locale} />
+      <MediaLibraryPanel locale={locale} />
+    </div> : profile && permitted && landing === "science" ? <ScienceWorkspace locale={locale} roles={profile.roles} /> : profile && permitted && landing === "review" ? <ReviewPanel roles={profile.roles} /> : profile && permitted && landing ? <StaffLanding locale={locale} area={landing} roles={profile.roles} /> : null}
     {profile && permitted && screen === "security" ? <PasswordChangeForm locale={locale} busy={busy} act={act} /> : null}
     {profile && permitted && screen === "registration" ? <RegistrationQueue locale={locale} data={view.registration} busy={busy} status={queueStatus} onStatus={(value) => { setQueueStatus(value); queueStatusRef.current = value; setBusy(true); void restore(undefined, query); }} query={query} onQuery={setQuery} onSearch={searchArea} act={act} onDecided={setDecidedText} canExport={profile.roles.includes("superAdmin")} loadConfirmationPreview={() => requestStaff(undefined, { area: "registration-confirmation-preview" })} loadDetail={(requestId) => requestStaff(undefined, { area: "registration-detail", requestId })} /> : null}
     {profile && permitted && screen === "priority" ? <PriorityPanel locale={locale} data={view.priority} busy={busy} query={query} onQuery={setQuery} onSearch={searchArea} act={act} /> : null}

@@ -160,7 +160,12 @@ select pg_temp.reporting_claim(9962);
 select is(public.msrc_staff_dashboard('synthetic-reporting')->>'state','denied','Missing exact-session regular-staff email evidence denies reporting');
 select pg_temp.reporting_claim(9950);
 select is(public.msrc_staff_dashboard('synthetic-reporting-other')->>'state','denied','Staff edition authority cannot aggregate another edition');
-select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c where c->>'module'='accounts'),'7','Verified count excludes other-edition accounts');
+select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c
+ where c->>'module'='accounts' and c->>'value'='verified'),'7','Verified count excludes other-edition accounts');
+select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c
+ where c->>'module'='accounts' and c->>'dimension'='scope' and c->>'value'='all_verified'),
+ (select count(*)::text from msrc_participant.profiles p join auth.users u on u.id=p.actor_id
+ where p.state='verified' and u.email_confirmed_at is not null and u.deleted_at is null),'Super Admin sees all verified participant accounts');
 select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c where c->>'module'='registrations' and c->>'value'='pending_approval'),'6','Super Admin sees exact registration partition');
 select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c where c->>'module'='registrations' and c->>'value'='approved'),'1','Super Admin sees small cells without another edition leaking in');
 select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c where c->>'module'='registrations' and c->>'value'='cancelled'),'0','Super Admin sees explicit zero cells');
@@ -170,6 +175,8 @@ select is(public.msrc_staff_dashboard('synthetic-reporting')->>'state','ready','
 select throws_ok($$select * from msrc_staff.reporting_audit$$,'42501',null,'Authenticated role cannot bypass audit RPC projection');
 reset role;
 select pg_temp.reporting_claim(9951);
+select ok(not exists(select 1 from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c
+ where c->>'module'='accounts'),'Registrar receives neither verified account count');
 select ok(not exists(select 1 from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c where c->'count'<>'null'::jsonb),'Small and complementary dimension cells are suppressed for registrar');
 select is(public.msrc_staff_dashboard('synthetic-reporting')#>>'{dashboard,suppressionThreshold}','5','Suppression threshold documented in RPC contract');
 select is((select r->>3 from jsonb_array_elements(public.msrc_staff_dashboard_export('synthetic-reporting','registrations','aggregate')->'rows') r where r->>2='pending_approval'),null::text,'CSV statistics suppress even six-person complementary cell');
@@ -185,6 +192,8 @@ select ok(not exists(select 1 from jsonb_array_elements(public.msrc_staff_dashbo
  where not exists(select 1 from msrc_abstracts.assignments a where a.id::text=r->>1 and a.reviewer_id=auth.uid())),'Reviewer cannot infer foreign assignment references from export');
 select is(public.msrc_staff_dashboard_export('synthetic-reporting','submissions','operational')->>'state','denied','Reviewer cannot export submission metadata');
 select pg_temp.reporting_claim(9950);
+select is(public.msrc_staff_dashboard_export('synthetic-reporting','accounts','aggregate')->'rows',
+ '[["accounts","status","verified",7]]'::jsonb,'Edition account export omits the platform total');
 select is(public.msrc_staff_dashboard_export('synthetic-reporting','registrations','personal')->'columns','["module","reference","status","actorId","name","email"]'::jsonb,'Personal exports require explicit Super Admin columns');
 select is(public.msrc_staff_dashboard_export('synthetic-reporting','all','personal')->>'state','invalid','Personal export requires explicit module');
 select is(public.msrc_staff_dashboard_export('synthetic-reporting','registrations','aggregate','approved')->>'state','invalid','Statistics cannot be differenced through arbitrary status subsets');

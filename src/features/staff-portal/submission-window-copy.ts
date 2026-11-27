@@ -1,7 +1,7 @@
 export const submissionWindowCopy = {
   en: {
     title: "Submission window", opens: "Opens at (Asia/Riyadh)", closes: "Closes at (Asia/Riyadh)", enabled: "Accept submissions", save: "Save submission window", saved: "Submission window saved.",
-    suggestion: "Use published dates: 23 Nov – 13 Dec 2026", hint: "Enter Asia/Riyadh time (UTC+03:00). Values are stored explicitly in UTC. The opening instant is included; the closing instant is excluded. Suggested times are 00:00 open and 23:59 close. Filling does not save or open submissions.",
+    hint: "Enter the separately approved opening and closing times in Riyadh time (UTC+03:00). The form includes the opening time and stops accepting submissions at the closing time.",
     admin: "Only a Super Admin may change the window or switch.", readiness: "Readiness checklist (saved settings)", ready: "Ready", blocked: "Not ready", effective: "Submissions are effectively open.", closed: "Submissions remain closed until every gate is ready.", utc: "Saved UTC", observed: "Last checked", missing: "Window settings are not available. The database migration may not be installed.",
     gates: {
       enabled: ["Accept submissions", "Saved switch is on.", "Saved switch is off."], dates: ["Window dates", "Both dates are saved in order.", "Save both dates with closing after opening."],
@@ -14,7 +14,7 @@ export const submissionWindowCopy = {
   },
   ar: {
     title: "فترة تقديم الملخصات", opens: "موعد الفتح (آسيا/الرياض)", closes: "موعد الإغلاق (آسيا/الرياض)", enabled: "قبول الملخصات", save: "حفظ فترة التقديم", saved: "تم حفظ فترة التقديم.",
-    suggestion: "استخدام التواريخ المنشورة: ٢٣ نوفمبر – ١٣ ديسمبر ٢٠٢٦", hint: "أدخل الوقت بتوقيت آسيا/الرياض (UTC+03:00). تُخزَّن القيم صراحةً بتوقيت UTC. تشمل الفترة لحظة الفتح وتستثني لحظة الإغلاق. الوقت المقترح للفتح ٠٠:٠٠ وللإغلاق ٢٣:٥٩. تعبئة الحقول لا تحفظها ولا تفتح التقديم.",
+    hint: "أدخل موعدَي الفتح والإغلاق المعتمدَين بشكل مستقل بتوقيت الرياض (UTC+03:00). يبدأ قبول الملخصات في موعد الفتح ويتوقف في موعد الإغلاق.",
     admin: "يمكن للمشرف العام فقط تغيير الفترة أو مفتاح القبول.", readiness: "قائمة الجاهزية (الإعدادات المحفوظة)", ready: "جاهز", blocked: "غير جاهز", effective: "التقديم مفتوح فعليًا.", closed: "يبقى التقديم مغلقًا حتى تصبح جميع المتطلبات جاهزة.", utc: "القيم المحفوظة بتوقيت UTC", observed: "آخر تحقق", missing: "إعدادات الفترة غير متاحة. قد لا يكون ترحيل قاعدة البيانات مثبتًا.",
     gates: {
       enabled: ["قبول الملخصات", "مفتاح القبول المحفوظ مفعّل.", "مفتاح القبول المحفوظ متوقف."], dates: ["تواريخ الفترة", "تم حفظ التاريخين بالترتيب الصحيح.", "احفظ التاريخين بحيث يكون الإغلاق بعد الفتح."],

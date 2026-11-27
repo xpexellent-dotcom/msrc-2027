@@ -149,7 +149,7 @@ export function MediaLibraryPanel({ locale }: { locale: Locale }) {
     lock.current = false; setBusy(false); setProgress(null); setProcessing(false);
   }
   return <div className="staff-media-library" data-testid="media-library">
-    <section className="staff-panel" aria-labelledby="media-library-title"><h2 id="media-library-title">{text.title}</h2><p>{text.intro}</p><p className="staff-muted">{text.contentPending}</p>
+    <section className="staff-panel" aria-labelledby="media-library-title"><h2 id="media-library-title" tabIndex={-1}>{text.title}</h2><p>{text.intro}</p><p className="staff-muted">{text.contentPending}</p>
       {canImport ? <div className="staff-media-import"><p>{text.importHint}</p><Button variant="secondary" disabled={busy || !ready} onClick={() => setConfirmImport(true)}>{text.import}</Button>
         {confirmImport ? <div className="staff-media-confirmation" role="group" aria-label={text.importConfirm}><h3 ref={importHeading} tabIndex={-1}>{text.importConfirm}</h3><div className="staff-actions"><Button disabled={busy} onClick={() => void act({ action: "import-current-site" }, text.importSummary)}>{text.confirm} {text.import}</Button><Button variant="secondary" disabled={busy} onClick={() => setConfirmImport(false)}>{text.cancel}</Button></div></div> : null}
         {summary ? <dl className="staff-media-facts" aria-label={text.importSummary}>{(["mediaCreated", "mediaExisting", "contentCreated", "contentExisting"] as const).map((key) => <div key={key}><dt>{text[key]}</dt><dd>{formatStaffNumber(summary[key], locale)}</dd></div>)}</dl> : null}

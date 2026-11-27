@@ -6,6 +6,7 @@ import { StaffRpcMissingError, type StaffBackend, type NativeStaffSession } from
 import { resolveStaffConfig, type StaffConfig } from "@/features/staff-portal/config.server";
 import { staffCookie, staffFormToken } from "@/features/staff-portal/security.server";
 import { dashboardProjection, organizerExport } from "@/features/staff-portal/organizer-projection.server";
+import { ORGANIZER_ACCOUNT_TOTAL } from "@/features/staff-portal/organizer-contract";
 
 const origin = "http://127.0.0.1:3219", now = Date.parse("2026-10-25T08:00:00Z");
 const actorId = "79000000-0000-4000-8000-000000000001", sessionId = "79000000-0000-4000-8000-000000000002";
@@ -71,6 +72,23 @@ describe("ADM organizer server boundary", () => {
   });
   it("applies role projection even when a provider over-returns dashboard modules", async () => {
     roles = ["finance"]; const response = await handle(request({ action: "dashboard" })); expect((await response.json()).dashboard).toMatchObject({ cells: [], modules: [] });
+  });
+  it("shows the full verified total only to the authenticated Super Admin", async () => {
+    const total = { ...ORGANIZER_ACCOUNT_TOTAL, count: 26 };
+    const linked = { module: "accounts", dimension: "status", value: "verified", count: 0 };
+    replies.msrc_staff_dashboard = { state: "ready", dashboard: { cells: [total, linked], modules: ["accounts"], suppressionThreshold: 5 } };
+    const admin = await handle(request({ action: "dashboard" }));
+    expect((await admin.json()).dashboard).toMatchObject({ cells: [total, linked] });
+    roles = ["registrationWorkshopAdministrator"];
+    const registrar = await handle(request({ action: "dashboard" }));
+    expect((await registrar.json()).dashboard).toMatchObject({ cells: [], modules: [] });
+  });
+  it("rejects the dashboard-only participant total if it appears in a CSV response", async () => {
+    const { module, dimension, value } = ORGANIZER_ACCOUNT_TOTAL;
+    replies.msrc_staff_dashboard_export = { state: "ready", columns: ["module", "dimension", "value", "count"], rows: [[module, dimension, value, 26]] };
+    const response = await handle(request({ action: "export", module, kind: "aggregate" }));
+    expect(response.status).toBe(503);
+    expect(response.headers.get("content-type")).toContain("application/json");
   });
   it("keeps exact lookup in a POST RPC argument and rejects wildcards/unknown fields", async () => {
     expect((await handle(request({ action: "find", query: "synthetic@example.invalid" }))).status).toBe(200);

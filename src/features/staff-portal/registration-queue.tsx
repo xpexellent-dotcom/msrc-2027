@@ -39,7 +39,10 @@ export function RegistrationQueue({ locale, data, busy, status, onStatus, query,
   const detailHeading = useRef<HTMLHeadingElement>(null);
   // Move focus once the panel has rendered, so keyboard and screen-reader users land on it.
   useEffect(() => { if (detail) detailHeading.current?.focus(); }, [detail]);
-  const statusOf = (id: string) => requests.find((request) => request.id === id)?.status;
+  const selectedRequests = selectable.filter((request) => selected.includes(request.id));
+  const selectedIds = selectedRequests.map((request) => request.id);
+  const selectedPending = selectedRequests.filter((request) => request.status === "pending_approval").map((request) => request.id);
+  const selectedWaitlisted = selectedRequests.filter((request) => request.status === "waitlisted").map((request) => request.id);
 
   async function decide(action: "registration-approve" | "registration-waitlist" | "registration-offer", ids: string[]) {
     if (!ids.length) { onDecided(text.noneSelected); return; }
@@ -85,7 +88,7 @@ export function RegistrationQueue({ locale, data, busy, status, onStatus, query,
     {canExport ? <ConfirmationRound locale={locale} busy={busy} loadPreview={loadConfirmationPreview} act={act} onResult={onDecided} /> : null}
     {canExport ? <p className="staff-export"><Button size="small" variant="secondary" disabled={busy} onClick={() => void exportCsv()} data-testid="queue-export">{text.exportCsv}</Button><span className="staff-muted">{text.exportNote}</span></p> : null}
     {counts && !capacitySet ? <p className="staff-note" role="note">{text.capacityUnset}</p> : null}
-    <form className="staff-search staff-queue-filters" onSubmit={(event) => { event.preventDefault(); onSearch(); }}>
+    <form className="staff-search staff-queue-filters" onSubmit={(event) => { event.preventDefault(); setSelected([]); onSearch(); }}>
       <label className="field"><span className="field-label">{text.filter}</span>
         <select className="field-input" value={status} disabled={busy} onChange={(event) => { setSelected([]); onStatus(event.target.value as Filter); }}>
           {filters.map((value) => <option key={value} value={value}>{value in confirmation.filters ? confirmation.filters[value as keyof typeof confirmation.filters] : text.statuses[value as keyof typeof text.statuses]}</option>)}
@@ -94,11 +97,11 @@ export function RegistrationQueue({ locale, data, busy, status, onStatus, query,
       <FormField id="staff-queue-search" type="search" label={text.search} value={query} onChange={(event) => onQuery(event.target.value)} maxLength={120} disabled={busy} />
       <Button type="submit" disabled={busy}>{copy.search}</Button>
     </form>
-    {selected.length ? <div className="staff-bulk-bar" role="region" aria-label={text.selected(selected.length)}>
-      <span aria-live="polite">{text.selected(selected.length)}</span>
-      <Button size="small" disabled={busy || !capacitySet} onClick={() => void decide("registration-approve", selected)} data-testid="queue-approve-selected">{text.approveSelected}</Button>
-      <Button size="small" variant="secondary" disabled={busy || !capacitySet} onClick={() => void decide("registration-offer", selected.filter((id) => statusOf(id) === "waitlisted"))} data-testid="queue-offer-selected">{text.offerSelected}</Button>
-      <Button size="small" variant="secondary" disabled={busy} onClick={() => void decide("registration-waitlist", selected.filter((id) => statusOf(id) === "pending_approval"))}>{text.waitlistSelected}</Button>
+    {selectedIds.length ? <div className="staff-bulk-bar" role="region" aria-label={text.selected(selectedIds.length)}>
+      <span aria-live="polite">{text.selected(selectedIds.length)}</span>
+      <Button size="small" disabled={busy || !capacitySet} onClick={() => void decide("registration-approve", selectedIds)} data-testid="queue-approve-selected">{text.approveSelected}</Button>
+      <Button size="small" variant="secondary" disabled={busy || !capacitySet || !selectedWaitlisted.length} onClick={() => void decide("registration-offer", selectedWaitlisted)} data-testid="queue-offer-selected">{text.offerSelected}</Button>
+      <Button size="small" variant="secondary" disabled={busy || !selectedPending.length} onClick={() => void decide("registration-waitlist", selectedPending)}>{text.waitlistSelected}</Button>
     </div> : null}
     <p className="staff-muted">{copy.resultLimit}</p>
     <div className="staff-table-scroll" role="region" aria-label={copy.areas.registration} tabIndex={0}>
@@ -120,7 +123,7 @@ export function RegistrationQueue({ locale, data, busy, status, onStatus, query,
         </div></td>
       </tr>)}</tbody></table>
     </div>
-    {!requests.length ? <p>{counts ? copy.noRecords : text.closedNote}</p> : null}
+    {!requests.length && (counts || busy) ? <p role="status">{busy ? text.loading : text.empty}</p> : null}
     {detail ? <section className="staff-detail" aria-labelledby="staff-detail-title" data-testid="queue-detail">
       <div className="staff-detail-head"><h3 id="staff-detail-title" ref={detailHeading} tabIndex={-1}>{text.detailTitle}: <bdi>{detail.request.name}</bdi></h3>
         <Button size="small" variant="secondary" onClick={() => setDetail(null)}>{text.closeDetails}</Button></div>

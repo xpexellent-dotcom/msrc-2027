@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "../helpers/csp";
 import { openStaffNavigation } from "./helpers/navigation";
+import { conferenceDateLabel } from "../../src/config/conference";
 import { ROLES, type Role } from "../../src/lib/permissions/contract";
 import { staffCopy } from "../../src/features/staff-portal/copy";
 import { launchReadinessCopy } from "../../src/features/staff-portal/launch-readiness-copy";
@@ -10,7 +11,7 @@ import type { StaffLaunchReadiness, StaffLaunchCheckKey, StaffPayload, StaffResp
 /** Synthetic presentation only. Handler and SQL suites prove authorization and server evaluation. */
 function snapshot(): StaffLaunchReadiness {
   const keys: StaffLaunchCheckKey[] = ["migrations", "settings", "confirmationSettings", "participantAccounts", "participantPolicy", "retention", "outboxDelivery", "outboxSweeps", "outboxCap", "conferenceDays", "approvers", "checkInStaff", "earlyAccess", "secondSuperAdmin", "health", "latestDrain"];
-  return { checks: keys.map((key) => ({ key, status: key === "latestDrain" || key === "approvers" ? "amber" : key === "retention" ? "red" : "green" })),
+  return { checks: keys.map((key) => ({ key, status: key === "latestDrain" || key === "approvers" ? "amber" : key === "retention" || key === "conferenceDays" ? "red" : "green" })),
     environment: [
       { name: "PARTICIPANT_ACCOUNTS_ENABLED", present: true, valid: true, enabled: false, status: "amber" },
       { name: "REGISTRATION_IDENTITY_ENCRYPTION_KEYS", present: true, valid: true, status: "green" },
@@ -20,7 +21,7 @@ function snapshot(): StaffLaunchReadiness {
     requiredRpcs: { confirmation: true, participantAccounts: true, registration: true, registrationSettings: true, earlyAccess: true, tickets: true, checkIn: true, outbox: true, health: true },
     staffCounts: Object.fromEntries(ROLES.filter((role) => role !== "participant").map((role) => [role, role === "superAdmin" ? 2 : role === "registrationWorkshopAdministrator" || role === "checkInStaff" ? 1 : 0])) as StaffLaunchReadiness["staffCounts"],
     earlyAccessCount: 7, outboxDailyCap: 400, participantEmailDailyLimit: 80, superAdminsWithAuthenticatorCount: 2, registrationEnabled: false,
-    settings: { confirm_seat_lead_days: 7, confirm_seat_response_hours: 48, general_capacity: 42, priority_start_at: "2028-03-01T17:00:00Z", priority_end_at: "2028-03-03T17:00:00Z", general_opening_at: "2028-03-03T17:00:00Z", closing_at: "2028-03-10T17:00:00Z", conference_days: ["2028-03-11", "2028-03-12"] },
+    settings: { confirm_seat_lead_days: 7, confirm_seat_response_hours: 48, general_capacity: 42, priority_start_at: "2028-03-01T17:00:00Z", priority_end_at: "2028-03-03T17:00:00Z", general_opening_at: "2028-03-03T17:00:00Z", closing_at: "2028-03-10T17:00:00Z", conference_days: ["2027-01-27", "2027-01-28"] },
   };
 }
 async function fixture(page: Page, options: { roles?: Role[]; missing?: boolean } = {}) {
@@ -59,6 +60,10 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.getByTestId("launch-check-latestDrain")).toContainText(copy.status.amber);
     await expect(page.getByTestId("launch-check-settings")).toContainText(copy.status.green);
     await expect(page.getByTestId("launch-check-confirmationSettings")).toContainText(copy.status.green);
+    await expect(page.getByTestId("launch-check-conferenceDays")).toContainText(copy.status.red);
+    const notice = page.getByTestId("staff-attendance-date-notice");
+    await expect(notice).toContainText(conferenceDateLabel(locale));
+    await expect(notice.getByRole("link")).toHaveAttribute("href", `/${locale}/staff/registration-settings#registration-settings-conference_days`);
     await expect(panel).toContainText(copy.confirmationLead);
     await expect(panel).toContainText(copy.confirmationHours);
     await expect(panel.getByRole("link", { name: copy.guide })).toHaveAttribute("href", /\/docs\/runbooks\/ACTIVATION\.md$/);
