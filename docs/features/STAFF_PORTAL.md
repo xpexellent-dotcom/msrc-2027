@@ -47,10 +47,11 @@ in Arabic. Staff can see their current roles beneath the page title and expand
   accounts awaiting email verification, and verified accounts with a workflow
   record for the current edition. Confirmed email with pending account setup
   appears when applicable. The reporting migration is
-  `20261127163803_staff_dashboard_participant_account_status.sql`.
+  `20261130100507_staff_dashboard_participant_account_status.sql`.
   The older response still supplies the edition-linked count. The dashboard
   marks unavailable totals explicitly. The CSV and participant finder keep
-  their edition scope.
+  their edition scope. The RPC returns the new aggregate alongside the
+  edition dashboard object, preserving dashboard reads on older app builds.
 - The overview refreshes on demand, every minute while visible, on return to
   the tab and after reconnecting. It shows the last successful read in Riyadh
   time. A temporary failure or a 20-second timeout labels retained counts as

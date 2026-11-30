@@ -14,10 +14,17 @@
   correction and staff workspace changes described in the 27 November entry.
 - `pnpm check` passed with ESLint, TypeScript, 5,800 unit tests and the
   production build using Node 24.21.0 and pnpm 11.19.0.
+- The targeted EN/AR desktop and mobile staff browser run passed 196 cases
+  with six expected desktop-profile skips.
 - Scoped organizer Vitest run passed 47 tests. A disposable PostgreSQL 18.3
   run verified account classification, confirmation changes, legacy edition
   reporting, role boundaries and CSV scope. Native Supabase pgTAP could not
-  run on the local host because Docker Desktop was unavailable.
+  run on the local host because Docker Desktop was unavailable. GitHub's
+  native staff database job passed on the initial pull request revision.
+- Applied the reporting-only production migration as version
+  `20261130100507`. Readback confirmed the exact function body, existing
+  grants, anonymous denial, and unchanged edition reporting and settings.
+  The deployed app's existing parser also accepts the new SQL response.
 - Requirements AUTH-01/02, ADM-01–04, ROL-01/10, SEC-02, LOC-01/03 and ACC-01.
 
 ## 27 November 2026 — Check-in dates and verified account totals

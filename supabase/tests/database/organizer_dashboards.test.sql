@@ -159,7 +159,7 @@ declare n integer;modules jsonb;expected jsonb;begin
  return next is(modules,expected,'Dashboard exposes only authorized module cards for role '||n);
  return next is(public.msrc_staff_dashboard_export('synthetic-reporting','all','aggregate')->>'state','ready','Role can export only its projected aggregate statistics '||n);
  if n<>9950 then
- return next ok(not ((public.msrc_staff_dashboard('synthetic-reporting')->'dashboard') ? 'participantAccounts'),
+ return next ok(not (public.msrc_staff_dashboard('synthetic-reporting') ? 'participantAccounts'),
  'Platform participant account summary is Super Admin-only '||n);
  return next is(public.msrc_staff_dashboard_find('synthetic-reporting','registration-9901@example.invalid')->>'state','denied','Participant lookup is Super Admin-only '||n);
  return next is(public.msrc_staff_dashboard_audit('synthetic-reporting')->>'state','denied','Unified audit is Super Admin-only '||n);
@@ -191,12 +191,14 @@ select pg_temp.reporting_claim(9950);
 select is(public.msrc_staff_dashboard('synthetic-reporting-other')->>'state','denied','Staff edition authority cannot aggregate another edition');
 select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c
  where c->>'module'='accounts' and c->>'value'='verified'),'7','Verified count excludes other-edition accounts');
-select is(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,participantAccounts}',
+select is((select array_agg(k order by k) from jsonb_object_keys(public.msrc_staff_dashboard('synthetic-reporting')->'dashboard') k),
+ array['cells','modules','suppressionThreshold'],'Dashboard keys remain compatible with the previous app release');
+select is(public.msrc_staff_dashboard('synthetic-reporting')->'participantAccounts',
  '{"total":11,"verified":9,"pending":1,"finalizing":1}'::jsonb,
  'Super Admin sees live created accounts by verification state across editions, including suspended accounts');
 select is(public.msrc_participant_email_complete((select id from msrc_participant.operations
  where actor_id=pg_temp.registration_actor(9910) and state='applied'),true)->>'state','completed','Native confirmation completes the verification workflow');
-select is(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,participantAccounts}',
+select is(public.msrc_staff_dashboard('synthetic-reporting')->'participantAccounts',
  '{"total":11,"verified":10,"pending":1,"finalizing":0}'::jsonb,'Next dashboard read reflects the completed verification');
 select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c where c->>'module'='registrations' and c->>'value'='pending_approval'),'6','Super Admin sees exact registration partition');
 select is((select c->>'count' from jsonb_array_elements(public.msrc_staff_dashboard('synthetic-reporting')#>'{dashboard,cells}') c where c->>'module'='registrations' and c->>'value'='approved'),'1','Super Admin sees small cells without another edition leaking in');

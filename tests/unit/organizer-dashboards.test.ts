@@ -75,7 +75,7 @@ describe("ADM organizer server boundary", () => {
   it("shows the participant account summary only to the authenticated Super Admin", async () => {
     const participantAccounts = { total: 31, verified: 26, pending: 4, finalizing: 1 };
     const linked = { module: "accounts", dimension: "status", value: "verified", count: 0 };
-    replies.msrc_staff_dashboard = { state: "ready", dashboard: { cells: [linked], modules: ["accounts"], suppressionThreshold: 5, participantAccounts } };
+    replies.msrc_staff_dashboard = { state: "ready", dashboard: { cells: [linked], modules: ["accounts"], suppressionThreshold: 5 }, participantAccounts };
     const admin = await handle(request({ action: "dashboard" }));
     expect((await admin.json()).dashboard).toMatchObject({ cells: [linked], participantAccounts });
     roles = ["registrationWorkshopAdministrator"];
@@ -164,9 +164,10 @@ describe("ADM defense in depth for aggregates and exports", () => {
     const dashboard = { modules: ["accounts"], suppressionThreshold: 5, cells: [linked] };
     const summary = { total: 6, verified: 3, pending: 2, finalizing: 1 };
     expect(dashboardProjection(dashboard, ["superAdmin"])).toEqual(dashboard);
-    expect(dashboardProjection({ ...dashboard, participantAccounts: { ...summary, total: 7 } }, ["superAdmin"])).toEqual(dashboard);
-    expect(dashboardProjection({ ...dashboard, participantAccounts: { ...summary, email: "private@example.invalid" } }, ["superAdmin"])).toEqual(dashboard);
-    expect(dashboardProjection({ ...dashboard, participantAccounts: { total: 0, verified: 0, pending: 0, finalizing: 0 } }, ["superAdmin"])?.participantAccounts).toEqual(
+    expect(dashboardProjection(dashboard, ["superAdmin"], { ...summary, total: 7 })).toEqual(dashboard);
+    expect(dashboardProjection(dashboard, ["superAdmin"], { ...summary, email: "private@example.invalid" })).toEqual(dashboard);
+    expect(dashboardProjection({ ...dashboard, participantAccounts: summary }, ["superAdmin"])).toBeNull();
+    expect(dashboardProjection(dashboard, ["superAdmin"], { total: 0, verified: 0, pending: 0, finalizing: 0 })?.participantAccounts).toEqual(
       { total: 0, verified: 0, pending: 0, finalizing: 0 },
     );
   });

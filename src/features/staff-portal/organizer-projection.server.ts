@@ -31,10 +31,9 @@ function participantAccountSummary(value: unknown): OrganizerParticipantAccounts
   return { total, verified, pending, finalizing };
 }
 
-export function dashboardProjection(value: unknown, roles: readonly Role[]): OrganizerDashboardData | null {
+export function dashboardProjection(value: unknown, roles: readonly Role[], accountSummary?: unknown): OrganizerDashboardData | null {
   const row = organizerRecord(value);
-  if (!row || !(exact(row, ["cells", "modules", "suppressionThreshold"]) || exact(row, ["cells", "modules", "suppressionThreshold", "participantAccounts"]))
-    || row.suppressionThreshold !== 5 || !Array.isArray(row.modules)
+  if (!row || !exact(row, ["cells", "modules", "suppressionThreshold"]) || row.suppressionThreshold !== 5 || !Array.isArray(row.modules)
     || row.modules.length > organizerModules.length || !row.modules.every((entry) => organizerText(entry) && organizerModules.includes(entry as typeof organizerModules[number]))
     || new Set(row.modules).size !== row.modules.length || !Array.isArray(row.cells) || row.cells.length > 20000) return null;
   const modules = row.modules.filter((module) => canReadOrganizerModule(roles, module));
@@ -55,7 +54,7 @@ export function dashboardProjection(value: unknown, roles: readonly Role[]): Org
     suppressionThreshold: 5,
   };
   if (roles.includes("superAdmin") && modules.includes("accounts")) {
-    const participantAccounts = participantAccountSummary(row.participantAccounts);
+    const participantAccounts = participantAccountSummary(accountSummary);
     if (participantAccounts) dashboard.participantAccounts = participantAccounts;
   }
   return dashboard;

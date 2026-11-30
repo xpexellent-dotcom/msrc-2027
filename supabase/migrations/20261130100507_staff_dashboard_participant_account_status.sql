@@ -8,7 +8,7 @@ declare
  cells jsonb;
  super_admin boolean;
  participant_accounts jsonb;
- dashboard jsonb;
+ result jsonb;
 begin
  perform msrc_staff.reporting_guard();
  if msrc_staff.authorize(edition_key,null,false) is null then
@@ -24,7 +24,9 @@ begin
  ) order by s.module,s.dimension,s.value),'[]'::jsonb)
  into cells from safe s;
 
- dashboard := jsonb_build_object('cells',cells,'modules',to_jsonb(modules),'suppressionThreshold',5);
+ result := jsonb_build_object('state','ready','dashboard',jsonb_build_object(
+   'cells',cells,'modules',to_jsonb(modules),'suppressionThreshold',5
+ ));
  if super_admin and 'accounts'=any(modules) then
    -- The admission trigger creates the profile with the native user. A
    -- reservation or delivery attempt alone cannot create a reported account.
@@ -40,8 +42,9 @@ begin
    where u.deleted_at is null and u.is_anonymous is not true and nullif(btrim(u.email),'') is not null
      and not exists(select 1 from msrc_participant.subject_refs s where s.actor_id=p.actor_id and s.erased_at is not null);
 
-   dashboard := dashboard || jsonb_build_object('participantAccounts',participant_accounts);
+   -- Older app releases and exports read the existing dashboard field.
+   result := result || jsonb_build_object('participantAccounts',participant_accounts);
  end if;
- return jsonb_build_object('state','ready','dashboard',dashboard);
+ return result;
 end
 $$;

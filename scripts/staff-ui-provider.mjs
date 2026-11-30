@@ -63,7 +63,9 @@ const server = http.createServer(async (request, response) => {
   current.actions.push({ name, ...input });
   if (name === "msrc_staff_dashboard") {
     const state = current.dashboardState ?? "ready";
-    return send(response, state === "ready" ? { state, dashboard: current.dashboard } : { state });
+    if (state !== "ready") return send(response, { state });
+    const { participantAccounts, ...dashboard } = current.dashboard;
+    return send(response, { state, dashboard, ...(participantAccounts ? { participantAccounts } : {}) });
   }
   if (name === "msrc_staff_dashboard_find") return send(response, superAdmin ? { state: "ready", matches: current.matches ?? [] } : { state: "denied" });
   if (name === "msrc_staff_dashboard_audit") return send(response, superAdmin ? { state: "ready", events: current.events ?? [], hasMore: false } : { state: "denied" });
