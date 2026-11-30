@@ -69,8 +69,16 @@ function EntryTools({ locale, entry, busy, act, science, committee, eligibility,
 }
 export function StaffCompetitionWorkspace({ locale, roles, mode = "staff" }: { locale: Locale; roles: readonly Role[]; mode?: Mode }) {
   const copy = staffCompetitionCopy[locale], admin = roles.includes("superAdmin"), science = roles.includes("scientificAdministrator"), committee = roles.includes("judgingCommittee"), eligibility = roles.includes("registrationWorkshopAdministrator");
+  const hackathonReviewer = roles.includes("hackathonReviewer");
+  const thesisReviewer = roles.includes("threeMinuteThesisReviewer");
+  const judge = roles.includes("facultyJudge");
+  const canOpenStaff = admin || science || committee || eligibility;
+  const canOpenReviewer = admin || hackathonReviewer || thesisReviewer;
+  const canOpenJudge = admin || judge;
+  const canOpenHackathon = mode !== "reviewer" || admin || hackathonReviewer;
+  const canOpenThesis = mode === "staff" ? admin || science || committee : mode === "reviewer" ? admin || thesisReviewer : canOpenJudge;
   const [identityView, setIdentityView] = useState(eligibility && !science && !committee && !admin);
-  const [kind, setKind] = useState<CompetitionKind>("hackathon"), [data, setData] = useState<StaffCompetitionResponse>({ state: "loading" }), [settings, setSettings] = useState<StaffCompetitionResponse["policy"] | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
+  const [kind, setKind] = useState<CompetitionKind>(canOpenHackathon ? "hackathon" : "three_minute_thesis"), [data, setData] = useState<StaffCompetitionResponse>({ state: "loading" }), [settings, setSettings] = useState<StaffCompetitionResponse["policy"] | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const token = useRef<string | undefined>(undefined), lock = useRef(false), active = useRef(true), requests = useRef(new Set<AbortController>()), feedback = useRef<HTMLParagraphElement>(null), generation = useRef(0);
   const view = mode === "staff" ? kind === "hackathon" && identityView ? "eligibility" : "list" : mode === "judge" ? "judge_queue" : "queue";
   const error = useCallback((state: string) => state === "closed" ? copy.workflowClosed : state === "denied" ? copy.denied : state === "area-not-ready" ? copy.notReady : state === "invalid" ? copy.invalid : state === "limited" ? copy.limited : state === "conflict" ? copy.conflictState : state === "unavailable" ? copy.unavailable : copy.blocked, [copy]);
@@ -92,9 +100,23 @@ export function StaffCompetitionWorkspace({ locale, roles, mode = "staff" }: { l
   useEffect(() => { active.current = true; const pending = requests.current; void load(); return () => { active.current = false; for (const controller of pending) controller.abort(); }; }, [load]);
   useEffect(() => { if (message) feedback.current?.focus(); }, [message]);
   const act: Action = async (action, payload) => { if (lock.current || !token.current) return; lock.current = true; setBusy(true); setMessage(""); const value = await request({ action, payload }); if (active.current) { setMessage(ok(value.state) ? copy.saved : error(value.state)); if (ok(value.state) && action !== "file_read") await load(); setBusy(false); } lock.current = false; return value; };
-  const canScore = mode === "judge" ? roles.includes("facultyJudge") : roles.includes(kind === "hackathon" ? "hackathonReviewer" : "threeMinuteThesisReviewer");
+  const canScore = mode === "judge" ? judge : kind === "hackathon" ? hackathonReviewer : thesisReviewer;
   const exportRows = async () => { const value = await request({ view: "export" }); if (!ok(value.state) || !value.entries) { setMessage(error(value.state)); return; } const csvCell = (value: unknown) => '"' + String(value ?? "").replace(/^[\s=+@-]/, "'$&").replaceAll('"', '""') + '"'; const csv = [["Entry ID", "Type", "Title", "Status", "Track", "Eligibility", "Outcome"], ...value.entries.map((row) => [row.id, row.kind, row.title, row.status, row.track, row.eligibility, row.outcome])].map((row) => row.map(csvCell).join(",")).join("\r\n"); const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `${kind}-authorized-export.csv`; link.click(); URL.revokeObjectURL(url); };
-  return <div className="competition-staff-workspace" data-testid={`competition-${mode}`}><nav className="staff-actions" aria-label={copy.title}><Link href={`/${locale}/staff/competitions`}>{copy.staff}</Link><Link href="/en/reviewer/competitions" lang="en">{copy.reviewer}</Link><Link href="/en/judge/competitions" lang="en">{copy.judge}</Link></nav><Field id="competition-kind" label={copy.track}><select className="field-input" id="competition-kind" value={kind} onChange={(event) => { token.current = undefined; setMessage(""); setSettings(null); setData({ state: "loading" }); setKind(event.target.value as CompetitionKind); }}><option value="hackathon">{copy.hackathon}</option><option value="three_minute_thesis">{copy.three_minute_thesis}</option></select></Field><p ref={feedback} tabIndex={-1} role="status" className="staff-feedback">{busy ? copy.loading : message}</p>
+  return <div className="competition-staff-workspace" data-testid={`competition-${mode}`}>
+    {(canOpenStaff && mode !== "staff" || canOpenReviewer && mode !== "reviewer" || canOpenJudge && mode !== "judge") ? <nav className="staff-actions" aria-label={copy.title}>
+      {canOpenStaff && mode !== "staff" ? <Link href={`/${locale}/staff/competitions`}>{copy.staff}</Link> : null}
+      {canOpenReviewer && mode !== "reviewer" ? <Link href="/en/reviewer/competitions" lang="en" dir="ltr">{staffCompetitionCopy.en.reviewer}</Link> : null}
+      {canOpenJudge && mode !== "judge" ? <Link href="/en/judge/competitions" lang="en" dir="ltr">{staffCompetitionCopy.en.judge}</Link> : null}
+    </nav> : null}
+    {canOpenHackathon && canOpenThesis ? <Field id="competition-kind" label={copy.track}>
+      <select className="field-input" id="competition-kind" value={kind} disabled={busy} onChange={(event) => {
+        token.current = undefined; setMessage(""); setSettings(null); setData({ state: "loading" }); setKind(event.target.value as CompetitionKind);
+      }}>
+        <option value="hackathon">{copy.hackathon}</option>
+        <option value="three_minute_thesis">{copy.three_minute_thesis}</option>
+      </select>
+    </Field> : <p className="staff-muted">{copy[kind]}</p>}
+    <p ref={feedback} tabIndex={-1} role="status" className="staff-feedback">{busy ? copy.loading : message}</p>
     <div className="staff-actions">{mode === "staff" && kind === "hackathon" && (admin || eligibility && (science || committee)) ? <Button size="small" variant="secondary" disabled={busy} onClick={() => { setIdentityView((current) => !current); setData({ state: "loading" }); }}>{identityView ? frameworkStaffCopy[locale].scientificView : frameworkStaffCopy[locale].eligibilityView}</Button> : null}<Button variant="secondary" size="small" disabled={busy} onClick={() => { void load(); }}>{copy.refresh}</Button>{mode === "staff" && (science || admin) ? <Button variant="secondary" size="small" disabled={busy || !ok(data.state)} onClick={() => { void exportRows(); }}>{copy.export}</Button> : null}</div>
     {mode === "reviewer" && canScore ? <ActionForm name="Conflict-of-interest affiliations" busy={busy} button="Save affiliations" onSubmit={(form) => { void act("affiliations", { affiliations: String(form.get("competition-affiliations") ?? "").split("\n").map((line) => line.trim()).filter(Boolean) }); }}><Field id="competition-affiliations" label="Your affiliations — one per line" multiline /><p>Declare your current institutions before assignments. Conflicts are checked against the application roster and affiliation evidence.</p></ActionForm> : null}
     {!ok(data.state) ? <p role="status">{data.state === "loading" ? copy.loading : error(data.state)}</p> : mode === "staff" ? <>

@@ -4,8 +4,10 @@ import { expect, test, type Page } from "../helpers/csp";
 import { openStaffNavigation } from "./helpers/navigation";
 import { reviewCopy } from "../../src/features/staff-portal/research-copy";
 import { staffCopy } from "../../src/features/staff-portal/copy";
-import { consoleCopy } from "../../src/features/staff-portal/console-copy";
-import { staffMenu } from "../../src/features/staff-portal/menu";
+import { confirmationCopy } from "../../src/features/staff-portal/confirmation-copy";
+import { consoleCopy, workspaceCopy } from "../../src/features/staff-portal/console-copy";
+import { staffAreaHref, staffMenu } from "../../src/features/staff-portal/menu";
+import { organizerCopy } from "../../src/features/staff-portal/organizer-copy";
 import type { Role } from "../../src/lib/permissions/contract";
 import type { StaffEarlyAccessEntry, StaffPayload, StaffRegistrationHistoryRow, StaffRegistrationRequest, StaffResponse } from "../../src/features/staff-portal/ui-contract";
 
@@ -50,7 +52,7 @@ async function consoleFixture(page: Page, roles: Role[], options: { capacity?: n
     const request = route.request(), url = new URL(request.url());
     if (url.pathname === "/api/staff-portal/organizer") return route.fulfill({ json: { state: "ready", formToken: "synthetic-organizer-token", dashboard: { suppressionThreshold: 5, modules: ["registrations", "accounts"], cells: [
       { module: "registrations", dimension: "status", value: "pending_approval", count: 1999 }, { module: "accounts", dimension: "status", value: "verified", count: 128 },
-    ] } } });
+    ], participantAccounts: { total: 160, verified: 155, pending: 5, finalizing: 0 } } } });
     if (url.pathname === "/api/staff-portal/research") return route.fulfill({ json: { state: "ready", oversight: true, assignments: [], ownAffiliations: [], formToken: "synthetic-research-token" } });
     const base: StaffResponse = { state: "authenticated", profile: { actorId, name: "Synthetic Staff", roles }, formToken: "synthetic-console-token" };
     if (request.method() === "POST") {
@@ -94,7 +96,11 @@ async function consoleFixture(page: Page, roles: Role[], options: { capacity?: n
     if (area) reads.push(`${area}:${url.searchParams.get("status") ?? "all"}:${url.searchParams.get("q") ?? ""}`);
     let response: StaffResponse = base;
     if (area === "summary") response = { ...base, summary: { registration: counts(), participants: 128, staff: 9, auditLast24h: 41, priority: designations.filter((d) => d.active).length } };
-    if (area === "registration") { const status = url.searchParams.get("status"); response = { ...base, registration: { requests: status ? requests.filter((r) => r.status === status) : requests, counts: counts() } }; }
+    if (area === "registration") {
+      const status = url.searchParams.get("status"), query = url.searchParams.get("q")?.toLowerCase() ?? "";
+      const matched = requests.filter((row) => (!status || row.status === status) && (row.name.toLowerCase().includes(query) || row.email.toLowerCase().includes(query)));
+      response = { ...base, registration: { requests: matched, counts: counts() } };
+    }
     if (area === "registration-export") return options.exportRefused
       ? route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ state: "denied" }) })
       : route.fulfill({ contentType: "text/csv; charset=utf-8", headers: { "content-disposition": 'attachment; filename="registration-synthetic.csv"' }, body: "\uFEFFname,email\r\nSynthetic,a@example.invalid\r\n" });
@@ -126,25 +132,37 @@ async function shot(page: Page, name: string, project: string) {
 for (const locale of ["en", "ar"] as const) {
   const copy = staffCopy[locale], text = consoleCopy[locale];
 
-  test(`${locale} Super Admin sees every grouped work area and dashboard count`, async ({ page }, testInfo) => {
-    await consoleFixture(page, ["superAdmin"]);
+  test(`${locale} Super Admin sees active work areas in navigation and unavailable areas in the directory`, async ({ page }, testInfo) => {
+    const mock = await consoleFixture(page, ["superAdmin"]);
     await page.goto(`/${locale}/staff`);
     const overview = page.getByTestId("organizer-dashboard");
+    await overview.getByTestId("organizer-statistics-module-registrations").click();
     await expect(overview.getByTestId("organizer-cell-registrations-status-pending_approval")).toHaveText(locale === "en" ? "1,999" : "١٬٩٩٩");
-    await expect(overview.getByTestId("organizer-cell-accounts-status-verified")).toHaveText(locale === "en" ? "128" : "١٢٨");
+    await expect(overview.getByTestId("organizer-account-edition-linked")).toHaveText(locale === "en" ? "128" : "١٢٨");
     await shot(page, `${locale}-dashboard`, testInfo.project.name);
     const navigation = await openStaffNavigation(page, locale);
     const areas = staffMenu(["superAdmin"]);
+    const setup = navigation.locator(".staff-navigation-setup:visible");
+    await expect(setup).not.toHaveAttribute("open", "");
+    await setup.locator("summary").press("Enter");
+    await expect(setup).toHaveAttribute("open", "");
     const hrefs = await navigation.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")).sort());
-    expect(hrefs).toEqual([`/${locale}/staff`, ...areas.map((area) => `/${locale}/staff/${area.key}`)].sort());
+    expect(hrefs).toEqual([`/${locale}/staff`, ...areas.filter((area) => area.built).map((area) => staffAreaHref(locale, area))].sort());
     expect(await navigation.locator(".staff-navigation-group:visible").count()).toBeGreaterThan(1);
     await expect(navigation.getByRole("link", { name: text.overview, exact: true })).toHaveAttribute("aria-current", "page");
+    const unavailable = page.getByRole("region", { name: workspaceCopy[locale].groups.unavailable, exact: true });
     for (const area of areas.filter((entry) => !entry.built)) {
       const labels = staffCopy[area.englishOnly ? "en" : locale];
-      await expect(navigation.getByRole("link", { name: labels.areas[area.key] })).toContainText(labels.soon);
+      const name = `${labels.areas[area.key]} ${labels.soon}`;
+      await expect(navigation.getByRole("link", { name, exact: true })).toHaveCount(0);
+      await expect(unavailable.getByRole("link", { name, exact: true })).toHaveAttribute("href", staffAreaHref(locale, area));
     }
     await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
     await axe(page);
+    await overview.getByRole("link", { name: new RegExp(organizerCopy[locale].registrationApprovals) }).click();
+    await expect(page).toHaveURL(`/${locale}/staff/registration?status=pending_approval`);
+    await expect.poll(() => mock.reads).toContain("registration:pending_approval:");
+    await expect(page.getByTestId("queue-row")).toHaveCount(2);
   });
 
   test(`${locale} narrow work areas support keyboard navigation, skip and reflow`, async ({ page }, testInfo) => {
@@ -213,9 +231,35 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.locator(".staff-tag").first()).toHaveText(text.registration.priority);
     await shot(page, `${locale}-queue`, testInfo.project.name);
     await axe(page);
-    for (const row of await page.getByTestId("queue-row").all()) { const box = row.getByRole("checkbox"); if (await box.count()) await box.check(); }
+    const selectAll = page.getByRole("checkbox", { name: text.registration.selectAll, exact: true });
+    const filters = page.locator(".staff-queue-filters");
+    const search = filters.getByLabel(text.registration.search, { exact: true });
+    const submitSearch = filters.getByRole("button", { name: copy.search, exact: true });
+    await page.getByTestId("queue-row").first().getByRole("checkbox").check();
+    await expect(selectAll).toHaveJSProperty("indeterminate", true);
+    await selectAll.check();
     await expect(page.locator(".staff-bulk-bar")).toContainText(text.registration.selected(2));
-    await page.getByTestId("queue-approve-selected").click();
+    await search.fill("nothing-matches");
+    await submitSearch.click();
+    await expect(page.getByText(text.registration.empty, { exact: true })).toBeVisible();
+    await expect(page.locator(".staff-bulk-bar")).toHaveCount(0);
+    await search.clear();
+    await submitSearch.click();
+    await expect(page.getByTestId("queue-row")).toHaveCount(3);
+    await expect(selectAll).not.toBeChecked();
+    await selectAll.check();
+    const approve = page.getByTestId("queue-approve-selected");
+    await approve.focus();
+    await page.keyboard.press("Enter");
+    const review = page.getByRole("dialog", { name: text.registration.approveSelected });
+    await expect(review).toContainText(text.registration.reviewSelected(2));
+    await expect(review.getByRole("button", { name: confirmationCopy[locale].cancel })).toBeFocused();
+    expect(mock.actions.some((action) => action.action === "registration-approve")).toBe(false);
+    await page.keyboard.press("Escape");
+    await expect(review).toHaveCount(0);
+    await expect(approve).toBeFocused();
+    await approve.click();
+    await review.getByRole("button", { name: text.registration.approveSelected }).click();
     await expect.poll(() => mock.actions.find((action) => action.action === "registration-approve")?.requestIds?.sort()).toEqual([ids[0], ids[1]].sort());
     await expect(page.locator(".staff-feedback")).toContainText(text.registration.decided(2, 0, 0));
     await expect(page.getByTestId("queue-ticket")).toHaveText(Array(3).fill(text.registration.ticketStatuses.issued));
@@ -231,7 +275,8 @@ for (const locale of ["en", "ar"] as const) {
   });
 
   test(`${locale} organizing-team priority needs a reason and is Super Admin only`, async ({ page }, testInfo) => {
-    const mock = await consoleFixture(page, ["superAdmin"]);
+    const options: { missingAction?: StaffPayload["action"] } = { missingAction: "priority-set" };
+    const mock = await consoleFixture(page, ["superAdmin"], options);
     await page.goto(`/${locale}/staff/priority`);
     await expect(page.locator(".staff-candidates").first()).toContainText("Synthetic Volunteer");
     await page.getByLabel(copy.searchParticipants).fill("candidate");
@@ -240,9 +285,15 @@ for (const locale of ["en", "ar"] as const) {
     await add.click();
     await expect(page.getByText(text.priority.reasonRequired)).toBeVisible();
     expect(mock.actions.some((action) => action.action === "priority-set")).toBe(false);
-    await page.locator("#priority-add-21000000-0000-4000-8000-0000000000c1").fill("Registration desk volunteer");
+    const reason = page.locator("#priority-add-21000000-0000-4000-8000-0000000000c1");
+    await reason.fill("Registration desk volunteer");
     await add.click();
-    await expect.poll(() => mock.actions.find((action) => action.action === "priority-set")?.reason).toBe("Registration desk volunteer");
+    await expect(page.locator(".staff-feedback")).toContainText(copy.states["area-not-ready"]);
+    await expect(reason).toHaveValue("Registration desk volunteer");
+    options.missingAction = undefined;
+    await add.click();
+    await expect.poll(() => mock.actions.filter((action) => action.action === "priority-set").length).toBe(2);
+    await expect(page.locator(".staff-feedback")).toContainText(copy.states.updated);
     await shot(page, `${locale}-priority`, testInfo.project.name);
     await axe(page);
   });
@@ -302,6 +353,10 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.getByTestId("early-row").getByRole("checkbox")).not.toBeChecked();
     await page.getByTestId("early-row").getByRole("checkbox").check();
     await page.getByTestId("early-remove-selected").click();
+    const review = page.getByRole("dialog", { name: early.removeSelected });
+    await expect(review).toContainText(early.reviewRemove(1));
+    expect(mock.actions.filter((action) => action.action === "early-access-remove")).toHaveLength(1);
+    await review.getByRole("button", { name: early.removeSelected }).click();
     await expect.poll(() => mock.actions.filter((action) => action.action === "early-access-remove").at(-1)?.entryIds).toEqual(["21000000-0000-4000-8000-000000000004"]);
     await expect(page.locator(".staff-feedback")).toHaveText(early.removed(1));
     await expect(page.getByTestId("early-row")).toHaveCount(0);
@@ -362,6 +417,8 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.getByText(reviewCopy.oversight)).toBeVisible();
     await page.goto(`/${locale}/staff/finance`);
     await expect(page.locator(".staff-landing h2")).toHaveText(text.landing.areas.finance.title);
+    const navigation = await openStaffNavigation(page, locale);
+    await expect(navigation.getByRole("link", { name: copy.areas.finance })).toHaveAttribute("aria-current", "page");
     await expect(page.locator(".staff-oversight")).toHaveCount(0);
     await axe(page);
   });
@@ -395,7 +452,8 @@ for (const locale of ["en", "ar"] as const) for (const action of ["early-access-
 
 for (const locale of ["en", "ar"] as const) test(`${locale} waitlisted requests can be offered a seat, and details show complete request history`, async ({ page }, testInfo) => {
   const text = consoleCopy[locale].registration;
-  const mock = await consoleFixture(page, ["superAdmin"]);
+  const options: { missingArea?: string } = {};
+  const mock = await consoleFixture(page, ["superAdmin"], options);
   await page.goto(`/${locale}/staff/registration`);
   await page.getByTestId("queue-row").nth(1).getByRole("button", { name: text.waitlist, exact: true }).click();
   await expect(page.getByTestId("queue-row").nth(1)).toContainText(text.statuses.waitlisted);
@@ -403,7 +461,8 @@ for (const locale of ["en", "ar"] as const) test(`${locale} waitlisted requests 
   await expect.poll(() => mock.actions.find((action) => action.action === "registration-offer")?.requestIds).toEqual([ids[1]]);
   await expect(page.locator(".staff-feedback")).toContainText(text.decided(0, 0, 0, 1));
   await expect(page.getByTestId("queue-row").nth(1)).toContainText(text.offerEnds);
-  await page.getByTestId("queue-row").nth(1).getByRole("button", { name: new RegExp(text.details) }).click();
+  const detailTrigger = page.getByTestId("queue-row").nth(1).getByRole("button", { name: new RegExp(text.details) });
+  await detailTrigger.click();
   const detail = page.getByTestId("queue-detail");
   await expect(detail.getByRole("heading", { level: 3 })).toBeFocused();
   await expect(detail).toContainText("SYNTHETIC1234");
@@ -421,6 +480,14 @@ for (const locale of ["en", "ar"] as const) test(`${locale} waitlisted requests 
   await axe(page);
   await detail.getByRole("button", { name: text.closeDetails }).click();
   await expect(detail).toHaveCount(0);
+  await expect(detailTrigger).toBeFocused();
+  options.missingArea = "registration-detail";
+  await detailTrigger.press("Enter");
+  await expect(detail.getByRole("alert")).toHaveText(staffCopy[locale].states["area-not-ready"]);
+  await expect(detail).not.toContainText("SYNTHETIC1234");
+  await page.keyboard.press("Escape");
+  await expect(detail).toHaveCount(0);
+  await expect(detailTrigger).toBeFocused();
 });
 
 for (const locale of ["en", "ar"] as const) for (const revokedTicket of [false, true]) test(`${locale} ${revokedTicket ? "revoked" : "issued"} ticket indicator appears in queue and request details`, async ({ page }, testInfo) => {

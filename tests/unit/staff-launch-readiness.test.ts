@@ -144,6 +144,10 @@ describe("bounded readiness projection", () => {
     expect(launchReadinessProjection({ ...input, confirmationSettingsSet: true }, timing, environment)?.checks).toContainEqual({ key: "confirmationSettings", status: "green" });
     expect(launchReadinessProjection({ ...input, confirmationSettingsSet: true }, oneDay, environment)).toBeNull();
     expect(launchReadinessProjection(input, settings, environment)).toBeNull();
+    const twoDays = { ...input, conferenceDayCount: 2, confirmationSettingsSet: true };
+    const withDays = (conference_days: string[]) => ({ ...timing, settings: { ...timing.settings, conference_days } });
+    expect(launchReadinessProjection(twoDays, withDays(["2027-01-27", "2027-01-28"]), environment)?.checks).toContainEqual({ key: "conferenceDays", status: "red" });
+    expect(launchReadinessProjection(twoDays, withDays(["2027-04-07", "2027-04-08"]), environment)?.checks).toContainEqual({ key: "conferenceDays", status: "green" });
   });
   it("requires the participant runtime and database email budgets to match", () => {
     expect(launchReadinessProjection(aggregate(), settings, { ...environment, PARTICIPANT_AUTH_EMAIL_DAILY_LIMIT: "41" })?.checks).toContainEqual({ key: "participantPolicy", status: "red" });

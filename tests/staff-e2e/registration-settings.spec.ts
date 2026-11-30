@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "../helpers/csp";
 import { openStaffNavigation } from "./helpers/navigation";
+import { conferenceDateLabel } from "../../src/config/conference";
 import { staffCopy } from "../../src/features/staff-portal/copy";
 import { registrationSettingsCopy } from "../../src/features/staff-portal/registration-settings-copy";
 import type { Role } from "../../src/lib/permissions/contract";
@@ -79,20 +80,27 @@ for (const locale of ["en", "ar"] as const) {
     const editor = page.getByRole("region", { name: copy.title, exact: true });
     const input = page.getByLabel(copy.fields.conference_days, { exact: true });
     await expect(input).toHaveValue(""); await expect(input).toHaveAttribute("dir", "ltr");
-    for (const value of ["2027-02-29", "2027-01-27,2027-01-27"]) {
+    const notice = page.getByTestId("staff-attendance-date-notice");
+    await expect(notice).toContainText(conferenceDateLabel(locale));
+    for (const value of ["2027-02-29", "2027-04-07,2027-04-07"]) {
       await input.fill(value); await page.getByTestId("registration-settings-review").click();
       await expect(editor.getByRole("alert")).toHaveText(copy.invalidConferenceDays);
       await expect(editor.getByRole("alert")).toBeFocused();
       expect(mock.actions).toHaveLength(0);
     }
-    await input.fill("2027-01-28, 2027-01-27"); await page.getByTestId("registration-settings-review").click();
+    await page.getByRole("button", { name: copy.usePublishedDays, exact: true }).click();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("2027-04-07, 2027-04-08");
+    expect(mock.actions).toHaveLength(0);
+    await input.fill("2027-04-08, 2027-04-07"); await page.getByTestId("registration-settings-review").click();
     const confirmation = page.getByTestId("registration-settings-confirmation");
     await expect(confirmation).toContainText(copy.fields.conference_days);
     await axe(page, locale);
     await page.getByTestId("registration-settings-confirm").click();
     expect(mock.actions).toHaveLength(1);
-    expect(mock.actions[0].changes?.conference_days).toEqual(["2027-01-27", "2027-01-28"]);
-    await expect(input).toHaveValue("2027-01-27, 2027-01-28");
+    expect(mock.actions[0].changes?.conference_days).toEqual(["2027-04-07", "2027-04-08"]);
+    await expect(input).toHaveValue("2027-04-07, 2027-04-08");
+    await expect(notice).toHaveCount(0);
     await expect(page.getByTestId("registration-settings-history-entry")).toContainText(copy.fields.conference_days);
     await input.fill(""); await page.getByTestId("registration-settings-review").click();
     await page.getByTestId("registration-settings-confirm").click();

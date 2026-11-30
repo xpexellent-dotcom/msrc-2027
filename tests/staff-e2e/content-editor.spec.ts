@@ -72,6 +72,12 @@ for (const locale of ["en", "ar"] as const) {
     const details = editor.getByRole("region", { name: copy.details, exact: true });
     await details.getByLabel(copy.nameEn, { exact: true }).fill("Synthetic speaker");
     await details.getByLabel(copy.titleEn, { exact: true }).fill("Synthetic role");
+    const pageSections = page.getByRole("navigation", { name: staff.areas.content, exact: true });
+    await pageSections.getByRole("link", { name: media.title, exact: true }).press("Enter");
+    await expect(page.getByRole("heading", { name: media.title, exact: true })).toBeFocused();
+    await pageSections.getByRole("link", { name: copy.title, exact: true }).press("Enter");
+    await expect(page.getByRole("heading", { name: copy.title, exact: true })).toBeFocused();
+    await expect(details.getByLabel(copy.nameEn, { exact: true })).toHaveValue("Synthetic speaker");
     await expect(details.getByLabel(copy.nameAr, { exact: true })).toHaveAttribute("dir", "rtl");
     await expect(details.getByLabel(copy.nameEn, { exact: true })).toHaveAttribute("dir", "ltr");
     await details.getByRole("button", { name: copy.save, exact: true }).click();

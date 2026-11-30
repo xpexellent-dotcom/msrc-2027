@@ -13,7 +13,10 @@ describe("launch readiness server route", () => {
     vi.mocked(readStaffPageState).mockResolvedValue({ profile: { actorId: "synthetic", name: "Synthetic Owner", roles: ["superAdmin"] }, testMode: true });
     const page = await StaffPage({ params: Promise.resolve({ locale }), screen: "launch-readiness" });
     expect(page.props.screen).toBe("launch-readiness");
-    expect(Object.keys(page.props).sort()).toEqual(["initialEmailPreviews", "initialPasswordChangeAvailable", "initialProfile", "landing", "locale", "screen", "testMode"]);
+    expect(Object.keys(page.props).sort()).toEqual([
+      "initialEmailPreviews", "initialPasswordChangeAvailable", "initialProfile", "initialRegistrationFilter",
+      "landing", "locale", "menuOptions", "screen", "testMode",
+    ]);
   });
   it.each(ROLES.filter((role) => role !== "superAdmin"))("denies the direct route for %s", async (role) => {
     vi.mocked(readStaffPageState).mockResolvedValue({ profile: { actorId: "synthetic", name: "Synthetic Staff", roles: [role] }, testMode: true });

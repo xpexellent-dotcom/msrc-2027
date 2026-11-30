@@ -3,7 +3,7 @@ import { expect, test, type Page } from "../helpers/csp";
 import { openStaffNavigation } from "./helpers/navigation";
 import { staffCopy } from "../../src/features/staff-portal/copy";
 import { auditActionLabel, auditResultLabel } from "../../src/features/staff-portal/audit-labels";
-import { staffMenu } from "../../src/features/staff-portal/menu";
+import { staffAreaHref, staffMenu } from "../../src/features/staff-portal/menu";
 import { ROLES, type Role } from "../../src/lib/permissions/contract";
 import type { StaffPayload, StaffProfile, StaffResponse, StaffState } from "../../src/features/staff-portal/ui-contract";
 
@@ -316,9 +316,13 @@ test("every staff role receives only its permitted navigation entries", async ({
     await page.goto("/ar/staff");
     const navigation = await openStaffNavigation(page, "ar");
     const areas = staffMenu([role]);
+    const active = areas.filter((entry) => entry.built);
+    const visible = active.length ? active : areas;
+    const closedSetup = navigation.locator(".staff-navigation-setup:not([open]) summary:visible");
+    if (await closedSetup.isVisible()) await closedSetup.click();
     const hrefs = await navigation.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")).sort());
-    expect(hrefs).toEqual(["/ar/staff", ...areas.map((area) => `/ar/staff/${area.key}`)].sort());
-    for (const area of areas.filter((entry) => entry.englishOnly)) {
+    expect(hrefs).toEqual(["/ar/staff", ...visible.map((area) => staffAreaHref("ar", area))].sort());
+    for (const area of visible.filter((entry) => entry.englishOnly)) {
       const link = navigation.getByRole("link", { name: staffCopy.en.areas[area.key] });
       await expect(link.locator('[lang="en"][dir="ltr"]')).toHaveCount(1);
     }

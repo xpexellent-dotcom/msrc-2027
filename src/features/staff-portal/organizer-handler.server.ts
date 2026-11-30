@@ -85,7 +85,10 @@ export function createOrganizerHandler(dependencies: { readiness?: () => StaffRe
       if (!data || typeof data.state !== "string") return reply({ state: "unavailable" }, 503);
       if (Object.hasOwn(failures, data.state)) return reply({ state: failures[data.state] }, data.state === "denied" ? 403 : data.state === "invalid" ? 400 : data.state === "limited" ? 429 : ["too_many_rows", "too_large"].includes(data.state) ? 409 : 503);
       if (data.state !== "ready") return reply({ state: "unavailable" }, 503);
-      if (action === "dashboard") { const dashboard = dashboardProjection(data.dashboard, roles); return dashboard ? reply({ state: "ready", dashboard }) : reply({ state: "unavailable" }, 503); }
+      if (action === "dashboard") {
+        const dashboard = dashboardProjection(data.dashboard, roles, superAdmin ? data.participantAccounts : undefined);
+        return dashboard ? reply({ state: "ready", dashboard }) : reply({ state: "unavailable" }, 503);
+      }
       if (action === "find") { const matches = participantMatches(data.matches); return matches ? reply({ state: "ready", matches }) : reply({ state: "unavailable" }, 503); }
       if (action === "audit") { const events = auditTimeline(data.events); return events && typeof data.hasMore === "boolean" ? reply({ state: "ready", events, hasMore: data.hasMore }) : reply({ state: "unavailable" }, 503); }
       const csv = organizerExport(data, String(kind), roles, String(moduleFilter)); if (csv === null) return reply({ state: "unavailable" }, 503);

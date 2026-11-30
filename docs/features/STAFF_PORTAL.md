@@ -11,8 +11,8 @@ providers. No public navigation link or staff sign-up exists. Staff use separate
 encrypted HttpOnly cookies; participant cookies cannot authenticate staff. Staff
 routes are noindex, excluded from robots and public analytics, and use an internal
 shell. Non-review screens support EN/AR and RTL; reviewer/faculty-judge assessment
-areas remain English-only. Unbuilt operational areas are permission-scoped
-"coming soon" entries; they do not open their domain workflows.
+areas remain English-only. The work-area directory shows unavailable tools
+only to roles that would have access to them.
 
 ORG-055 adds the closed [registration queue backend](REGISTRATION.md#staff-queue-slice-3--org-055)
 and exact UI contract for the parallel console branch: registration reads and
@@ -29,22 +29,47 @@ champagne accents. The workspace title uses Fraunces in English and El Messiri
 in Arabic. Staff can see their current roles beneath the page title and expand
 **What you can do** for the full description of available actions.
 
-- The desktop sidebar and narrow-screen **Work areas** disclosure group the same
-  role-scoped destinations under event operations, research and judging, content
-  and communications, and administration. The current route is marked and planned
-  areas retain their status labels. The workspace skip link focuses the page
-  heading. Escape closes the narrow menu and returns focus to its summary.
+- The desktop sidebar and narrow-screen **Work areas** disclosure prioritize
+  tools that staff can use. Registration settings, Early access, Organizing-team
+  priority and Launch readiness share one group. The directory explains
+  unavailable areas. Research, competition review and judging links follow
+  their own feature and role gates. The current route is marked. The workspace
+  skip link focuses the page heading. Escape closes the narrow menu and returns
+  focus to its summary.
   [Carbon UI shell](https://www.carbondesignsystem.com/building-blocks/core/components/ui-shell-left-panel/accessibility)
   · [GOV.UK task list](https://design-system.service.gov.uk/components/task-list/)
-- The dashboard index jumps to statistics, available reports, participant lookup
-  for Super Admins, and the work-area directory. Grouped count rows retain the
-  mock-payment and small-count suppression notices. Screen readers announce
-  hidden counts and refresh feedback. Existing server permissions govern module
-  data, searches, exports and audit access.
+- The overview highlights visible work requiring attention. The pending
+  registration count opens the corresponding queue filter. Expand each
+  statistics row for its full breakdown. Detailed counts retain mock-payment
+  and small-count suppression notices. The index also jumps to available
+  reports, Super Admin lookup and the work-area directory.
+- Super Admins see total participant sign-ups, email-verified accounts,
+  accounts awaiting email verification, and verified accounts with a workflow
+  record for the current edition. Confirmed email with pending account setup
+  appears when applicable. The reporting migration is
+  `20261130100507_staff_dashboard_participant_account_status.sql`.
+  The older response still supplies the edition-linked count. The dashboard
+  marks unavailable totals explicitly. The CSV and participant finder keep
+  their edition scope. The RPC returns the new aggregate alongside the
+  edition dashboard object, preserving dashboard reads on older app builds.
+- The overview refreshes on demand, every minute while visible, on return to
+  the tab and after reconnecting. It shows the last successful read in Riyadh
+  time. A temporary failure or a 20-second timeout labels retained counts as
+  the last available snapshot. An access denial clears them.
+- The Participants table has explicit account statuses and a refresh action
+  for the current results. Registration queue details open in a dialog with
+  the original record and history. Bulk seat actions and early-access removals
+  show the number of affected records for confirmation. Organizing-team
+  priority retains the reason if a save fails.
+- The confirmed conference dates are 7–8 April 2027. If the saved attendance
+  dates differ, the overview withholds those counts, Check-in shows the repair
+  message in place of its controls, and Launch readiness shows an incomplete check.
+  Registration settings can copy the approved dates into a draft for review.
+  Attendance CSVs can include previously configured dates.
 - Organizer pages use English and Arabic with mirrored RTL layout. Reviewer and
   faculty-judge assessments use English.
 
-Requirements ACC-01, DSN-02, LOC-01/03, ADM-01/02/04 and ROL-01/10.
+Requirements ACC-01, DSN-02, LOC-01/03, CFG-01, ADM-01/02/03/04 and ROL-01/10.
 
 ## Authentication and membership
 

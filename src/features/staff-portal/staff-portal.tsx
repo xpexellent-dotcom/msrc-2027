@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/i18n";
 import type { Role } from "@/lib/permissions/contract";
 import { staffActionSummary, staffCopy } from "./copy";
 import { auditActionLabel, auditResultLabel, auditSearchQuery } from "./audit-labels";
-import { canChangeOwnPassword, STAFF_ROLES, staffMenu, type StaffMenuKey } from "./menu";
+import { canChangeOwnPassword, STAFF_ROLES, staffMenu, type StaffMenuKey, type StaffMenuOptions } from "./menu";
 import { PasswordChangeForm } from "./password-change-form";
 import { clearStaffDraft, normalizeStaffCode, requestStaff, updateStaffDraft, useStaffDraft } from "./staff-client";
 import { isStaffNavigationArea, type StaffAction, type StaffPayload, type StaffPerson, type StaffProfile, type StaffResponse, type StaffScreen, type StaffEmailPreview } from "./ui-contract";
@@ -29,6 +29,8 @@ import { CheckInPanel } from "./check-in-panel";
 import { ParticipantDetailPanel } from "./participant-detail-panel";
 import { MediaLibraryPanel } from "./media-library-panel";
 import { ContentEditorPanel } from "./content-editor-panel";
+import { contentCopy } from "./content-editor-copy";
+import { mediaCopy } from "./media-copy";
 import { ReviewPanel } from "./research-panel";
 import { ScienceWorkspace } from "./science-workspace";
 import { AnnouncementsPanel } from "@/features/announcements/staff-panel";
@@ -65,14 +67,21 @@ function PersonActions({ locale, person, actorId, busy, act }: { locale: Locale;
   </details>;
 }
 
-export function StaffPortal({ locale, screen, landing, initialProfile, initialPasswordChangeAvailable = false, initialEmailPreviews, initialNavigationFormToken, testMode = false }: { locale: Locale; screen: StaffScreen; landing?: LandingKey; initialProfile: StaffProfile | null; initialPasswordChangeAvailable?: boolean; initialEmailPreviews?: StaffEmailPreview[]; initialNavigationFormToken?: string; testMode?: boolean }) {
+export function StaffPortal({
+  locale, screen, landing, initialProfile, initialPasswordChangeAvailable = false, initialEmailPreviews, initialNavigationFormToken,
+  testMode = false, menuOptions, initialRegistrationFilter = "all",
+}: {
+  locale: Locale; screen: StaffScreen; landing?: LandingKey; initialProfile: StaffProfile | null; initialPasswordChangeAvailable?: boolean;
+  initialEmailPreviews?: StaffEmailPreview[]; initialNavigationFormToken?: string; testMode?: boolean;
+  menuOptions?: StaffMenuOptions; initialRegistrationFilter?: RegistrationFilter;
+}) {
   const copy = staffCopy[locale], router = useRouter(), draft = useStaffDraft();
   const [view, setView] = useState<StaffResponse>({ state: initialProfile ? "authenticated" : "ready", profile: initialProfile, emailPreviews: initialEmailPreviews });
   const [busy, setBusy] = useState(true), [outcome, setOutcome] = useState<string>(""), [query, setQuery] = useState("");
   const [signOutFailure, setSignOutFailure] = useState(false);
   const [participantDetail, setParticipantDetail] = useState<string | null>(null);
-  const [queueStatus, setQueueStatus] = useState<RegistrationFilter>("all"), [decidedText, setDecidedText] = useState("");
-  const queueStatusRef = useRef<RegistrationFilter>("all");
+  const [queueStatus, setQueueStatus] = useState<RegistrationFilter>(initialRegistrationFilter), [decidedText, setDecidedText] = useState("");
+  const queueStatusRef = useRef<RegistrationFilter>(initialRegistrationFilter);
   const [passwordChangeRequested, setPasswordChangeRequested] = useState(false);
   const activity = useRef(0), acknowledgedActivity = useRef(-1);
   const restores = useRef(new Set<AbortController>());
@@ -84,13 +93,11 @@ export function StaffPortal({ locale, screen, landing, initialProfile, initialPa
   const logoutRequested = useRef(false);
   const generation = useRef(0), alive = useRef(true), area = isStaffNavigationArea(screen) ? screen : undefined;
   const passwordChangeAvailable = view.passwordChangeAvailable ?? initialPasswordChangeAvailable;
-  const profile = view.profile ?? null, menu = profile ? staffMenu(profile.roles, { passwordChangeAvailable }) : [];
+  const profile = view.profile ?? null, menu = profile ? staffMenu(profile.roles, { ...menuOptions, passwordChangeAvailable }) : [];
   const permitted = screen === "security" ? passwordChangeAvailable && !!profile && canChangeOwnPassword(profile.roles) : screen === "certificates" ? !!profile?.roles.some((role) => role === "superAdmin" || role === "registrationWorkshopAdministrator") : screen === "announcements" ? !!profile?.roles.includes("superAdmin") : screen === "workshops" ? !!profile?.roles.some((role) => role !== "participant") : landing ? menu.some((entry) => entry.key === landing) : !area || menu.some((entry) => entry.key === area);
   const enrollment = view.enrollment ?? draft.enrollment;
   const verification = view.state === "pending-email" || view.state === "pending-totp" || view.state === "enroll-totp";
   const language = locale === "en" ? "ar" : "en";
-  useEffect(() => { searchQuery.current = query; }, [query]);
-
   const restore = useCallback(async (signal?: AbortSignal, search = "", recordActivity = false, navigationFormToken?: string) => {
     const controller = new AbortController(), cancel = () => controller.abort();
     restores.current.add(controller);
@@ -155,7 +162,7 @@ export function StaffPortal({ locale, screen, landing, initialProfile, initialPa
     for (const event of inputEvents) window.addEventListener(event, input, { passive: true });
     const timer = window.setInterval(() => { if (document.visibilityState === "visible" && !lock.current) void restore(undefined, searchQuery.current, activity.current !== acknowledgedActivity.current); }, 60_000);
     const clearPrivate = () => { formToken.current = undefined; setView({ state: "ready", profile: null }); };
-    const resume = (event: PageTransitionEvent) => { if (event.persisted) void restore(undefined, "", true); };
+    const resume = (event: PageTransitionEvent) => { if (event.persisted) void restore(undefined, searchQuery.current, true); };
     window.addEventListener("pagehide", clearPrivate); window.addEventListener("pageshow", resume);
     return () => { alive.current = false; controller.abort(); for (const pending of pendingRestores) pending.abort(); window.clearTimeout(startup); window.clearInterval(timer); window.removeEventListener("pagehide", clearPrivate); window.removeEventListener("pageshow", resume); for (const event of inputEvents) window.removeEventListener(event, input); };
   }, [initialNavigationFormToken, restore, screen]);
@@ -227,7 +234,7 @@ export function StaffPortal({ locale, screen, landing, initialProfile, initialPa
     <p data-testid="staff-current-roles">{copy.yourRoles}: {profile.roles.map((role) => copy.roleLabels[role]).join(locale === "ar" ? "، " : ", ")}</p>
     <details className="staff-role-details">
       <summary>{workspaceCopy[locale].capabilities}</summary>
-      <p data-testid="staff-action-summary">{staffActionSummary(locale, profile.roles, { passwordChangeAvailable })}</p>
+      <p data-testid="staff-action-summary">{staffActionSummary(locale, profile.roles, { ...menuOptions, passwordChangeAvailable })}</p>
     </details>
   </> : null;
   const heading = <div className="staff-heading">
@@ -240,11 +247,24 @@ export function StaffPortal({ locale, screen, landing, initialProfile, initialPa
   </div>;
   const feedbackRegion = <div ref={feedback} tabIndex={-1} className={message ? "staff-feedback" : "staff-feedback staff-feedback--empty"} role={errors.has(outcome) || outcome in copy.errors ? "alert" : "status"} aria-live="polite">{busy ? copy.loading : message}</div>;
   const retrySignOut = signOutFailure ? <Button variant="secondary" disabled={busy} onClick={() => void act({ action: "logout" })}>{copy.retrySignOut}</Button> : null;
-  const searchArea = () => { setDecidedText(""); setOutcome(""); setBusy(true); void restore(undefined, query); };
+  const searchArea = (search = query) => {
+    searchQuery.current = search;
+    setDecidedText("");
+    setOutcome("");
+    setBusy(true);
+    void restore(undefined, search);
+  };
   const workspace = <>
     {profile && !permitted ? <p role="alert">{copy.states.denied}</p> : null}
-    {profile && permitted && screen === "home" && !landing ? <OrganizerDashboard locale={locale} roles={profile.roles} formToken={view.formToken} passwordChangeAvailable={passwordChangeAvailable} /> : null}
-    {profile && permitted && landing === "content" ? <div className="staff-content-workspace"><ContentEditorPanel locale={locale} /><MediaLibraryPanel locale={locale} /></div> : profile && permitted && landing === "science" ? <ScienceWorkspace locale={locale} roles={profile.roles} /> : profile && permitted && landing === "review" ? <ReviewPanel roles={profile.roles} /> : profile && permitted && landing ? <StaffLanding locale={locale} area={landing} roles={profile.roles} /> : null}
+    {profile && permitted && screen === "home" && !landing ? <OrganizerDashboard key={[...profile.roles].sort().join(",")} locale={locale} roles={profile.roles} formToken={view.formToken} menu={menu} /> : null}
+    {profile && permitted && landing === "content" ? <div className="staff-content-workspace">
+      <nav className="staff-actions" aria-label={copy.areas.content}>
+        <Link href="#content-editor-title">{contentCopy[locale].title}</Link>
+        <Link href="#media-library-title">{mediaCopy[locale].title}</Link>
+      </nav>
+      <ContentEditorPanel locale={locale} />
+      <MediaLibraryPanel locale={locale} />
+    </div> : profile && permitted && landing === "science" ? <ScienceWorkspace locale={locale} roles={profile.roles} /> : profile && permitted && landing === "review" ? <ReviewPanel roles={profile.roles} /> : profile && permitted && landing ? <StaffLanding locale={locale} area={landing} roles={profile.roles} /> : null}
     {profile && permitted && screen === "security" ? <PasswordChangeForm locale={locale} busy={busy} act={act} /> : null}
     {profile && permitted && screen === "registration" ? <RegistrationQueue locale={locale} data={view.registration} busy={busy} status={queueStatus} onStatus={(value) => { setQueueStatus(value); queueStatusRef.current = value; setBusy(true); void restore(undefined, query); }} query={query} onQuery={setQuery} onSearch={searchArea} act={act} onDecided={setDecidedText} canExport={profile.roles.includes("superAdmin")} loadConfirmationPreview={() => requestStaff(undefined, { area: "registration-confirmation-preview" })} loadDetail={(requestId) => requestStaff(undefined, { area: "registration-detail", requestId })} /> : null}
     {profile && permitted && screen === "priority" ? <PriorityPanel locale={locale} data={view.priority} busy={busy} query={query} onQuery={setQuery} onSearch={searchArea} act={act} /> : null}
@@ -263,8 +283,32 @@ export function StaffPortal({ locale, screen, landing, initialProfile, initialPa
       <section className="staff-panel"><h2>{copy.staff}</h2><form className="staff-search" onSubmit={(event) => { event.preventDefault(); searchArea(); }}><FormField id="staff-people-search" type="search" label={copy.searchPeople} value={query} onChange={(event) => setQuery(event.target.value)} maxLength={120} disabled={busy} /><Button type="submit" disabled={busy}>{copy.search}</Button></form><p className="staff-muted">{copy.resultLimit}</p><div className="staff-table-scroll" role="region" aria-label={copy.staff} tabIndex={0}><table><thead><tr><th scope="col">{copy.name}</th><th scope="col">{copy.roles}</th><th scope="col">{copy.status}</th><th scope="col">{copy.lastSignIn}</th><th scope="col">{copy.action}</th></tr></thead><tbody>{view.people?.map((person) => <tr key={person.actorId}><th scope="row"><bdi>{person.name}</bdi><span className="staff-email"><bdi dir="ltr">{person.email}</bdi></span></th><td>{person.roles.map((role) => copy.roleLabels[role]).join(locale === "ar" ? "، " : ", ")}</td><td><span>{copy.statuses[person.status]}</span>{person.recoveryState && person.recoveryState !== "none" ? <span className="staff-recovery-state">{copy.recoveryStates[person.recoveryState]}</span> : null}</td><td>{date(person.lastSignIn, locale, copy.unknown)}</td><td><PersonActions locale={locale} person={person} actorId={profile.actorId} busy={busy} act={act} /></td></tr>)}</tbody></table></div>{!view.people?.length ? <p>{copy.noRecords}</p> : null}</section>
       <section className="staff-panel"><h2>{copy.invitations}</h2><ul className="staff-invitations">{view.invitations?.map((invitation) => <li key={invitation.id}><bdi dir="ltr">{invitation.email}</bdi><span>{invitation.roles.map((role) => copy.roleLabels[role]).join(locale === "ar" ? "، " : ", ")} · {copy.statuses[invitation.status]}</span><span>{copy.expires}: {date(invitation.expiresAt, locale, copy.unknown)}</span>{invitation.status === "pending" || invitation.status === "expired" ? <div className="staff-actions"><Button size="small" variant="secondary" disabled={busy} onClick={() => void act({ action: "invite-resend", email: invitation.email, roles: invitation.roles })}>{copy.resend}</Button><Button size="small" variant="secondary" disabled={busy || invitation.status !== "pending"} onClick={() => void act({ action: "invite-revoke", invitationId: invitation.id })}>{copy.revokeInvite}</Button></div> : null}</li>)}</ul>{!view.invitations?.length ? <p>{copy.noRecords}</p> : null}</section>
     </> : null}
-    {profile && permitted && (screen === "audit" || screen === "participants") ? <section className="staff-panel"><h2>{copy[screen]}</h2>{screen === "audit" ? <p>{copy.auditIntro}</p> : null}<form className="staff-search" onSubmit={(event) => { event.preventDefault(); searchArea(); }}><FormField id="staff-search" type="search" label={screen === "audit" ? copy.searchAudit : copy.searchParticipants} value={query} onChange={(event) => setQuery(event.target.value)} maxLength={120} disabled={busy} /><Button type="submit" disabled={busy}>{copy.search}</Button></form>
-      <p className="staff-muted">{copy.resultLimit}</p><div className="staff-table-scroll" role="region" aria-label={copy[screen]} tabIndex={0}>{screen === "audit" ? <table><thead><tr><th scope="col">{copy.actor}</th><th scope="col">{copy.action}</th><th scope="col">{copy.target}</th><th scope="col">{copy.when}</th><th scope="col">{copy.result}</th></tr></thead><tbody>{view.audit?.map((row) => <tr key={row.id}><td><bdi>{row.actorName ?? row.actorId ?? copy.unknown}</bdi></td><td><bdi>{auditActionLabel(row.action, locale)}</bdi></td><td><bdi>{row.targetName ?? row.targetId ?? copy.unknown}</bdi></td><td>{date(row.occurredAt, locale, copy.unknown)}</td><td><bdi>{auditResultLabel(row.result, locale)}</bdi></td></tr>)}</tbody></table> : <table><thead><tr><th scope="col">{copy.name}</th><th scope="col">{copy.email}</th><th scope="col">{copy.status}</th><th scope="col">{copy.created}</th><th scope="col">{copy.identifier}</th></tr></thead><tbody>{view.participants?.map((person) => <tr key={person.actorId}><th scope="row"><button type="button" className="staff-link-button" aria-expanded={participantDetail === person.actorId} onClick={() => setParticipantDetail(person.actorId)}><bdi>{person.name}</bdi></button></th><td><bdi dir="ltr">{person.email}</bdi></td><td>{copy.statuses[person.status]}</td><td>{date(person.createdAt, locale, copy.unknown)}</td><td><bdi dir="ltr">{person.identityMasked ?? "—"}</bdi></td></tr>)}</tbody></table>}</div>{!(screen === "audit" ? view.audit : view.participants)?.length ? <p>{copy.noRecords}</p> : null}
+    {profile && permitted && (screen === "audit" || screen === "participants") ? <section className="staff-panel">
+      <h2>{copy[screen]}</h2>
+      <p>{screen === "audit" ? copy.auditIntro : copy.participantIntro}</p>
+      <form className="staff-search" onSubmit={(event) => { event.preventDefault(); searchArea(); }}>
+        <FormField id="staff-search" type="search" label={screen === "audit" ? copy.searchAudit : copy.searchParticipants} value={query} onChange={(event) => setQuery(event.target.value)} maxLength={120} disabled={busy} />
+        <div className="staff-actions">
+          <Button type="submit" disabled={busy}>{copy.search}</Button>
+          {screen === "participants" ? <Button type="button" variant="secondary" aria-disabled={busy || undefined} onClick={() => { if (!busy) searchArea(searchQuery.current); }}>{copy.refreshParticipants}</Button> : null}
+        </div>
+      </form>
+      <p className="staff-muted">{copy.resultLimit}</p>
+      {screen === "participants" ? <p className={busy ? "staff-muted" : "sr-only"} role="status">{busy ? copy.loadingParticipants : ""}</p> : null}
+      <div className="staff-table-scroll" role="region" aria-label={copy[screen]} aria-busy={busy} tabIndex={0}>
+        {screen === "audit" ? <table><thead><tr><th scope="col">{copy.actor}</th><th scope="col">{copy.action}</th><th scope="col">{copy.target}</th><th scope="col">{copy.when}</th><th scope="col">{copy.result}</th></tr></thead><tbody>{view.audit?.map((row) => <tr key={row.id}><td><bdi>{row.actorName ?? row.actorId ?? copy.unknown}</bdi></td><td><bdi>{auditActionLabel(row.action, locale)}</bdi></td><td><bdi>{row.targetName ?? row.targetId ?? copy.unknown}</bdi></td><td>{date(row.occurredAt, locale, copy.unknown)}</td><td><bdi>{auditResultLabel(row.result, locale)}</bdi></td></tr>)}</tbody></table> :
+          <table>
+            <thead><tr><th scope="col">{copy.name}</th><th scope="col">{copy.email}</th><th scope="col">{copy.participantStatus}</th><th scope="col">{copy.created}</th><th scope="col">{copy.identifier}</th></tr></thead>
+            <tbody>{view.participants?.map((person) => <tr key={person.actorId}>
+              <th scope="row"><button type="button" className="staff-link-button" aria-expanded={participantDetail === person.actorId} onClick={() => setParticipantDetail(person.actorId)}><bdi>{person.name}</bdi></button></th>
+              <td><bdi dir="ltr">{person.email}</bdi></td>
+              <td>{copy.participantStatuses[person.status]}</td>
+              <td>{date(person.createdAt, locale, copy.unknown)}</td>
+              <td><bdi dir="ltr">{person.identityMasked ?? "—"}</bdi></td>
+            </tr>)}</tbody>
+          </table>}
+      </div>
+      {!busy && !view.areaFailure && !(screen === "audit" ? view.audit : view.participants)?.length ? <p>{copy.noRecords}</p> : null}
       {screen === "participants" && participantDetail ? <ParticipantDetailPanel key={participantDetail} locale={locale} actorId={participantDetail} onClose={() => setParticipantDetail(null)} /> : null}
     </section> : null}
     {profile && permitted && screen === "audit" ? <OrganizerAuditPanel locale={locale} formToken={view.formToken} /> : null}

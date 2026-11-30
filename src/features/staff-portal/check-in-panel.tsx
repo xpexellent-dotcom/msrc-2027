@@ -7,6 +7,8 @@ import type { Locale } from "@/lib/i18n";
 import { checkInCopy } from "./check-in-copy";
 import { CheckInFallbackPanel } from "./check-in-fallback-panel";
 import { cameraFailure, createQrDecoder, keepScannerAwake, openCheckInCamera, riyadhConferenceDay } from "./check-in-decoder";
+import { StaffConferenceDateNotice } from "./conference-date-notice";
+import { staffConferenceDayStatus } from "./conference-day-status";
 import { formatStaffDate, formatStaffNumber } from "./console-shell";
 import { requestStaff } from "./staff-client";
 import { staffCopy } from "./copy";
@@ -14,14 +16,26 @@ import type { StaffPayload, StaffResponse } from "./ui-contract";
 
 type CheckIn = NonNullable<StaffResponse["checkIn"]>;
 type Result = NonNullable<StaffResponse["checkInResult"]>;
+type CheckInProps = {
+  locale: Locale; data: CheckIn; busy: boolean; canUndo: boolean;
+  act: (payload: Omit<StaffPayload, "formToken">) => Promise<StaffResponse>;
+};
 const resultIcons: Record<Result["status"], string> = { checked_in: "✓", already_checked_in: "↻", revoked: "×", not_found: "?", wrong_day: "!", not_approved: "!" };
 const dayLabel = (day: string, locale: Locale) => new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", { dateStyle: "full", calendar: "gregory", timeZone: "Asia/Riyadh" }).format(new Date(`${day}T12:00:00+03:00`));
 
 /** CHK-02..05: online, one-day attendance. No camera image, ticket or attendee roster is persisted by this UI; the ENG-082 outage roster is a Super Admin download. */
-export function CheckInPanel({ locale, data, busy, canUndo, act }: {
-  locale: Locale; data: CheckIn; busy: boolean; canUndo: boolean;
-  act: (payload: Omit<StaffPayload, "formToken">) => Promise<StaffResponse>;
-}) {
+export function CheckInPanel(props: CheckInProps) {
+  const { locale, data, canUndo } = props;
+  if (staffConferenceDayStatus(data.conferenceDays) === "mismatch") {
+    return <section className="staff-panel staff-checkin" aria-label={staffCopy[locale].areas["check-in"]}>
+      <p>{checkInCopy[locale].dateMismatch}</p>
+      <StaffConferenceDateNotice locale={locale} savedDays={data.conferenceDays} action={canUndo ? "settings" : "contact"} />
+    </section>;
+  }
+  return <CheckInControls {...props} />;
+}
+
+function CheckInControls({ locale, data, busy, canUndo, act }: CheckInProps) {
   const text = checkInCopy[locale], days = data.conferenceDays ?? [];
   const [selectedDay, setSelectedDay] = useState(() => riyadhConferenceDay(days));
   const day = days.includes(selectedDay) ? selectedDay : "";
@@ -124,7 +138,7 @@ export function CheckInPanel({ locale, data, busy, canUndo, act }: {
   return <section className="staff-panel staff-checkin" aria-label={staffCopy[locale].areas["check-in"]}>
     <p>{text.intro}</p>
     {!online ? <p className="staff-note" role="alert">{text.offline}</p> : null}
-    {!days.length ? <p className="staff-note" role="status">{text.noDays}</p> : null}
+    <StaffConferenceDateNotice locale={locale} savedDays={days} action={canUndo ? "settings" : "contact"} />
     <div className="staff-checkin-settings">
       <label className="field"><span className="field-label">{text.day}</span><select className="field-input" value={day} disabled={busy || !days.length} onChange={(event) => { stopCamera(); setSelectedDay(event.target.value); setResult(null); setUndone(false); }}>
         <option value="">{text.chooseDay}</option>{days.map((value) => <option key={value} value={value}>{dayLabel(value, locale)}</option>)}

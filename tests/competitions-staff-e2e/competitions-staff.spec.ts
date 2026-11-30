@@ -71,6 +71,9 @@ for (const locale of ["en", "ar"] as const) {
     const f = await fixture(context, ["registrationWorkshopAdministrator"], { entries: true }), initialReads = reads(page);
     await page.goto(`/${locale}/staff/competitions`); await page.locator(".competition-entry > summary").click();
     expect(initialReads).toEqual([{ kind: "hackathon", view: "eligibility" }]);
+    await expect(page.getByLabel(copy.track, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: staffCompetitionCopy.en.reviewer, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: staffCompetitionCopy.en.judge, exact: true })).toHaveCount(0);
     await expect(page.getByText("+966500000000", { exact: true })).toBeVisible(); await expect(page.getByText("Synthetic Saudi University", { exact: true })).toBeVisible(); await expect(page.locator(".competition-settings")).toHaveCount(0);
     await page.locator(".competition-application-declarations > summary").click(); await expect(page.getByText("Synthetic unawarded presentation", { exact: true })).toBeVisible();
     const form = page.getByRole("form", { name: locale === "ar" ? "إحالة ملاحظة أهلية أو نزاهة للجنة" : "Refer eligibility or integrity concern to committee" });
@@ -90,6 +93,15 @@ for (const locale of ["en", "ar"] as const) {
     await expect.poll(async () => (await f.actions()).length).toBe(3); expect((await f.actions()).map((action: { action: string }) => action.action)).toEqual(["prepare_packet", "third_review", "reserve_offer"]); await accessible(page);
   });
 }
+test("a 3MT-only reviewer opens the 3MT queue directly", async ({ page, context }) => {
+  await fixture(context, ["threeMinuteThesisReviewer"]);
+  const fetched = page.waitForRequest((request) => request.url().includes("/api/staff-portal/competitions") && request.method() === "GET");
+  await page.goto("/en/reviewer/competitions");
+  expect(new URL((await fetched).url()).searchParams.get("kind")).toBe("three_minute_thesis");
+  await expect(page.getByLabel(staffCompetitionCopy.en.track, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(staffCompetitionCopy.en.noAssignments, { exact: true })).toBeVisible();
+});
+
 for (const mode of ["reviewer", "judge"] as const) {
   test(`${mode} Arabic route arrives in English and persists an own scorecard`, async ({ page, context }, info) => {
     const f = await fixture(context, [mode === "judge" ? "facultyJudge" : "hackathonReviewer"], { assignment: true }), initialReads = reads(page);

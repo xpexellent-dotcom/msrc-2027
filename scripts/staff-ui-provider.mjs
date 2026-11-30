@@ -23,6 +23,13 @@ const server = http.createServer(async (request, response) => {
   let input; try { input = JSON.parse(raw); } catch { return send(response, {}, 400); }
   if (url.pathname === "/__synthetic/organizer-fixture" && request.headers.apikey === "sb_secret_staff_mock_only" && input.actorId) { fixtures.set(input.actorId, { ...input, actions: [] }); return send(response, { synthetic: true }); }
   if (url.pathname === "/__synthetic/organizer-actions" && request.headers.apikey === "sb_secret_staff_mock_only") return send(response, { actions: fixtures.get(input.actorId)?.actions ?? [] });
+  if (url.pathname === "/__synthetic/organizer-dashboard" && request.headers.apikey === "sb_secret_staff_mock_only") {
+    const fixture = fixtures.get(input.actorId);
+    if (!fixture) return send(response, {}, 404);
+    if (input.dashboard) fixture.dashboard = input.dashboard;
+    fixture.dashboardState = input.state ?? "ready";
+    return send(response, { synthetic: true });
+  }
   if (url.pathname === "/rest/v1/rpc/msrc_staff_status" && request.headers.apikey === "sb_secret_staff_mock_only") return send(response, { enabled: true, emailDailyLimit: 40, passwordChangeEnabled: process.env.STAFF_PASSWORD_UI_PROVIDER_ENABLED === "true" });
   if (url.pathname === "/rest/v1/rpc/msrc_staff_form_claim" && request.headers.apikey === "sb_secret_staff_mock_only") {
     if (typeof input.nonce_hash !== "string" || consumedNonces.has(input.nonce_hash)) return send(response, { state: "limited" });
@@ -43,20 +50,32 @@ const server = http.createServer(async (request, response) => {
   }
   if (url.pathname === "/rest/v1/rpc/msrc_staff_participants") {
     if (!superAdmin && !current.roles.includes("registrationWorkshopAdministrator")) return send(response, { state: "denied" });
-    return send(response, { state: "ready", rows: [{ actorId: "fd000000-0000-4000-8000-000000000001", name: "Synthetic Participant",
-      email: "participant@example.invalid", status: "verified", createdAt: new Date(current.now).toISOString(), identityMasked: "••••••1234" }] });
+    return send(response, { state: "ready", rows: [
+      { actorId: "fd000000-0000-4000-8000-000000000001", name: "Synthetic Participant", email: "participant@example.invalid",
+        status: "verified", createdAt: new Date(current.now).toISOString(), identityMasked: "••••••1234" },
+      { actorId: "fd000000-0000-4000-8000-000000000002", name: "Synthetic Pending Participant", email: "pending@example.invalid",
+        status: "unverified", createdAt: new Date(current.now).toISOString(), identityMasked: null },
+    ] });
   }
   if (!url.pathname.startsWith("/rest/v1/rpc/msrc_staff_dashboard")) return send(response, {}, 404);
   if (current.missing) return send(response, { code: "PGRST202" }, 404);
   const name = url.pathname.slice("/rest/v1/rpc/".length);
   current.actions.push({ name, ...input });
-  if (name === "msrc_staff_dashboard") return send(response, { state: "ready", dashboard: current.dashboard });
+  if (name === "msrc_staff_dashboard") {
+    const state = current.dashboardState ?? "ready";
+    if (state !== "ready") return send(response, { state });
+    const { participantAccounts, ...dashboard } = current.dashboard;
+    return send(response, { state, dashboard, ...(participantAccounts ? { participantAccounts } : {}) });
+  }
   if (name === "msrc_staff_dashboard_find") return send(response, superAdmin ? { state: "ready", matches: current.matches ?? [] } : { state: "denied" });
   if (name === "msrc_staff_dashboard_audit") return send(response, superAdmin ? { state: "ready", events: current.events ?? [], hasMore: false } : { state: "denied" });
   if (name === "msrc_staff_dashboard_export") {
     if (current.exportFailures > 0) { current.exportFailures -= 1; return send(response, { state: "unavailable" }, 503); }
     if (input.export_kind === "personal" && !superAdmin) return send(response, { state: "denied" });
-    if (input.export_kind === "aggregate") return send(response, { state: "ready", columns: ["module", "dimension", "value", "count"], rows: current.dashboard.cells.map((cell) => [cell.module, cell.dimension, cell.value, cell.count]) });
+    if (input.export_kind === "aggregate") {
+      const rows = current.dashboard.cells.map((cell) => [cell.module, cell.dimension, cell.value, cell.count]);
+      return send(response, { state: "ready", columns: ["module", "dimension", "value", "count"], rows });
+    }
     if (input.export_kind === "personal") return send(response, { state: "ready", columns: ["module", "reference", "status", "actorId", "name", "email"], rows: [["registrations", "SYNTHETIC-REF", "approved", claims.sub, "=Synthetic مشارك", "synthetic@example.invalid"]] });
     return send(response, { state: "ready", columns: ["module", "reference", "status"], rows: [["registrations", "=Synthetic", "approved"], ["registrations", "+formula", "approved"], ["registrations", "@formula", "approved"]] });
   }
