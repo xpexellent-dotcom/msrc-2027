@@ -39,9 +39,9 @@ function groupedAreas(menu: readonly MenuEntry[]) {
     .filter(({ entries }) => entries.length > 0);
 }
 
-export function formatStaffDate(value: string | null | undefined, locale: Locale, fallback: string) {
+export function formatStaffDate(value: string | null | undefined, locale: Locale, fallback: string, timeStyle: "short" | "medium" = "short") {
   const parsed = value ? Date.parse(value) : NaN;
-  return Number.isFinite(parsed) ? new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Riyadh", calendar: "gregory" }).format(parsed) : fallback;
+  return Number.isFinite(parsed) ? new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", { dateStyle: "medium", timeStyle, timeZone: "Asia/Riyadh", calendar: "gregory" }).format(parsed) : fallback;
 }
 export function formatStaffNumber(value: number, locale: Locale) { return new Intl.NumberFormat(locale === "ar" ? "ar-SA" : "en-GB").format(value); }
 

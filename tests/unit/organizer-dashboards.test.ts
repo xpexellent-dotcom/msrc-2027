@@ -6,7 +6,6 @@ import { StaffRpcMissingError, type StaffBackend, type NativeStaffSession } from
 import { resolveStaffConfig, type StaffConfig } from "@/features/staff-portal/config.server";
 import { staffCookie, staffFormToken } from "@/features/staff-portal/security.server";
 import { dashboardProjection, organizerExport } from "@/features/staff-portal/organizer-projection.server";
-import { ORGANIZER_ACCOUNT_TOTAL } from "@/features/staff-portal/organizer-contract";
 
 const origin = "http://127.0.0.1:3219", now = Date.parse("2026-10-25T08:00:00Z");
 const actorId = "79000000-0000-4000-8000-000000000001", sessionId = "79000000-0000-4000-8000-000000000002";
@@ -73,22 +72,28 @@ describe("ADM organizer server boundary", () => {
   it("applies role projection even when a provider over-returns dashboard modules", async () => {
     roles = ["finance"]; const response = await handle(request({ action: "dashboard" })); expect((await response.json()).dashboard).toMatchObject({ cells: [], modules: [] });
   });
-  it("shows the full verified total only to the authenticated Super Admin", async () => {
-    const total = { ...ORGANIZER_ACCOUNT_TOTAL, count: 26 };
+  it("shows the participant account summary only to the authenticated Super Admin", async () => {
+    const participantAccounts = { total: 31, verified: 26, pending: 4, finalizing: 1 };
     const linked = { module: "accounts", dimension: "status", value: "verified", count: 0 };
-    replies.msrc_staff_dashboard = { state: "ready", dashboard: { cells: [total, linked], modules: ["accounts"], suppressionThreshold: 5 } };
+    replies.msrc_staff_dashboard = { state: "ready", dashboard: { cells: [linked], modules: ["accounts"], suppressionThreshold: 5, participantAccounts } };
     const admin = await handle(request({ action: "dashboard" }));
-    expect((await admin.json()).dashboard).toMatchObject({ cells: [total, linked] });
+    expect((await admin.json()).dashboard).toMatchObject({ cells: [linked], participantAccounts });
     roles = ["registrationWorkshopAdministrator"];
     const registrar = await handle(request({ action: "dashboard" }));
-    expect((await registrar.json()).dashboard).toMatchObject({ cells: [], modules: [] });
+    expect((await registrar.json()).dashboard).toEqual({ cells: [], modules: [], suppressionThreshold: 5 });
   });
-  it("rejects the dashboard-only participant total if it appears in a CSV response", async () => {
-    const { module, dimension, value } = ORGANIZER_ACCOUNT_TOTAL;
-    replies.msrc_staff_dashboard_export = { state: "ready", columns: ["module", "dimension", "value", "count"], rows: [[module, dimension, value, 26]] };
-    const response = await handle(request({ action: "export", module, kind: "aggregate" }));
-    expect(response.status).toBe(503);
-    expect(response.headers.get("content-type")).toContain("application/json");
+  it("exports edition cells even if the provider includes dashboard-only data", async () => {
+    replies.msrc_staff_dashboard_export = {
+      state: "ready",
+      columns: ["module", "dimension", "value", "count"],
+      rows: [["accounts", "status", "verified", 2]],
+      participantAccounts: { total: 31, verified: 26, pending: 4, finalizing: 1 },
+    };
+    const response = await handle(request({ action: "export", module: "accounts", kind: "aggregate" }));
+    expect(response.status).toBe(200);
+    const csv = await response.text();
+    expect(csv).toContain('"accounts","status","verified","2"');
+    expect(csv).not.toContain('"26"');
   });
   it("keeps exact lookup in a POST RPC argument and rejects wildcards/unknown fields", async () => {
     expect((await handle(request({ action: "find", query: "synthetic@example.invalid" }))).status).toBe(200);
@@ -154,6 +159,17 @@ describe("ADM organizer server boundary", () => {
 });
 
 describe("ADM defense in depth for aggregates and exports", () => {
+  it("retains edition counts when the participant summary is missing, inconsistent, or contains extra fields", () => {
+    const linked = { module: "accounts", dimension: "status", value: "verified", count: 0 };
+    const dashboard = { modules: ["accounts"], suppressionThreshold: 5, cells: [linked] };
+    const summary = { total: 6, verified: 3, pending: 2, finalizing: 1 };
+    expect(dashboardProjection(dashboard, ["superAdmin"])).toEqual(dashboard);
+    expect(dashboardProjection({ ...dashboard, participantAccounts: { ...summary, total: 7 } }, ["superAdmin"])).toEqual(dashboard);
+    expect(dashboardProjection({ ...dashboard, participantAccounts: { ...summary, email: "private@example.invalid" } }, ["superAdmin"])).toEqual(dashboard);
+    expect(dashboardProjection({ ...dashboard, participantAccounts: { total: 0, verified: 0, pending: 0, finalizing: 0 } }, ["superAdmin"])?.participantAccounts).toEqual(
+      { total: 0, verified: 0, pending: 0, finalizing: 0 },
+    );
+  });
   it("suppresses zero partitions and retains independent large partitions", () => {
     const dashboard = dashboardProjection({ modules: ["registrations"], suppressionThreshold: 5, cells: [cell("pending", 0), cell("approved", 12), { module: "registrations", dimension: "other", value: "confirmed", count: 9 }] }, ["registrationWorkshopAdministrator"]);
     expect(dashboard?.cells.map((item) => item.count)).toEqual([null, null, 9]);

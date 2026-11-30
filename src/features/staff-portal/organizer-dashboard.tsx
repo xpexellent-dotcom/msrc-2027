@@ -12,7 +12,7 @@ import { staffAreaHref, type staffMenu, type StaffMenuKey } from "./menu";
 import { staffCopy } from "./copy";
 import { staffConferenceDayStatus } from "./conference-day-status";
 import { requestStaff } from "./staff-client";
-import { ORGANIZER_ACCOUNT_TOTAL, ORGANIZER_AUDIT_MODULES, type OrganizerAuditEvent, type OrganizerCell, type OrganizerDashboardData, type OrganizerExportKind, type OrganizerMatch, type OrganizerPayload, type OrganizerResponse } from "./organizer-contract";
+import { ORGANIZER_AUDIT_MODULES, type OrganizerAuditEvent, type OrganizerCell, type OrganizerDashboardData, type OrganizerExportKind, type OrganizerMatch, type OrganizerPayload, type OrganizerResponse } from "./organizer-contract";
 import { organizerAuditActionLabel, organizerAuditResultLabel, organizerCopy, organizerError, organizerModuleLabel, organizerValueLabel } from "./organizer-copy";
 import "@/styles/staff-organizer.css";
 
@@ -32,12 +32,12 @@ async function requestOrganizer(payload: OrganizerPayload, signal?: AbortSignal)
 
 type MenuItem = ReturnType<typeof staffMenu>[number];
 const moduleAreas: Readonly<Partial<Record<string, StaffMenuKey>>> = {
-  registrations: "registration", accounts: "participants", orders: "finance", submissions: "science", reviews: "review", accepted: "science",
+  registrations: "registration", orders: "finance", submissions: "science", reviews: "review", accepted: "science",
   workshops: "workshops", attendance: "check-in", certificates: "certificates", announcements: "announcements",
   hackathon: "competitions", three_minute_thesis: "competitions", email_failures: "announcements",
 };
 const statisticGroups = {
-  eventOperations: ["registrations", "accounts", "workshops", "attendance", "certificates", "orders"],
+  eventOperations: ["registrations", "workshops", "attendance", "certificates", "orders"],
   research: ["submissions", "reviews", "accepted", "hackathon", "three_minute_thesis"],
   communications: ["announcements", "email_failures"],
 } as const;
@@ -67,17 +67,42 @@ function DashboardPriorities({ locale, cells, menu }: { locale: Locale; cells: r
   </section>;
 }
 
+function DashboardAccounts({ locale, data, area }: { locale: Locale; data: OrganizerDashboardData; area?: MenuItem }) {
+  const copy = organizerCopy[locale];
+  const accounts = data.participantAccounts;
+  const editionLinked = data.cells.find((cell) => cell.module === "accounts" && cell.dimension === "status" && cell.value === "verified")?.count;
+  const metrics = [
+    { key: "total", label: copy.accountTotal, count: accounts?.total },
+    { key: "verified", label: copy.accountVerified, count: accounts?.verified },
+    { key: "pending", label: copy.accountPending, count: accounts?.pending },
+    { key: "edition-linked", label: copy.editionVerifiedAccounts, count: editionLinked },
+  ];
+
+  return <section className="staff-organizer-accounts" data-testid="organizer-card-accounts" aria-labelledby="organizer-account-title">
+    <div className="staff-organizer-accounts-heading">
+      <h3 id="organizer-account-title" tabIndex={-1}>{copy.modules.accounts}</h3>
+      {area?.built ? <Link href={staffAreaHref(locale, area)}>{copy.openAccounts}</Link> : null}
+    </div>
+    <dl className="staff-organizer-account-metrics">
+      {metrics.map(({ key, label, count }) => <div key={key}>
+        <dt>{label}</dt>
+        <dd data-testid={`organizer-account-${key}`} data-unavailable={typeof count !== "number" || undefined}>
+          {typeof count === "number" ? formatStaffNumber(count, locale) : copy.countUnavailable}
+        </dd>
+      </div>)}
+    </dl>
+    <p>{accounts ? copy.accountScope : copy.accountReportingUnavailable}</p>
+    {accounts && accounts.finalizing > 0 ? <p className="staff-organizer-account-finalizing">
+      {copy.accountFinalizing.replace("{count}", formatStaffNumber(accounts.finalizing, locale))}
+    </p> : null}
+  </section>;
+}
+
 function DashboardModule({ locale, module, cells, area, attendanceStatus }: {
   locale: Locale; module: string; cells: readonly OrganizerCell[]; area?: MenuItem; attendanceStatus: ReturnType<typeof staffConferenceDayStatus>;
 }) {
   const copy = organizerCopy[locale];
   const label = organizerModuleLabel(module, locale);
-  const isAccounts = module === ORGANIZER_ACCOUNT_TOTAL.module;
-  const accountCounts = isAccounts ? [
-    { dimension: ORGANIZER_ACCOUNT_TOTAL.dimension, value: ORGANIZER_ACCOUNT_TOTAL.value, label: copy.allVerifiedAccounts },
-    { dimension: "status", value: "verified", label: copy.editionVerifiedAccounts },
-  ].map((row) => ({ ...row, count: cells.find(({ dimension, value }) => dimension === row.dimension && value === row.value)?.count ?? null })) : [];
-  const accountTotal = accountCounts[0]?.count;
   const dimensions = new Map<string, OrganizerCell[]>();
   for (const cell of cells) {
     const group = dimensions.get(cell.dimension);
@@ -89,17 +114,9 @@ function DashboardModule({ locale, module, cells, area, attendanceStatus }: {
     <details className="staff-organizer-module">
     <summary className="staff-organizer-module-heading" data-testid={`organizer-statistics-module-${module}`}>
       <span>{label}</span>
-      {typeof accountTotal === "number" ? <strong className="staff-organizer-summary-count">{formatStaffNumber(accountTotal, locale)}</strong> : null}
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5 8 5 5 5-5" /></svg>
     </summary>
-    {isAccounts ? <div className="staff-organizer-dimension">
-      <dl>{accountCounts.map((row) => <div key={row.value} className="staff-organizer-count">
-        <dt>{row.label}</dt>
-        <dd data-testid={`organizer-cell-${module}-${row.dimension}-${row.value}`}>
-          {row.count === null ? copy.countUnavailable : formatStaffNumber(row.count, locale)}
-        </dd>
-      </div>)}</dl>
-    </div> : !cells.length ? <p className="staff-organizer-empty">
+    {!cells.length ? <p className="staff-organizer-empty">
       {module === "attendance" && attendanceStatus === "unset" ? copy.attendanceUnset : copy.empty}
     </p> : [...dimensions].map(([dimension, group]) => <div key={dimension} className="staff-organizer-dimension">
       <h5>{organizerValueLabel(dimension, locale)}</h5>
@@ -223,8 +240,12 @@ export function OrganizerDashboard({ locale, roles, formToken, menu }: {
     lastAttempt.current = Date.now();
     setRefreshing(true);
     setAnnouncedRefresh(false);
+    const deadline = window.setTimeout(() => controller.abort(), 20_000);
     const response = await requestOrganizer({ action: "dashboard" }, controller.signal);
-    if (controller.signal.aborted) return;
+    window.clearTimeout(deadline);
+    if (pending.current !== controller) return;
+    pending.current = null;
+    setRefreshing(false);
 
     if (response.state === "ready" && response.dashboard) {
       setData(response.dashboard);
@@ -238,33 +259,48 @@ export function OrganizerDashboard({ locale, roles, formToken, menu }: {
       }
       setError(response.state === "ready" ? "unavailable" : response.state);
     }
-    pending.current = null;
-    setRefreshing(false);
   }, [canLoad]);
 
   useEffect(() => {
     if (!canLoad) return;
-    const start = window.setTimeout(() => void refresh(), 0);
-    const refreshVisible = () => {
-      if (document.visibilityState === "visible" && navigator.onLine && Date.now() - lastAttempt.current >= 15_000) void refresh();
+    const cancelPending = () => {
+      const request = pending.current;
+      pending.current = null;
+      request?.abort();
     };
-    const timer = window.setInterval(refreshVisible, 60_000);
-    document.addEventListener("visibilitychange", refreshVisible);
-    window.addEventListener("focus", refreshVisible);
-    const reconnect = () => { if (document.visibilityState === "visible") void refresh(); };
-    window.addEventListener("online", reconnect);
+    const refreshVisible = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) void refresh();
+    };
+    const refreshAfterPause = () => {
+      if (Date.now() - lastAttempt.current >= 15_000) refreshVisible();
+    };
+    const visibilityChanged = () => {
+      if (document.visibilityState === "visible") refreshVisible();
+      else {
+        // Read again on return even if a request began shortly before hiding.
+        cancelPending();
+        setRefreshing(false);
+      }
+    };
+    const start = window.setTimeout(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 0);
+    const timer = window.setInterval(refreshAfterPause, 60_000);
+    document.addEventListener("visibilitychange", visibilityChanged);
+    window.addEventListener("focus", refreshAfterPause);
+    window.addEventListener("online", refreshVisible);
     return () => {
       window.clearTimeout(start);
       window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refreshVisible);
-      window.removeEventListener("focus", refreshVisible);
-      window.removeEventListener("online", reconnect);
-      pending.current?.abort();
-      pending.current = null;
+      document.removeEventListener("visibilitychange", visibilityChanged);
+      window.removeEventListener("focus", refreshAfterPause);
+      window.removeEventListener("online", refreshVisible);
+      cancelPending();
     };
   }, [canLoad, refresh]);
 
   const modules = data?.modules ?? [];
+  const showAccounts = superAdmin && modules.includes("accounts");
   const attendanceStatus = staffConferenceDayStatus(data?.cells.filter((cell) => cell.module === "attendance" && cell.dimension === "day").map((cell) => cell.value));
   const attendanceMismatch = modules.includes("attendance") && attendanceStatus === "mismatch";
   const attendanceDestination = menu.find((entry) => entry.key === "registration-settings") ?? menu.find((entry) => entry.key === "check-in");
@@ -276,6 +312,7 @@ export function OrganizerDashboard({ locale, roles, formToken, menu }: {
     <nav className="staff-organizer-index" aria-label={copy.onDashboard}>
       <ul role="list">
         <li><a href="#organizer-dashboard-title">{copy.statistics}</a></li>
+        {showAccounts ? <li><a href="#organizer-account-title">{copy.modules.accounts}</a></li> : null}
         {finderAvailable ? <li><a href="#organizer-find-title">{copy.find}</a></li> : null}
         {data && formToken ? <li><a href="#organizer-export-title">{copy.export}</a></li> : null}
         <li><a href="#organizer-work-areas">{copy.areas}</a></li>
@@ -290,7 +327,7 @@ export function OrganizerDashboard({ locale, roles, formToken, menu }: {
         </Button>
         {conferenceConfig.dates ? <p className="staff-organizer-date"><span>{copy.conferenceDates}</span><strong>{conferenceDateLabel(locale)}</strong></p> : null}
         {updatedAt ? <p className="staff-organizer-timestamp" data-testid="organizer-last-refreshed">
-          {copy.lastRefreshed} <time dateTime={updatedAt}>{formatStaffDate(updatedAt, locale, "")}</time>
+          {copy.lastRefreshed} <time dateTime={updatedAt}>{formatStaffDate(updatedAt, locale, "", "medium")}</time>
         </p> : null}
       </div>
       <div className={busy && !data ? "staff-organizer-message" : "sr-only"} role="status">
@@ -303,6 +340,7 @@ export function OrganizerDashboard({ locale, roles, formToken, menu }: {
         </p> : null}
         {data && !modules.length ? <p className="staff-organizer-message">{copy.empty}</p> : null}
         {data && modules.length ? <>
+          {showAccounts ? <DashboardAccounts locale={locale} data={data} area={menu.find((item) => item.key === "participants")} /> : null}
           <DashboardPriorities locale={locale} cells={data.cells} menu={menu} />
           <section className="staff-organizer-breakdown" aria-labelledby="organizer-breakdown">
             <h3 id="organizer-breakdown">{copy.breakdown}</h3>

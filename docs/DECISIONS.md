@@ -6020,3 +6020,22 @@ dates and times. Remove the superseded November opening copy and old abstract
 window preset. General conference admission remains free under ORG-056.
 Existing feature gates and permissions govern the navigation and actions.
 Requirements CFG-01, TIM-01, ADM-01/02/03/04, ROL-01/10, LOC-01/03 and ACC-01.
+
+## ORG-098 — Show participant sign-ups and verification on Staff Overview, 30 November 2026
+
+The organizer reported that the live Overview still omitted participant
+sign-ups. Its current reporting cell counts only verified accounts with an
+edition workflow record. Show all created participant accounts, email
+verification status and the separate edition-linked count directly in the
+Super Admin Overview. Where email confirmation has succeeded and account
+finalization is pending, report that count separately. Report unavailable
+totals when the supporting database reporting is absent.
+
+Use the existing Participants list for individual account reads and make its
+verification status and refresh control explicit. Retain the existing
+authorization, participant lookup and edition export scopes. Keep the Overview
+responsive to returning staff and recover from a stalled read. Require review
+of the affected count before submitting bulk seat actions or early-access
+removals. The organizer approved releasing this dashboard fix and its reporting
+migration after verification. Requirements AUTH-01/02, ADM-01–04, ROL-01/10,
+SEC-02, LOC-01/03 and ACC-01.

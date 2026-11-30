@@ -29,11 +29,10 @@ async function fixture(context: BrowserContext, roles: Role[], options: { missin
     { module: "workshops", dimension: "status", value: "confirmed", count: 9 },
     ...(superAdmin || options.overReturn ? [
       { module: "accounts", dimension: "status", value: "verified", count: 0 },
-      ...(!options.legacyAccounts ? [{ module: "accounts", dimension: "scope", value: "all_verified", count: 26 }] : []),
       { module: "orders", dimension: "status", value: "mock_settled", count: 3 },
       ...(options.attendanceDays ?? ["2027-04-07", "2027-04-08"]).map((day, index) => ({ module: "attendance", dimension: "day", value: day, count: 6 + index })),
     ] : []),
-  ] };
+  ], ...(!options.legacyAccounts && (superAdmin || options.overReturn) ? { participantAccounts: { total: 30, verified: 26, pending: 3, finalizing: 1 } } : {}) };
   const response = await context.request.post(provider + "/__synthetic/organizer-fixture", { headers: { apikey: "sb_secret_staff_mock_only" }, data: { actorId, sessionId, roles, now, deadline, dashboard, missing: options.missing, exportFailures: options.exportFailures,
     matches: [{ actorId: participantId, name: "Synthetic مشارك", email: "synthetic@example.invalid", records: [{ module: "registrations", reference: "SYNTHETIC-REF", status: "approved" }] }],
     events: [{ id: "registrations:synthetic", module: "registrations", actorId, targetId: participantId, action: "request.approved", result: "approved", at: "2026-10-24T08:00:00.000Z", details: { previousStatus: "pending_approval", newStatus: "approved", reason: "Synthetic evidence" } }],
@@ -42,10 +41,10 @@ async function fixture(context: BrowserContext, roles: Role[], options: { missin
   return {
     actorId,
     actions: async (): Promise<RecordedRpc[]> => (await (await context.request.post(provider + "/__synthetic/organizer-actions", { headers: { apikey: "sb_secret_staff_mock_only" }, data: { actorId } })).json()).actions,
-    async updateDashboard(pendingCount: number, state: "ready" | "unavailable" | "denied" = "ready") {
+    async updateDashboard(pendingCount: number, state: "ready" | "unavailable" | "denied" = "ready", participantAccounts = dashboard.participantAccounts) {
       const updated = await context.request.post(provider + "/__synthetic/organizer-dashboard", {
         headers: { apikey: "sb_secret_staff_mock_only" },
-        data: { actorId, state, dashboard: { ...dashboard, cells: dashboard.cells.map((cell) => cell.value === "pending_approval" ? { ...cell, count: pendingCount } : cell) } },
+        data: { actorId, state, dashboard: { ...dashboard, participantAccounts, cells: dashboard.cells.map((cell) => cell.value === "pending_approval" ? { ...cell, count: pendingCount } : cell) } },
       });
       expect(updated.ok()).toBe(true);
     },
@@ -110,6 +109,19 @@ for (const locale of ["en", "ar"] as const) {
       expect(response.headers()["cache-control"]).toContain("no-store");
       expect(response.request().postDataJSON()).toMatchObject({ action: "activity", area, formToken: expect.any(String) });
       expect(portalRequests).toEqual(["POST"]);
+      if (area === "participants") {
+        const labels = staffCopy[locale];
+        await expect(page.getByRole("cell", { name: labels.participantStatuses.verified })).toBeVisible();
+        await expect(page.getByRole("cell", { name: labels.participantStatuses.unverified })).toBeVisible();
+        const refresh = page.getByRole("button", { name: labels.refreshParticipants });
+        const reload = page.waitForResponse((candidate) => {
+          const url = new URL(candidate.url());
+          return url.pathname === "/api/staff-portal" && url.searchParams.get("area") === "participants";
+        });
+        await refresh.click();
+        expect((await reload).ok()).toBe(true);
+        await expect(refresh).toBeFocused();
+      }
     });
   }
 
@@ -130,13 +142,16 @@ for (const locale of ["en", "ar"] as const) {
     await expect(pending).toBeVisible();
     await expect(pending).toHaveText(locale === "ar" ? "٨" : "8");
     const accounts = page.getByTestId("organizer-card-accounts");
-    const accountsSummary = accounts.getByTestId("organizer-statistics-module-accounts");
-    await expect(accountsSummary).toContainText(locale === "ar" ? "٢٦" : "26");
-    await accountsSummary.click();
-    await expect(accounts.getByText(copy.allVerifiedAccounts, { exact: true })).toBeVisible();
+    await expect(accounts.getByRole("heading", { name: copy.modules.accounts })).toBeVisible();
+    await expect(accounts.getByRole("link", { name: copy.openAccounts })).toHaveAttribute("href", `/${locale}/staff/participants`);
+    await expect(accounts.getByText(copy.accountVerified, { exact: true })).toBeVisible();
+    await expect(accounts.getByText(copy.accountPending, { exact: true })).toBeVisible();
     await expect(accounts.getByText(copy.editionVerifiedAccounts, { exact: true })).toBeVisible();
-    await expect(accounts.getByTestId("organizer-cell-accounts-status-verified")).toHaveText(locale === "ar" ? "٠" : "0");
-    await expect(accounts.getByTestId("organizer-cell-accounts-scope-all_verified")).toHaveText(locale === "ar" ? "٢٦" : "26");
+    await expect(accounts.getByTestId("organizer-account-total")).toHaveText(locale === "ar" ? "٣٠" : "30");
+    await expect(accounts.getByTestId("organizer-account-verified")).toHaveText(locale === "ar" ? "٢٦" : "26");
+    await expect(accounts.getByTestId("organizer-account-pending")).toHaveText(locale === "ar" ? "٣" : "3");
+    await expect(accounts.getByTestId("organizer-account-edition-linked")).toHaveText(locale === "ar" ? "٠" : "0");
+    await expect(accounts.getByText(copy.accountFinalizing.replace("{count}", locale === "ar" ? "١" : "1"))).toBeVisible();
     await page.getByTestId("organizer-statistics-module-attendance").click();
     await expect(page.getByTestId("organizer-cell-attendance-day-2027-04-07")).toHaveText(locale === "ar" ? "٦" : "6");
     await expect(page.getByTestId("organizer-cell-attendance-day-2027-04-08")).toHaveText(locale === "ar" ? "٧" : "7");
@@ -146,16 +161,18 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
     const csv = await download(page); expect(csv).toContain('"module","dimension","value","count"'); expect(csv).toContain('"registrations","status","pending_approval","8"');
     expect(csv).toContain('"accounts","status","verified","0"');
-    expect(csv).not.toContain("all_verified");
+    expect(csv.split("\r\n").filter((line) => line.startsWith('"accounts",'))).toEqual(['"accounts","status","verified","0"']);
     expect((await f.actions()).some((action) => action.name === "msrc_staff_dashboard_export" && action.export_kind === "aggregate")).toBe(true);
     const statistics = page.getByRole("region", { name: copy.title, exact: true });
     const refresh = statistics.getByRole("button", { name: copy.refresh, exact: true });
-    await f.updateDashboard(11);
+    await f.updateDashboard(11, "ready", { total: 31, verified: 28, pending: 3, finalizing: 0 });
     await refresh.press("Enter");
     await expect.poll(async () => (await f.actions()).filter((action) => action.name === "msrc_staff_dashboard").length).toBe(2);
     await expect(statistics.getByRole("status")).toHaveText(copy.refreshed);
     await expect(page.getByTestId("organizer-last-refreshed")).toBeVisible();
     await expect(pending).toHaveText(locale === "ar" ? "١١" : "11");
+    await expect(accounts.getByTestId("organizer-account-total")).toHaveText(locale === "ar" ? "٣١" : "31");
+    await expect(accounts.getByTestId("organizer-account-verified")).toHaveText(locale === "ar" ? "٢٨" : "28");
     await expect(refresh).toBeFocused();
     expect(await download(page)).toContain('"registrations","status","pending_approval","11"');
     await accessible(page); await page.screenshot({ path: info.outputPath(`${locale}-organizer-dashboard.png`), fullPage: true });
@@ -164,11 +181,11 @@ for (const locale of ["en", "ar"] as const) {
   test(`${locale} legacy reporting displays the edition account count with an unavailable platform total`, async ({ page, context }) => {
     await fixture(context, ["superAdmin"], { legacyAccounts: true });
     await page.goto(`/${locale}/staff`);
-    const summary = page.getByTestId("organizer-statistics-module-accounts");
-    await expect(summary).toHaveText(copy.modules.accounts);
-    await summary.click();
-    await expect(page.getByTestId("organizer-cell-accounts-status-verified")).toHaveText(locale === "ar" ? "٠" : "0");
-    await expect(page.getByTestId("organizer-cell-accounts-scope-all_verified")).toHaveText(copy.countUnavailable);
+    const accounts = page.getByTestId("organizer-card-accounts");
+    await expect(accounts.getByText(copy.accountReportingUnavailable)).toBeVisible();
+    await expect(accounts.getByTestId("organizer-account-edition-linked")).toHaveText(locale === "ar" ? "٠" : "0");
+    await expect(accounts.getByTestId("organizer-account-total")).toHaveText(copy.countUnavailable);
+    await expect(accounts.getByTestId("organizer-account-pending")).toHaveText(copy.countUnavailable);
   });
 
   test(`${locale} dashboard flags legacy attendance dates`, async ({ page, context }) => {
@@ -202,7 +219,7 @@ for (const locale of ["en", "ar"] as const) {
     await expect.poll(dashboardReads).toBe(1);
     await setVisibility("hidden");
     await f.updateDashboard(14);
-    await page.clock.fastForward(16_000);
+    await page.clock.fastForward(5_000);
     expect(await dashboardReads()).toBe(1);
     await setVisibility("visible");
     await expect(pending).toHaveText(locale === "ar" ? "١٤" : "14");
@@ -212,12 +229,41 @@ for (const locale of ["en", "ar"] as const) {
     await expect(pending).toHaveText(locale === "ar" ? "١٦" : "16");
     await expect.poll(dashboardReads).toBe(3);
 
-    await f.updateDashboard(18, "unavailable");
+    const timestamp = dashboard.getByTestId("organizer-last-refreshed").locator("time");
+    const lastSuccess = (await timestamp.getAttribute("datetime"))!;
+    const stalled = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    await page.route("**/api/staff-portal/organizer", async (route) => {
+      stalled.resolve();
+      await release.promise;
+      await route.abort().catch(() => {});
+    }, { times: 1 });
+    try {
+      await refresh.click();
+      await stalled.promise;
+      await expect(refresh).toHaveAttribute("aria-disabled", "true");
+      await page.clock.fastForward(20_001);
+      await expect(statistics.getByRole("alert")).toContainText(copy.stale);
+      await expect(pending).toHaveText(locale === "ar" ? "١٦" : "16");
+      await expect(timestamp).toHaveAttribute("datetime", lastSuccess);
+      await expect(refresh).toBeEnabled();
+    } finally {
+      release.resolve();
+    }
+
+    await f.updateDashboard(18);
+    await page.evaluate(() => { window.dispatchEvent(new Event("online")); });
+    await expect(pending).toHaveText(locale === "ar" ? "١٨" : "18");
+    await expect(statistics.getByRole("alert")).toHaveCount(0);
+    await expect(timestamp).not.toHaveAttribute("datetime", lastSuccess);
+    await expect.poll(dashboardReads).toBe(4);
+
+    await f.updateDashboard(20, "unavailable");
     await refresh.click();
     await expect(statistics.getByRole("alert")).toContainText(copy.stale);
-    await expect(pending).toHaveText(locale === "ar" ? "١٦" : "16");
+    await expect(pending).toHaveText(locale === "ar" ? "١٨" : "18");
     await expect(page.getByTestId("organizer-last-refreshed")).toBeVisible();
-    await f.updateDashboard(18, "denied");
+    await f.updateDashboard(20, "denied");
     await refresh.click();
     await expect(statistics.getByRole("alert")).toHaveText(copy.denied);
     await expect(pending).toHaveCount(0);
@@ -262,12 +308,13 @@ for (const locale of ["en", "ar"] as const) {
     const result = (await (await dashboardResponse).json()).dashboard as OrganizerDashboardData;
     expect(result.modules).not.toContain("accounts");
     expect(result.cells.some((cell) => cell.module === "accounts")).toBe(false);
+    expect(result.participantAccounts).toBeUndefined();
     await page.getByTestId("organizer-statistics-module-registrations").click();
     await page.getByTestId("organizer-statistics-module-workshops").click();
     await expect(page.getByTestId("organizer-cell-registrations-status-pending_approval")).toContainText("—"); await expect(page.getByTestId("organizer-cell-registrations-status-approved")).toContainText("—");
     await expect(page.getByTestId("organizer-cell-workshops-status-confirmed")).toContainText(locale === "ar" ? "٩" : "9");
-    await expect(page.getByTestId("organizer-cell-accounts-status-verified")).toHaveCount(0); await expect(page.getByTestId("organizer-find-query")).toHaveCount(0);
-    await expect(page.getByTestId("organizer-cell-accounts-scope-all_verified")).toHaveCount(0);
+    await expect(page.getByTestId("organizer-card-accounts")).toHaveCount(0);
+    await expect(page.getByTestId("organizer-find-query")).toHaveCount(0);
     await expect(page.getByTestId("organizer-export-kind").locator('option[value="personal"]')).toHaveCount(0); await expect(page.getByText(copy.suppression, { exact: true })).toBeVisible();
     const directory = page.locator(".staff-directory");
     await expect(directory.getByRole("link", { name: staffCopy[locale].areas.workshops, exact: true })).toBeVisible();

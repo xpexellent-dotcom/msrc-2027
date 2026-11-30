@@ -8,6 +8,7 @@ import type { Locale } from "@/lib/i18n";
 import { staffCopy } from "./copy";
 import { consoleCopy } from "./console-copy";
 import { formatStaffDate, formatStaffNumber } from "./console-shell";
+import { StaffBulkConfirmation } from "./staff-bulk-confirmation";
 import type { StaffPayload, StaffResponse } from "./ui-contract";
 
 /** Splits and normalizes pasted text; the server revalidates every entry. */
@@ -22,8 +23,10 @@ export function EarlyAccessPanel({ locale, data, busy, query, onQuery, onSearch,
 }) {
   const copy = staffCopy[locale], text = consoleCopy[locale].earlyAccess;
   const [pasted, setPasted] = useState(""), [invalid, setInvalid] = useState<string[]>([]), [selected, setSelected] = useState<string[]>([]);
+  const [removeBatch, setRemoveBatch] = useState<string[]>([]);
   const emails = parseEarlyAccessEmails(pasted), entries = data?.entries ?? [];
   const selectedIds = entries.filter((entry) => selected.includes(entry.id)).map((entry) => entry.id);
+  const allSelected = selectedIds.length === entries.length;
   const number = (value: number) => formatStaffNumber(value, locale);
 
   async function add() {
@@ -35,9 +38,9 @@ export function EarlyAccessPanel({ locale, data, busy, query, onQuery, onSearch,
     onResult(text.added(response.added ?? 0, rejected.length));
   }
   async function remove(ids: string[]) {
-    if (!ids.length) { onResult(text.noneSelected); return; }
     const response = await act({ action: "early-access-remove", entryIds: ids });
     if (response.state === "updated") { setSelected([]); onResult(text.removed(response.removed ?? 0)); }
+    return response;
   }
 
   return <>
@@ -62,11 +65,13 @@ export function EarlyAccessPanel({ locale, data, busy, query, onQuery, onSearch,
       </form>
       {selectedIds.length ? <div className="staff-bulk-bar" role="region" aria-label={text.selected(selectedIds.length)}>
         <span aria-live="polite">{text.selected(selectedIds.length)}</span>
-        <Button size="small" variant="secondary" disabled={busy} onClick={() => void remove(selectedIds)} data-testid="early-remove-selected">{text.removeSelected}</Button>
+        <Button size="small" variant="secondary" disabled={busy} aria-haspopup="dialog" onClick={() => setRemoveBatch(selectedIds)} data-testid="early-remove-selected">{text.removeSelected}</Button>
       </div> : null}
+      {removeBatch.length ? <StaffBulkConfirmation locale={locale} title={text.removeSelected} description={text.reviewRemove(removeBatch.length)} busy={busy}
+        onCancel={() => setRemoveBatch([])} onConfirm={() => remove(removeBatch)} /> : null}
       {entries.length ? <div className="staff-table-scroll" role="region" aria-label={text.list} tabIndex={0}>
         <table><thead><tr>
-          <th scope="col"><label className="staff-check"><input type="checkbox" disabled={busy} checked={entries.every((entry) => selected.includes(entry.id))}
+          <th scope="col"><label className="staff-check"><input type="checkbox" disabled={busy} checked={allSelected} ref={(input) => { if (input) input.indeterminate = !allSelected && selectedIds.length > 0; }}
             onChange={(event) => setSelected(event.target.checked ? entries.map((entry) => entry.id) : [])} /><span className="sr-only">{text.selectAll}</span></label></th>
           <th scope="col">{text.email}</th><th scope="col">{text.account}</th><th scope="col">{text.request}</th><th scope="col" className="staff-nowrap">{text.addedOn}</th><th scope="col">{copy.action}</th>
         </tr></thead><tbody>{entries.map((entry) => <tr key={entry.id} data-testid="early-row">
@@ -78,7 +83,7 @@ export function EarlyAccessPanel({ locale, data, busy, query, onQuery, onSearch,
           <td>{formatStaffDate(entry.addedAt, locale, copy.unknown)}{entry.addedByName ? <span className="staff-muted staff-offer-ends">{text.by}: <bdi>{entry.addedByName}</bdi></span> : null}</td>
           <td className="staff-nowrap"><Button size="small" variant="secondary" disabled={busy} aria-label={`${text.remove}: ${entry.email}`} onClick={() => void remove([entry.id])}>{text.remove}</Button></td>
         </tr>)}</tbody></table>
-      </div> : <p>{data ? (query ? copy.noRecords : text.empty) : text.loading}</p>}
+      </div> : busy || data ? <p role="status">{busy ? text.loading : query.trim() ? copy.noRecords : text.empty}</p> : null}
     </section>
   </>;
 }

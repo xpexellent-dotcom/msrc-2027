@@ -220,16 +220,14 @@
 .staff-organizer-filters > button { justify-self: start; align-self: end; }
 .staff-organizer-details { max-inline-size: 28rem; max-block-size: 20rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
 .staff-offer-ends { display: block; margin-block-start: .25rem; font-size: .8rem; }
-.staff-detail { margin-block-start: 1.5rem; padding: 1.1rem 1.25rem; border: 1px solid #e3dbea; border-radius: 16px; background: #fcfaf7; }
 .staff-detail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .staff-detail-head h3 { margin: 0; font-size: 1.15rem; }
 .staff-detail-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .5rem 1rem; margin: 1rem 0; }
 .staff-detail-facts dt { font-size: .8rem; color: #5c5268; }
 .staff-detail-facts dd { margin: .15rem 0 0; }
-.staff-detail h4 { margin: 1rem 0 .5rem; font-size: 1rem; }
 .staff-decisions { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .staff-decisions li { display: grid; gap: .15rem; padding: .6rem .8rem; border: 1px solid var(--staff-line); border-radius: .5rem; background: #f6f2f8; }
-@media (forced-colors: active) { .staff-bulk-bar, .staff-detail { border: 1px solid CanvasText; } }
+@media (forced-colors: active) { .staff-bulk-bar, .staff-confirmation-dialog { border: 1px solid CanvasText; } }
 
 /* Registration policy uses native fields, a review step, and the saved database readiness. */
 .staff-settings-readiness { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
@@ -306,6 +304,10 @@
 .staff-confirmation-dialog fieldset label { display: flex; align-items: flex-start; gap: .65rem; margin-block: .75rem; }
 .staff-confirmation-dialog input { flex: 0 0 auto; margin-block-start: .25rem; }
 .staff-confirmation-dialog .staff-actions { flex-wrap: wrap; }
+.staff-bulk-dialog .staff-actions { margin-block-start: 1rem; }
+.staff-queue-detail { overflow-wrap: anywhere; }
+.staff-queue-detail .staff-detail-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.staff-queue-detail h4 { margin-block: 1rem .5rem; font-size: 1rem; }
 
 /* ENG-083: participant names open a read-only detail panel. */
 .staff-link-button { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--color-primary, currentColor); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; text-align: start; }

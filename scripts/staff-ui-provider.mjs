@@ -50,8 +50,12 @@ const server = http.createServer(async (request, response) => {
   }
   if (url.pathname === "/rest/v1/rpc/msrc_staff_participants") {
     if (!superAdmin && !current.roles.includes("registrationWorkshopAdministrator")) return send(response, { state: "denied" });
-    return send(response, { state: "ready", rows: [{ actorId: "fd000000-0000-4000-8000-000000000001", name: "Synthetic Participant",
-      email: "participant@example.invalid", status: "verified", createdAt: new Date(current.now).toISOString(), identityMasked: "••••••1234" }] });
+    return send(response, { state: "ready", rows: [
+      { actorId: "fd000000-0000-4000-8000-000000000001", name: "Synthetic Participant", email: "participant@example.invalid",
+        status: "verified", createdAt: new Date(current.now).toISOString(), identityMasked: "••••••1234" },
+      { actorId: "fd000000-0000-4000-8000-000000000002", name: "Synthetic Pending Participant", email: "pending@example.invalid",
+        status: "unverified", createdAt: new Date(current.now).toISOString(), identityMasked: null },
+    ] });
   }
   if (!url.pathname.startsWith("/rest/v1/rpc/msrc_staff_dashboard")) return send(response, {}, 404);
   if (current.missing) return send(response, { code: "PGRST202" }, 404);
@@ -67,9 +71,7 @@ const server = http.createServer(async (request, response) => {
     if (current.exportFailures > 0) { current.exportFailures -= 1; return send(response, { state: "unavailable" }, 503); }
     if (input.export_kind === "personal" && !superAdmin) return send(response, { state: "denied" });
     if (input.export_kind === "aggregate") {
-      const rows = current.dashboard.cells
-        .filter((cell) => cell.module !== "accounts" || cell.dimension !== "scope" || cell.value !== "all_verified")
-        .map((cell) => [cell.module, cell.dimension, cell.value, cell.count]);
+      const rows = current.dashboard.cells.map((cell) => [cell.module, cell.dimension, cell.value, cell.count]);
       return send(response, { state: "ready", columns: ["module", "dimension", "value", "count"], rows });
     }
     if (input.export_kind === "personal") return send(response, { state: "ready", columns: ["module", "reference", "status", "actorId", "name", "email"], rows: [["registrations", "SYNTHETIC-REF", "approved", claims.sub, "=Synthetic مشارك", "synthetic@example.invalid"]] });

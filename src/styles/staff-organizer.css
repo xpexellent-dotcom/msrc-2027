@@ -129,6 +129,80 @@
   color: var(--color-error);
 }
 
+.staff-organizer-accounts {
+  padding: .625rem clamp(.875rem, 2vw, 1.125rem) .875rem;
+  border: 1px solid var(--staff-line, var(--color-line));
+  border-radius: .875rem;
+  background: var(--staff-surface, var(--color-white));
+}
+
+.staff-organizer-accounts-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+.staff-organizer-accounts-heading > h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.staff-organizer-accounts-heading a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: .875rem;
+  font-weight: 650;
+  text-underline-offset: .2em;
+}
+
+.staff-organizer-account-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: .625rem 1rem;
+  margin-block: .25rem .75rem;
+}
+
+.staff-organizer-account-metrics > div {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--staff-line, var(--color-line));
+  padding-block-start: .625rem;
+}
+
+.staff-organizer-account-metrics dt {
+  color: var(--staff-muted, var(--color-muted));
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.staff-organizer-account-metrics dd {
+  margin-inline: 0;
+  color: var(--staff-ink, var(--color-ink));
+  font-size: 1.625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.staff-organizer-account-metrics dd[data-unavailable] {
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.staff-organizer-accounts p {
+  margin: 0;
+  max-inline-size: 70ch;
+  color: var(--staff-muted, var(--color-muted));
+  font-size: .875rem;
+}
+
+.staff-organizer-accounts .staff-organizer-account-finalizing {
+  margin-block-start: .375rem;
+}
+
 .staff-organizer-priorities,
 .staff-organizer-breakdown {
   margin-block-start: 1.5rem;
@@ -225,13 +299,6 @@
 .staff-organizer-module-heading::-webkit-details-marker { display: none; }
 .staff-organizer-module-heading svg { flex: none; }
 .staff-organizer-module-heading > span { flex: 1; min-inline-size: 0; }
-.staff-organizer-summary-count {
-  color: var(--staff-accent, var(--color-purple));
-  font-variant-numeric: tabular-nums;
-  max-inline-size: 45%;
-  text-align: end;
-}
-.staff-organizer-module[open] .staff-organizer-summary-count { display: none; }
 .staff-organizer-module-heading:hover,
 .staff-organizer-module[open] > summary { background: var(--staff-lilac, #efeaf3); }
 .staff-organizer-module[open] > summary svg { rotate: 180deg; }

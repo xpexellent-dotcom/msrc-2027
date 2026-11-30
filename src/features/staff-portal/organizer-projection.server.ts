@@ -1,7 +1,7 @@
 import "server-only";
 import type { Role } from "@/lib/permissions/contract";
 import { csvDocument, type CsvValue } from "@/lib/csv";
-import { ORGANIZER_ACCOUNT_TOTAL } from "./organizer-contract";
+import type { OrganizerDashboardData, OrganizerParticipantAccounts } from "./organizer-contract";
 
 export const organizerModules = ["registrations", "accounts", "orders", "submissions", "reviews", "accepted", "workshops", "attendance", "certificates", "announcements", "hackathon", "three_minute_thesis", "email_failures"] as const;
 const moduleRoles: Record<string, readonly Role[]> = {
@@ -23,9 +23,18 @@ export function canReadOrganizerModule(roles: readonly Role[], module: string): 
   return Object.hasOwn(moduleRoles, module) && (roles.includes("superAdmin") || moduleRoles[module].some((role) => roles.includes(role)));
 }
 
-export function dashboardProjection(value: unknown, roles: readonly Role[]) {
+function participantAccountSummary(value: unknown): OrganizerParticipantAccounts | undefined {
+  const summary = organizerRecord(value);
+  if (!summary || !exact(summary, ["total", "verified", "pending", "finalizing"])) return undefined;
+  const { total, verified, pending, finalizing } = summary;
+  if (!count(total) || !count(verified) || !count(pending) || !count(finalizing) || total !== verified + pending + finalizing) return undefined;
+  return { total, verified, pending, finalizing };
+}
+
+export function dashboardProjection(value: unknown, roles: readonly Role[]): OrganizerDashboardData | null {
   const row = organizerRecord(value);
-  if (!row || !exact(row, ["cells", "modules", "suppressionThreshold"]) || row.suppressionThreshold !== 5 || !Array.isArray(row.modules)
+  if (!row || !(exact(row, ["cells", "modules", "suppressionThreshold"]) || exact(row, ["cells", "modules", "suppressionThreshold", "participantAccounts"]))
+    || row.suppressionThreshold !== 5 || !Array.isArray(row.modules)
     || row.modules.length > organizerModules.length || !row.modules.every((entry) => organizerText(entry) && organizerModules.includes(entry as typeof organizerModules[number]))
     || new Set(row.modules).size !== row.modules.length || !Array.isArray(row.cells) || row.cells.length > 20000) return null;
   const modules = row.modules.filter((module) => canReadOrganizerModule(roles, module));
@@ -40,7 +49,16 @@ export function dashboardProjection(value: unknown, roles: readonly Role[]) {
     if (!roles.includes("superAdmin") && (typed.count === null || typed.count < 5)) suppressed.add(JSON.stringify([typed.module, typed.dimension]));
     cells.push({ module: typed.module, dimension: typed.dimension, value: typed.value, count: typed.count });
   }
-  return { cells: cells.map((cell) => ({ ...cell, count: suppressed.has(JSON.stringify([cell.module, cell.dimension])) ? null : cell.count })), modules, suppressionThreshold: 5 as const };
+  const dashboard: OrganizerDashboardData = {
+    cells: cells.map((cell) => ({ ...cell, count: suppressed.has(JSON.stringify([cell.module, cell.dimension])) ? null : cell.count })),
+    modules,
+    suppressionThreshold: 5,
+  };
+  if (roles.includes("superAdmin") && modules.includes("accounts")) {
+    const participantAccounts = participantAccountSummary(row.participantAccounts);
+    if (participantAccounts) dashboard.participantAccounts = participantAccounts;
+  }
+  return dashboard;
 }
 
 export function participantMatches(value: unknown) {
@@ -98,7 +116,6 @@ export function organizerExport(value: unknown, kind: string, roles: readonly Ro
       || typeof entry[0] !== "string" || !canReadOrganizerModule(roles, entry[0]) || module !== "all" && entry[0] !== module) return null;
     if (kind === "aggregate") {
       if (!organizerText(entry[1], 200) || !organizerText(entry[2], 300) || entry[3] !== null && !count(entry[3])) return null;
-      if (entry[0] === ORGANIZER_ACCOUNT_TOTAL.module && entry[1] === ORGANIZER_ACCOUNT_TOTAL.dimension && entry[2] === ORGANIZER_ACCOUNT_TOTAL.value) return null;
       if (!roles.includes("superAdmin") && (entry[3] === null || entry[3] < 5)) suppressed.add(JSON.stringify([entry[0], entry[1]]));
     } else {
       if (!organizerText(entry[1], 200) || !organizerText(entry[2], 100)

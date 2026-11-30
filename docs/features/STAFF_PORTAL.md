@@ -43,14 +43,23 @@ in Arabic. Staff can see their current roles beneath the page title and expand
   statistics row for its full breakdown. Detailed counts retain mock-payment
   and small-count suppression notices. The index also jumps to available
   reports, Super Admin lookup and the work-area directory.
-- Super Admins see the platform's verified participant account total alongside
-  the number linked to the current edition. Older database versions expose the
-  linked count and the overview marks the full total as unavailable. The
-  edition-based CSV and participant finder keep their existing scopes.
-- The overview checks for new counts every minute while visible, when staff
-  return to it after at least 15 seconds, and on demand. It shows the time of
-  the last successful response in Riyadh time. A temporary failure labels
-  retained counts as the last available snapshot. An access denial clears them.
+- Super Admins see total participant sign-ups, email-verified accounts,
+  accounts awaiting email verification, and verified accounts with a workflow
+  record for the current edition. Confirmed email with pending account setup
+  appears when applicable. The reporting migration is
+  `20261127163803_staff_dashboard_participant_account_status.sql`.
+  The older response still supplies the edition-linked count. The dashboard
+  marks unavailable totals explicitly. The CSV and participant finder keep
+  their edition scope.
+- The overview refreshes on demand, every minute while visible, on return to
+  the tab and after reconnecting. It shows the last successful read in Riyadh
+  time. A temporary failure or a 20-second timeout labels retained counts as
+  the last available snapshot. An access denial clears them.
+- The Participants table has explicit account statuses and a refresh action
+  for the current results. Registration queue details open in a dialog with
+  the original record and history. Bulk seat actions and early-access removals
+  show the number of affected records for confirmation. Organizing-team
+  priority retains the reason if a save fails.
 - The confirmed conference dates are 7–8 April 2027. If the saved attendance
   dates differ, the overview withholds those counts, Check-in shows the repair
   message in place of its controls, and Launch readiness shows an incomplete check.

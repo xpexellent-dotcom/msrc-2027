@@ -1,5 +1,25 @@
 # Progress and session handover
 
+## 30 November 2026 — Staff account reporting and workflow refresh
+
+- Read-only production checks confirmed the deployed Overview used the
+  edition-linked account count and the platform reporting migration was
+  absent. Added the Super Admin account summary for created, verified,
+  awaiting verification and finalizing accounts. Kept the separate
+  edition-linked count and edition-based export and lookup.
+- Improved manual and automatic refresh, recovery from stalled reads,
+  Participants status labels, and bulk action review in Registration and
+  Early access. Improved access to seat-request history and preserved priority
+  reason drafts after failed saves. Includes the unreleased Check-in date
+  correction and staff workspace changes described in the 27 November entry.
+- `pnpm check` passed with ESLint, TypeScript, 5,800 unit tests and the
+  production build using Node 24.21.0 and pnpm 11.19.0.
+- Scoped organizer Vitest run passed 47 tests. A disposable PostgreSQL 18.3
+  run verified account classification, confirmation changes, legacy edition
+  reporting, role boundaries and CSV scope. Native Supabase pgTAP could not
+  run on the local host because Docker Desktop was unavailable.
+- Requirements AUTH-01/02, ADM-01–04, ROL-01/10, SEC-02, LOC-01/03 and ACC-01.
+
 ## 27 November 2026 — Check-in dates and verified account totals
 
 - Production readback confirmed that Check-in uses the saved January dates and
@@ -20,8 +40,8 @@
   mobile layouts. Screenshots are in `.tools/staff-workflow-verification/`.
 - Another 16 focused browser checks passed for competition eligibility,
   3MT-only routing, and single protected fetches in review and judging.
-- A disposable PostgreSQL 18.3 PGlite fixture applied
-  `20261127163803_staff_dashboard_verified_account_total.sql` and verified
+- A disposable PostgreSQL 18.3 PGlite fixture applied the initial, unreleased
+  verified-total draft of reporting migration `20261127163803` and verified
   current counts, Super Admin scope, anonymous and service role restrictions
   and CSV exclusion. Native Supabase pgTAP is blocked locally because the
   Docker daemon is unavailable.
