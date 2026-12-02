@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n";
 import type { Role } from "@/lib/permissions/contract";
 import { countAbstractWords } from "@/features/submissions/validation";
 import { requestResearch } from "./research-client";
-import { emptyResearchSettings, type ResearchAssignment, type ResearchCriterion, type ResearchDetail, type ResearchPacket, type ResearchPayload, type ResearchResponse, type ResearchReviewer, type ResearchReviewSummary, type ResearchScorecard, type ResearchSettings, type ResearchSubmission } from "./research-contract";
+import { emptyResearchSettings, type ResearchAssignment, type ResearchCriterion, type ResearchDetail, type ResearchPacket, type ResearchPayload, type ResearchResponse, type ResearchReviewSummary, type ResearchScorecard, type ResearchSettings, type ResearchSubmission } from "./research-contract";
 import { researchCopy, reviewCopy } from "./research-copy";
 import { ReviewerAdvisory } from "./advisory-panel";
 import { ABSTRACT_ANCHORS, ABSTRACT_RUBRIC, abstractWeightedTotal, type AbstractCriterionId, type RecommendedBand } from "./abstract-rubric";
@@ -13,12 +13,50 @@ import { AdditionalAbstractReview, CriterionDisagreement, FixedAbstractRubric, R
 import type { ScreeningReview } from "./screening-contract";
 import { SubmissionWindowPanel } from "./submission-window-panel";
 import { screeningCopy } from "./screening-copy";
+import { formatStaffNumber } from "./console-shell";
 
 type Act = (payload: ResearchPayload, success?: string) => Promise<ResearchResponse>;
 const successful = (state: string) => ["ready", "updated", "created", "prepared", "published", "assigned"].includes(state);
 const errorText = (state: string, locale: Locale) => researchCopy[locale].errors[state as keyof typeof researchCopy.en.errors] ?? researchCopy[locale].errors.unavailable;
 const bodyKeys = ["background", "objectives", "methods", "results", "limitations", "conclusion"] as const;
 const bodyLabels = ["Background", "Objectives", "Methods", "Results", "Limitations", "Conclusion"];
+const SCIENCE_STAGES = ["all", "screening", "packet", "reviews", "decision", "publication", "closed"] as const;
+type ScienceStage = typeof SCIENCE_STAGES[number];
+type ScienceAction = keyof typeof researchCopy.en.nextActions;
+const SCIENCE_PAGE_SIZE = 12;
+const DECISION_BATCH_LIMIT = 200;
+const SCIENCE_READ_AREAS = ["list", "settings", "screening-settings", "window", "reviewers"] as const;
+type ScienceReadArea = typeof SCIENCE_READ_AREAS[number];
+type ScienceSelection = { id: string; reference: string; response?: ResearchResponse; refreshing?: boolean };
+
+function scienceStage(value: string | null): ScienceStage {
+  return SCIENCE_STAGES.find((stage) => stage === value) ?? "all";
+}
+
+function acceptsScienceDecision(status: string) {
+  return status === "submitted" || status === "scientific_review";
+}
+
+function currentDecisionDraft(submission: ResearchSubmission) {
+  const decision = submission.decision;
+  if (submission.recommendedBand === "investigation" || submission.recommendedBand === "screening_required" || submission.recommendedBand === "reviews_incomplete") return null;
+  return acceptsScienceDecision(submission.status) && decision?.state === "draft" && decision.outcome !== "revise" ? decision : null;
+}
+
+function submissionWork(submission: ResearchSubmission): { stage: ScienceStage; action: ScienceAction } {
+  const band = submission.recommendedBand;
+  if (!acceptsScienceDecision(submission.status)) return { stage: "closed", action: "closed" };
+  if (band === "investigation") return { stage: "screening", action: "investigation" };
+  if (band === "screening_required") return { stage: "screening", action: "screening" };
+  if (currentDecisionDraft(submission)) return { stage: "publication", action: "publication" };
+  if (submission.screeningStatus === "failed_final") return { stage: "decision", action: "decision" };
+  if (submission.screeningStatus !== "passed") return { stage: "screening", action: "screening" };
+  if (!submission.packetReady) return { stage: "packet", action: "packet" };
+  if (band === "additional_review" || band === "borderline") return { stage: "reviews", action: "additional" };
+  if (band === "oral_candidate" || band === "poster" || band === "reject") return { stage: "decision", action: "decision" };
+  if (submission.assignedCount < 2) return { stage: "reviews", action: "assign" };
+  return { stage: "reviews", action: "reviews" };
+}
 const toLocal = (value: string | null) => value ? new Date(Date.parse(value) + 3 * 3600000).toISOString().slice(0, 16) : "";
 const toInstant = (value: string) => value ? new Date(value + ":00+03:00").toISOString() : null;
 function Field({ id, label, value, onChange, multiline = false, type = "text", scientific = false, required = false, children }: { id: string; label: ReactNode; value?: string; onChange?: (value: string) => void; multiline?: boolean; type?: string; scientific?: boolean; required?: boolean; children?: ReactNode }) {
@@ -30,12 +68,17 @@ function useResearchWorkspace(locale: Locale) {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [failed, setFailed] = useState(false);
   useEffect(() => { active.current = true; const requests = pending.current; return () => { active.current = false; for (const controller of requests) controller.abort(); }; }, []);
   useEffect(() => { if (message) feedback.current?.focus(); }, [message]);
-  const read = useCallback(async (options: Parameters<typeof requestResearch>[1]) => {
+  const read = useCallback(async (options: Parameters<typeof requestResearch>[1], reportError = true) => {
     const controller = new AbortController(); pending.current.add(controller);
+    const abort = () => controller.abort();
+    const callerSignal = options?.signal;
+    if (callerSignal?.aborted) abort();
+    else callerSignal?.addEventListener("abort", abort, { once: true });
     const response = await requestResearch(undefined, { ...options, signal: controller.signal }); pending.current.delete(controller);
+    callerSignal?.removeEventListener("abort", abort);
     if (!active.current || controller.signal.aborted) return { state: "cancelled" };
     if (response.formToken) token.current = response.formToken;
-    if (!successful(response.state)) { setMessage(errorText(response.state, locale)); setFailed(true); }
+    if (reportError && !successful(response.state)) { setMessage(errorText(response.state, locale)); setFailed(true); }
     return response;
   }, [locale]);
   const act = useCallback<Act>(async (payload, success) => {
@@ -78,49 +121,298 @@ function ScientificReviewResults({ locale, summary }: { locale: Locale; summary:
   return <section className="staff-research-section" aria-label={text.reviewResults}><h4>{text.reviewResults}</h4><p>{text.reviewsHint}</p><p>{text.reviewCount}: {number(summary.completedReviews)} / {summary.requiredReviews === null ? text.unset : number(summary.requiredReviews)}</p><p className="staff-note">{summary.requiredReviews !== null && summary.completedReviews >= summary.requiredReviews ? text.quorumComplete : text.quorumIncomplete}</p><p><strong>{text.meanScore}: {summary.meanScore === null ? "—" : `${number(summary.meanScore)} / ${number(100)}`}</strong></p>{!summary.reviews.length ? <p>{text.noScores}</p> : summary.reviews.map((review, index) => <details className="staff-research-results" key={review.assignmentId}><summary>{text.reviewNumber} {number(index + 1)} · {text.total}: {number(review.total)} / {number(100)}</summary><p>{text.version}: {number(review.submissionVersion)} · {text.rubricVersion}: {number(review.rubricVersion)}</p><div className="staff-table-scroll" tabIndex={0} role="region" aria-label={`${text.reviewNumber} ${number(index + 1)} · ${text.scoreComponents}`}><table className="staff-table"><thead><tr><th scope="col">{text.component}</th><th scope="col">{text.score}</th><th scope="col">{text.weight}</th></tr></thead><tbody>{review.rubric.map((criterion) => <tr key={criterion.id}><th scope="row" lang="en" dir="ltr">{criterion.label}</th><td>{number(review.scorecard.scores.find((score) => score.criterionId === criterion.id)!.value)} ({number(criterion.min)}–{number(criterion.max)})</td><td>{number(criterion.weight)}</td></tr>)}</tbody></table></div><p>{text.recommendation}: {text[review.scorecard.recommendation]}</p><h5>{text.comments}</h5><p lang="en" dir="ltr" className="staff-research-comment">{review.scorecard.comments || "—"}</p></details>)}</section>;
 }
 
-function ScienceDetail({ locale, detail, initialPacket, reviewSummary, screening, recommendedBand, reviewers, canManage, busy, act, onClose, onChanged }: { locale: Locale; detail: ResearchDetail; initialPacket: ResearchPacket | null; reviewSummary?: ResearchReviewSummary; screening?: ScreeningReview; recommendedBand?: RecommendedBand; reviewers: ResearchReviewer[]; canManage: boolean; busy: boolean; act: Act; onClose: () => void; onChanged: () => void }) {
+function ScienceDetail({ locale, detail, initialPacket, reviewSummary, screening, recommendedBand, reviewerRoster, canManage, busy, act, onClose, onChanged, reloadReviewers }: { locale: Locale; detail: ResearchDetail; initialPacket: ResearchPacket | null; reviewSummary?: ResearchReviewSummary; screening?: ScreeningReview; recommendedBand?: RecommendedBand; reviewerRoster?: ResearchResponse; canManage: boolean; busy: boolean; act: Act; onClose: () => void; onChanged: (reviewerAssignmentsChanged?: boolean) => void; reloadReviewers: () => void }) {
   const text = researchCopy[locale], [packet, setPacket] = useState<ResearchPacket>(initialPacket ?? detail.document), [attested, setAttested] = useState(false), [reviewerId, setReviewerId] = useState("");
-  const [outcome, setOutcome] = useState<"" | "accept" | "reject" | "revise">(""), [reason, setReason] = useState(""), [instructions, setInstructions] = useState(""), [deadline, setDeadline] = useState("");
+  const [outcome, setOutcome] = useState<"" | "accept" | "reject">(""), [reason, setReason] = useState(""), [instructions, setInstructions] = useState("");
   const heading = useRef<HTMLHeadingElement>(null); useEffect(() => { heading.current?.focus(); }, []);
   const words = countAbstractWords(packet.body);
+  const reviewers = reviewerRoster?.state === "ready" ? reviewerRoster.reviewers ?? [] : [];
+  const versionOpen = acceptsScienceDecision(detail.status);
+  const assignmentAllowed = versionOpen && screening?.current && initialPacket !== null;
+  const rejectOnly = screening?.status === "failed_final" && recommendedBand === "reject";
+  const requiredReviews = reviewSummary?.requiredReviews;
+  let decisionBlock = "";
+  if (!versionOpen) decisionBlock = text.decisionClosed;
+  else if (screening?.investigation) decisionBlock = text.decisionInvestigation;
+  else if (!screening) decisionBlock = text.decisionUnavailable;
+  else if (!rejectOnly && !screening.current) decisionBlock = text.decisionScreening;
+  else if (!rejectOnly && (requiredReviews == null || (reviewSummary?.completedReviews ?? 0) < requiredReviews)) decisionBlock = text.decisionQuorum;
+  const decisionValue = rejectOnly && outcome === "accept" ? "" : outcome;
   function changePacket(next: ResearchPacket) { setPacket(next); setAttested(false); }
-  const after = async (payload: ResearchPayload) => { const response = await act(payload); if (successful(response.state)) onChanged(); };
-  return <section className="staff-panel staff-research-detail" aria-label={text.packet}><div className="staff-detail-head"><h3 ref={heading} tabIndex={-1}><bdi>{detail.reference}</bdi></h3><Button variant="secondary" size="small" disabled={busy} onClick={onClose}>{text.close}</Button></div>
+  const after = async (payload: ResearchPayload) => {
+    const response = await act(payload);
+    if (successful(response.state)) onChanged(payload.action === "assign" || payload.action === "auto-assign");
+  };
+  return <section id="science-selected-abstract" className="staff-panel staff-research-detail" aria-label={text.packet}><div className="staff-detail-head"><h3 ref={heading} tabIndex={-1}><bdi>{detail.reference}</bdi></h3><Button variant="secondary" size="small" disabled={busy} onClick={onClose}>{text.close}</Button></div>
     {!canManage ? <p className="staff-note">{text.oversight}</p> : null}
     {detail.supervisor ? <section className="staff-research-section" aria-label={text.supervisor}><h4>{text.supervisor}</h4><dl><dt>{text.supervisorName}</dt><dd><bdi>{detail.supervisor.fullName}</bdi></dd><dt>{text.supervisorEmail}</dt><dd dir="ltr">{detail.supervisor.email}</dd><dt>{text.supervisorPhone}</dt><dd dir="ltr">{detail.supervisor.phone}</dd></dl><p>{text.supervisorPrivate}</p></section> : null}
-    {screening ? <ScreeningChecklist key={screening.sequence} locale={locale} review={screening} submissionId={detail.id} version={detail.version} busy={busy} act={act} onChanged={onChanged} /> : null}
+    {screening ? <ScreeningChecklist key={screening.sequence} locale={locale} review={screening} submissionId={detail.id} version={detail.version} busy={busy} act={act} onChanged={onChanged} canRecord={canManage && versionOpen} /> : null}
     <p>{screeningCopy[locale].recommendation}: <RecommendedAbstractBand locale={locale} band={recommendedBand} /></p><p>{screeningCopy[locale].additionalHint}</p>
     <h4>{text.packet}</h4><p>{text.packetHint}</p><form onSubmit={(event) => { event.preventDefault(); if (attested) void after({ action: "prepare-packet", submissionId: detail.id, version: detail.version, packet, attestation: true }); }}>
-      <fieldset disabled={busy || !canManage || initialPacket !== null} className="staff-research-fields"><legend className="sr-only">{text.packet}</legend><Field id="packet-title" label={text.scientificTitle} scientific required value={packet.title} onChange={(title) => changePacket({ ...packet, title })} />
+      <fieldset disabled={busy || !canManage || !versionOpen || initialPacket !== null} className="staff-research-fields"><legend className="sr-only">{text.packet}</legend><Field id="packet-title" label={text.scientificTitle} scientific required value={packet.title} onChange={(title) => changePacket({ ...packet, title })} />
         {bodyKeys.map((key, index) => <Field key={key} id={`packet-${key}`} label={<span lang="en" dir="ltr">{bodyLabels[index]}</span>} scientific multiline value={packet.body[key]} onChange={(value) => changePacket({ ...packet, body: { ...packet.body, [key]: value } })} />)}
         <p role="status" lang="en" dir="ltr">{words} / 350 words (including headings)</p>
-        {canManage && initialPacket === null ? <><label className="staff-research-check"><input type="checkbox" checked={attested} onChange={(event) => setAttested(event.target.checked)} /><span>{text.attestation}</span></label><Button type="submit" disabled={!attested || words > 350}>{text.savePacket}</Button></> : null}
+        {canManage && versionOpen && initialPacket === null ? <><label className="staff-research-check"><input type="checkbox" checked={attested} onChange={(event) => setAttested(event.target.checked)} /><span>{text.attestation}</span></label><Button type="submit" disabled={!attested || words > 350}>{text.savePacket}</Button></> : null}
       </fieldset></form>
-    {reviewSummary ? <><ScientificReviewResults locale={locale} summary={reviewSummary} /><CriterionDisagreement locale={locale} summary={reviewSummary} />{canManage && screening?.current ? <AdditionalAbstractReview key={reviewSummary.requiredReviews} locale={locale} submissionId={detail.id} summary={reviewSummary} busy={busy} act={act} onChanged={onChanged} /> : null}</> : null}
-    {canManage ? <><section className="staff-research-section" aria-label={text.assignment}><h4>{text.assignment}</h4><p>{text.assignmentHint}</p><Field id="research-reviewer" label={text.reviewer}><select id="research-reviewer" className="field-input" value={reviewerId} disabled={busy} onChange={(event) => setReviewerId(event.target.value)}><option value="">{text.choose}</option>{reviewers.map((reviewer) => <option key={reviewer.id} value={reviewer.id}>{reviewer.name} · {reviewer.activeAssignments} {text.workload} · {reviewer.affiliations.join(", ")}</option>)}</select></Field>{!reviewers.length ? <p>{text.noReviewers}</p> : null}<div className="staff-actions"><Button disabled={busy || !reviewerId} onClick={() => void after({ action: "assign", submissionId: detail.id, reviewerId })}>{text.assign}</Button><Button variant="secondary" disabled={busy} onClick={() => void after({ action: "auto-assign", submissionId: detail.id })}>{text.autoAssign}</Button></div></section>
-      <section className="staff-research-section" aria-label={text.decision}><h4>{text.decision}</h4><p>{text.decisionHint}</p><p className="staff-muted">{text.revisionScope}</p><form onSubmit={(event) => { event.preventDefault(); if (outcome) void after({ action: "decision", submissionId: detail.id, version: detail.version, outcome, reason, instructions, revisionDeadline: outcome === "revise" ? toInstant(deadline) : null }); }}><fieldset disabled={busy} className="staff-research-fields"><legend className="sr-only">{text.decision}</legend><Field id="research-outcome" label={text.outcome}><select id="research-outcome" className="field-input" required value={outcome} onChange={(event) => setOutcome(event.target.value as typeof outcome)}><option value="">{text.choose}</option>{(["accept", "reject", "revise"] as const).map((value) => <option key={value} value={value}>{text[value]}</option>)}</select></Field><Field id="research-reason" label={text.reason} multiline required value={reason} onChange={setReason} /><Field id="research-instructions" label={text.instructions} multiline scientific required value={instructions} onChange={setInstructions} />{outcome === "revise" ? <Field id="research-revision-deadline" label={text.revisionDeadline} type="datetime-local" required value={deadline} onChange={setDeadline} /> : null}<Button type="submit" disabled={!outcome}>{text.saveDecision}</Button></fieldset></form></section>
+    {reviewSummary ? <><ScientificReviewResults locale={locale} summary={reviewSummary} /><CriterionDisagreement locale={locale} summary={reviewSummary} />{canManage && versionOpen && screening?.current ? <AdditionalAbstractReview key={reviewSummary.requiredReviews} locale={locale} submissionId={detail.id} summary={reviewSummary} busy={busy} act={act} onChanged={onChanged} /> : null}</> : null}
+    {canManage ? <>
+      <section className="staff-research-section" aria-label={text.assignment}>
+        <h4>{text.assignment}</h4>
+        <p>{text.assignmentHint}</p>
+        <Field id="research-reviewer" label={text.reviewer}>
+          <select id="research-reviewer" className="field-input" value={reviewerId} disabled={busy || !assignmentAllowed || reviewerRoster?.state !== "ready"} onChange={(event) => setReviewerId(event.target.value)}>
+            <option value="">{text.choose}</option>
+            {reviewers.map((reviewer) => <option key={reviewer.id} value={reviewer.id}>{reviewer.name} · {formatStaffNumber(reviewer.activeAssignments, locale)} {text.workload} · {reviewer.affiliations.join(", ")}</option>)}
+          </select>
+        </Field>
+        {!assignmentAllowed ? <p>{!versionOpen ? text.decisionClosed : !screening?.current ? text.errors["screening-required"] : text.packetMissing}</p> : null}
+        {!reviewerRoster ? <p role="status">{text.loading}</p> : reviewerRoster.state !== "ready" ? <div className="staff-actions"><p role="status">{text.reviewerUnavailable}</p><Button variant="secondary" size="small" onClick={reloadReviewers}>{text.reviewerRetry}</Button></div> : !reviewers.length ? <p>{text.noReviewers}</p> : null}
+        <div className="staff-actions">
+          <Button disabled={busy || !assignmentAllowed || !reviewers.some((reviewer) => reviewer.id === reviewerId)} onClick={() => void after({ action: "assign", submissionId: detail.id, reviewerId })}>{text.assign}</Button>
+          <Button variant="secondary" disabled={busy || !assignmentAllowed} onClick={() => void after({ action: "auto-assign", submissionId: detail.id })}>{text.autoAssign}</Button>
+        </div>
+      </section>
+      <section className="staff-research-section" aria-label={text.decision}>
+        <h4>{text.decision}</h4>
+        {decisionBlock ? <p>{decisionBlock}</p> : <>
+          <p>{text.decisionHint}</p>
+          {rejectOnly ? <p className="staff-note">{text.decisionFinalFailure}</p> : null}
+          <form onSubmit={(event) => { event.preventDefault(); if (decisionValue) void after({ action: "decision", submissionId: detail.id, version: detail.version, outcome: decisionValue, reason, instructions, revisionDeadline: null }); }}>
+            <fieldset disabled={busy} className="staff-research-fields">
+              <legend className="sr-only">{text.decision}</legend>
+              <Field id="research-outcome" label={text.outcome}>
+                <select id="research-outcome" className="field-input" required value={decisionValue} onChange={(event) => setOutcome(event.target.value as typeof outcome)}>
+                  <option value="">{text.choose}</option>
+                  {!rejectOnly ? <option value="accept">{text.accept}</option> : null}
+                  <option value="reject">{text.reject}</option>
+                </select>
+              </Field>
+              <Field id="research-reason" label={text.reason} multiline required value={reason} onChange={setReason} />
+              <Field id="research-instructions" label={text.instructions} multiline scientific required value={instructions} onChange={setInstructions} />
+              <Button type="submit" disabled={!decisionValue}>{text.saveDecision}</Button>
+            </fieldset>
+          </form>
+        </>}
+      </section>
     </> : null}
   </section>;
 }
 
-export function SciencePanel({ locale, roles }: { locale: Locale; roles: readonly Role[] }) {
-  const text = researchCopy[locale], { read, act, busy, feedback } = useResearchWorkspace(locale), canManage = roles.includes("scientificAdministrator") || roles.includes("superAdmin");
-  const [settings, setSettings] = useState<ResearchResponse | null>(null), [submissions, setSubmissions] = useState<ResearchSubmission[]>([]), [reviewers, setReviewers] = useState<ResearchReviewer[]>([]), [loading, setLoading] = useState(true), [ready, setReady] = useState(false);
-  const [selected, setSelected] = useState<ResearchResponse | null>(null), [decisionIds, setDecisionIds] = useState<string[]>([]), [batch, setBatch] = useState<{ response: ResearchResponse; operationId: string; ids: string[] } | null>(null);
-  const load = useCallback(async () => { setLoading(true); const results = await Promise.all([read({ area: "settings" }), read({ area: "list" }), read({ area: "reviewers" }), read({ area: "screening-settings" }), read({ area: "window" })]); if (results.some((response) => response.state === "cancelled")) return; setReady(results.slice(0, 4).every((response) => response.state === "ready")); if (results[0].state === "ready") setSettings({ ...results[0], screeningSettings: results[3].screeningSettings, window: results[4].window }); if (results[1].state === "ready") setSubmissions(results[1].submissions ?? []); if (results[2].state === "ready") setReviewers(results[2].reviewers ?? []); setLoading(false); }, [read]);
-  useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
-  async function open(id: string) { const response = await read({ area: "submission", submissionId: id }); if (response.state === "ready" && response.submission) setSelected(response); }
+export function SciencePanel({ locale, roles, initialStage = null }: { locale: Locale; roles: readonly Role[]; initialStage?: string | null }) {
+  const text = researchCopy[locale];
+  const { read, act, busy, feedback } = useResearchWorkspace(locale);
+  const admin = roles.includes("superAdmin");
+  const canManage = roles.includes("scientificAdministrator") || admin;
+  const requests = useRef<Partial<Record<ScienceReadArea, AbortController>>>({});
+  const detailRequest = useRef<AbortController>(null);
+  const lastOpenButton = useRef<HTMLButtonElement>(null);
+  const queueHeading = useRef<HTMLHeadingElement>(null);
+  const [sections, setSections] = useState<Partial<Record<ScienceReadArea, ResearchResponse>>>({});
+  const [refreshing, setRefreshing] = useState(false);
+  const [selection, setSelection] = useState<ScienceSelection | null>(null);
+  const [decisionIds, setDecisionIds] = useState<string[]>([]);
+  const [batch, setBatch] = useState<{ response: ResearchResponse; operationId: string; ids: string[] } | null>(null);
+  const [stage, setStage] = useState(() => scienceStage(initialStage));
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+
+  const closeDetail = useCallback((restoreFocus = false) => {
+    detailRequest.current?.abort();
+    setSelection(null);
+    if (restoreFocus) (lastOpenButton.current?.isConnected ? lastOpenButton.current : queueHeading.current)?.focus();
+  }, []);
+
+  const readArea = useCallback(async (area: ScienceReadArea) => {
+    requests.current[area]?.abort();
+    const controller = new AbortController();
+    requests.current[area] = controller;
+    if (area === "list") setRefreshing(true);
+    const response = await read({ area, signal: controller.signal }, false);
+    if (controller.signal.aborted || response.state === "cancelled") return;
+    setSections((current) => ({ ...current, [area]: response }));
+    if (area !== "list") return;
+    setRefreshing(false);
+    if (response.state === "ready") {
+      const available = new Set(response.submissions?.map((item) => currentDecisionDraft(item)?.id));
+      setDecisionIds((ids) => ids.filter((id) => available.has(id)));
+    } else if (response.state === "denied" || response.state === "closed") {
+      closeDetail();
+      setDecisionIds([]);
+      setBatch(null);
+    }
+  }, [closeDetail, read]);
+
+  const load = useCallback(() => {
+    for (const area of SCIENCE_READ_AREAS) void readArea(area);
+  }, [readArea]);
+  useEffect(() => {
+    const timer = window.setTimeout(load, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  const reloadWindow = useCallback(() => void readArea("window"), [readArea]);
+  async function open(id: string, reference: string, update = false) {
+    detailRequest.current?.abort();
+    const controller = new AbortController();
+    detailRequest.current = controller;
+    setSelection((current) => update && current?.id === id ? { ...current, refreshing: true } : { id, reference });
+    const response = await read({ area: "submission", submissionId: id, signal: controller.signal }, false);
+    if (controller.signal.aborted || response.state === "cancelled") return;
+    setSelection({ id, reference, response: response.state === "ready" && response.submission?.id !== id ? { state: "unavailable" } : response });
+  }
+
+  function reloadSelected() {
+    if (selection) void open(selection.id, selection.reference, true);
+  }
+
+  const list = sections.list;
+  const settings = sections.settings;
+  const screeningSettings = sections["screening-settings"];
+  const windowSettings = sections.window;
+  const setupError = [settings, screeningSettings, windowSettings].some((section) => section && section.state !== "ready");
+  const accessEnded = list?.state === "denied" || list?.state === "closed";
+  const submissions = list?.state === "ready" ? list.submissions ?? [] : [];
+  const normalizedQuery = query.trim().normalize("NFKC").toLowerCase();
+  const results = submissions.map((submission) => ({ submission, ...submissionWork(submission) })).filter(({ submission, stage: workStage }) => {
+    const titleAndReference = (submission.reference + " " + submission.title).normalize("NFKC").toLowerCase();
+    return (stage === "all" || stage === workStage) && (!normalizedQuery || titleAndReference.includes(normalizedQuery));
+  });
+  const visiblePage = Math.min(page, Math.max(0, Math.ceil(results.length / SCIENCE_PAGE_SIZE) - 1));
+  const pageStart = visiblePage * SCIENCE_PAGE_SIZE;
+  const pageEnd = Math.min(pageStart + SCIENCE_PAGE_SIZE, results.length);
+  const number = (value: number) => formatStaffNumber(value, locale);
+  const resultRange = results.length ? text.queuePage.replace("{start}", number(pageStart + 1)).replace("{end}", number(pageEnd)).replace("{total}", number(results.length)) : text.queueEmptyPage;
+  const selected = selection?.response;
+  const details = selected?.state === "ready" ? selected.submission : undefined;
+  const currentDecisions = new Set(submissions.map((item) => currentDecisionDraft(item)?.id));
+  const batchCurrent = batch?.ids.every((id) => currentDecisions.has(id));
+
   return <div className="staff-research-workspace" data-testid="science-workspace" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-    <p>{text.description}</p><p className="staff-note">{text.gate}</p>{!canManage ? <p className="staff-note">{text.oversight}</p> : null}{feedback}
-    {loading ? <p role="status">{text.loading}</p> : !ready ? <Button variant="secondary" onClick={() => void load()}>{text.retry}</Button> : <>
-      <p className="staff-muted">{settings?.complete ? text.complete : text.incomplete}</p>
-      <SubmissionWindowPanel key={settings?.window?.version ?? "missing"} locale={locale} initial={settings?.window} admin={roles.includes("superAdmin")} busy={busy} act={act} onSaved={() => void load()} reload={load} />
-      {settings?.screeningSettings ? <ScreeningSettingsEditor key={settings.screeningSettings.version} locale={locale} initial={settings.screeningSettings} admin={roles.includes("superAdmin")} busy={busy} act={act} onSaved={() => { void load(); if (selected?.submission) void open(selected.submission.id); }} /> : null}
-      <SettingsEditor key={settings?.version ?? 0} locale={locale} initial={settings?.settings ?? emptyResearchSettings()} version={settings?.version ?? 0} busy={busy} act={act} onSaved={() => void load()} />
-      <section className="staff-panel" aria-label={text.submissions}><h3>{text.submissions}</h3>{!submissions.length ? <p>{text.empty}</p> : <div className="staff-table-scroll"><table className="staff-table"><thead><tr>{canManage ? <th scope="col">{text.batches}</th> : null}<th scope="col">{text.reference}</th><th scope="col">{text.titleColumn}</th><th scope="col">{text.progress}</th><th scope="col">{text.status}</th><th scope="col">{screeningCopy[locale].recommendation}</th><th scope="col"><span className="sr-only">{text.open}</span></th></tr></thead><tbody>{submissions.map((submission) => <tr key={submission.id}>{canManage ? <td>{submission.decision?.state === "draft" ? <label className="staff-research-check"><input type="checkbox" checked={decisionIds.includes(submission.decision.id)} disabled={busy || !!batch} onChange={(event) => setDecisionIds((ids) => event.target.checked ? [...ids, submission.decision!.id] : ids.filter((id) => id !== submission.decision!.id))} /><span>{text.selectDecision} <bdi>{submission.reference}</bdi></span></label> : "—"}</td> : null}<th scope="row"><bdi>{submission.reference}</bdi></th><td lang="en" dir="ltr">{submission.title}</td><td>{submission.completedCount} / {submission.assignedCount}</td><td><span>{text.statuses[submission.status as keyof typeof text.statuses] ?? text.status}</span><br />{submission.packetReady ? text.packetReady : text.packetMissing}<br />{submission.screeningStatus ? screeningCopy[locale].statuses[submission.screeningStatus] : screeningCopy[locale].statuses.pending}</td><td><RecommendedAbstractBand locale={locale} band={submission.recommendedBand} /></td><td><Button variant="secondary" size="small" disabled={busy} onClick={() => void open(submission.id)}>{text.open}</Button></td></tr>)}</tbody></table></div>}</section>
-      {selected?.submission ? <ScienceDetail key={`${selected.submission.id}-${selected.submission.version}-${selected.packetVersion}`} locale={locale} detail={selected.submission} initialPacket={selected.packet ?? null} reviewSummary={selected.reviewSummary} screening={selected.screening} recommendedBand={selected.recommendedBand} reviewers={reviewers} canManage={canManage} busy={busy} act={act} onClose={() => setSelected(null)} onChanged={() => { void load(); void open(selected.submission!.id); }} /> : null}
-      {canManage && decisionIds.length ? <section className="staff-panel" aria-label={text.batches}><h3>{text.batches}</h3><p>{text.decisionHint}</p>{!batch ? <Button disabled={busy} onClick={() => { const operationId = crypto.randomUUID(); void act({ action: "batch", decisionIds, operationId, stage: "prepare", confirmed: true }).then((response) => { if (response.state === "prepared") setBatch({ response, operationId, ids: [...decisionIds] }); }); }}>{text.prepareBatch}</Button> : <><p className="staff-note">{text.batchWarning}</p><ol>{batch.response.decisions?.map((decision) => <li key={decision.id}><bdi>{decision.reference}</bdi> — {text[decision.outcome]}<p lang="en" dir="ltr">{decision.instructions}</p>{decision.revisionDeadline ? <time dateTime={decision.revisionDeadline}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Riyadh", calendar: "gregory" }).format(new Date(decision.revisionDeadline))}</time> : null}</li>)}</ol><div className="staff-actions"><Button disabled={busy} onClick={() => void act({ action: "batch", decisionIds: batch.ids, operationId: batch.operationId, stage: "publish", confirmed: true }, text.batchPublished).then((response) => { if (response.state === "published") { setBatch(null); setDecisionIds([]); void load(); } })}>{text.publishBatch}</Button><Button variant="secondary" disabled={busy} onClick={() => setBatch(null)}>{text.cancelBatch}</Button></div></>}</section> : null}
-    </>}
+    <p>{text.description}</p>
+    {!canManage ? <p className="staff-note">{text.oversight}</p> : null}
+    {feedback}
+    <section className="staff-panel" aria-labelledby="science-queue-title" aria-busy={refreshing}>
+      <div className="staff-detail-head">
+        <h3 id="science-queue-title" ref={queueHeading} tabIndex={-1}>{text.submissions}</h3>
+        <Button size="small" variant="secondary" disabled={busy} onClick={() => void readArea("list")}>{text.queueRefresh}</Button>
+      </div>
+      {refreshing ? <p role="status">{text.queueRefreshing}</p> : null}
+      {!list && !refreshing ? <p role="status">{text.loading}</p> : null}
+      {list?.state !== "ready" && list ? <p role="alert">{errorText(list.state, locale)}</p> : null}
+      {list?.state === "ready" ? <>
+        <div className="staff-research-grid">
+          <Field id="science-queue-search" label={text.queueSearch} type="search" value={query} onChange={(value) => { setQuery(value); setPage(0); }} />
+          <Field id="science-queue-stage" label={text.queueStage}>
+            <select id="science-queue-stage" className="field-input" value={stage} onChange={(event) => { setStage(scienceStage(event.target.value)); setPage(0); }}>
+              {SCIENCE_STAGES.map((value) => <option key={value} value={value}>{text.stages[value]}</option>)}
+            </select>
+          </Field>
+        </div>
+        <div className="staff-actions">
+          <p role="status">{resultRange}</p>
+          {query || stage !== "all" ? <Button size="small" variant="secondary" onClick={() => { setQuery(""); setStage("all"); setPage(0); }}>{text.queueReset}</Button> : null}
+          {decisionIds.length ? <p>{text.queueSelected} <bdi>{number(decisionIds.length)}</bdi></p> : null}
+        </div>
+        {!results.length ? <p>{submissions.length ? text.queueNoMatches : text.empty}</p> : <ul className="staff-research-queue">
+          {results.slice(pageStart, pageEnd).map(({ submission, action }) => {
+            const decision = currentDecisionDraft(submission);
+            const checked = !!decision && decisionIds.includes(decision.id);
+            const active = selection?.id === submission.id;
+            return <li key={submission.id}>
+              <div>
+                <p><strong lang="en" dir="ltr">{submission.title}</strong></p>
+                <p><bdi>{submission.reference}</bdi> · {text.statuses[submission.status as keyof typeof text.statuses] ?? text.status}</p>
+                <p>{submission.packetReady ? text.packetReady : text.packetMissing} · {screeningCopy[locale].statuses[submission.screeningStatus ?? "pending"]}</p>
+                <p>{text.progress} <bdi>{number(submission.completedCount)} / {number(submission.assignedCount)}</bdi></p>
+                {submission.decision?.outcome === "revise" ? <p>{text.revisionHistory}</p> : null}
+                <RecommendedAbstractBand locale={locale} band={submission.recommendedBand} />
+              </div>
+              <div>
+                <p>{text.nextActions[action]}</p>
+                {canManage && decision ? <label className="staff-research-check">
+                  <input type="checkbox" checked={checked} disabled={busy || !!batch || (!checked && decisionIds.length >= DECISION_BATCH_LIMIT)}
+                    onChange={(event) => {
+                      const included = event.currentTarget.checked;
+                      setDecisionIds((ids) => included ? [...ids, decision.id] : ids.filter((id) => id !== decision.id));
+                    }} />
+                  <span>{text.selectDecision} <bdi>{submission.reference}</bdi></span>
+                </label> : null}
+                <Button size="small" variant="secondary" disabled={busy} aria-expanded={active} aria-controls={active ? "science-selected-abstract" : undefined}
+                  onClick={(event) => {
+                    lastOpenButton.current = event.currentTarget;
+                    if (active && details) document.getElementById("science-selected-abstract")?.querySelector("h3")?.focus();
+                    else void open(submission.id, submission.reference);
+                  }}>{text.open}</Button>
+              </div>
+            </li>;
+          })}
+        </ul>}
+        {results.length > SCIENCE_PAGE_SIZE ? <div className="staff-actions">
+          <Button size="small" variant="secondary" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>{text.queuePrevious}</Button>
+          <Button size="small" variant="secondary" disabled={pageEnd === results.length} onClick={() => setPage(visiblePage + 1)}>{text.queueNext}</Button>
+        </div> : null}
+      </> : null}
+    </section>
+    {!accessEnded && selection ? details ? <ScienceDetail key={details.id + "-" + details.version + "-" + selected?.packetVersion} locale={locale}
+      detail={details} initialPacket={selected?.packet ?? null} reviewSummary={selected?.reviewSummary} screening={selected?.screening} recommendedBand={selected?.recommendedBand}
+      reviewerRoster={sections.reviewers} canManage={canManage} busy={busy || selection.refreshing === true} act={act} onClose={() => closeDetail(true)}
+      onChanged={(reviewerAssignmentsChanged) => { reloadSelected(); void readArea("list"); if (reviewerAssignmentsChanged) void readArea("reviewers"); }}
+      reloadReviewers={() => void readArea("reviewers")} />
+      : <section id="science-selected-abstract" className="staff-panel" aria-label={text.packet}>
+        <div className="staff-detail-head">
+          <h3><bdi>{selection.reference}</bdi></h3>
+          <Button size="small" variant="secondary" onClick={() => closeDetail(true)}>{text.close}</Button>
+        </div>
+        {selected ? <div className="staff-actions"><p role="alert">{errorText(selected.state, locale)}</p><Button size="small" variant="secondary" onClick={() => void open(selection.id, selection.reference)}>{text.detailRetry}</Button></div> : <p role="status">{text.detailLoading}</p>}
+      </section> : null}
+    {canManage && list?.state === "ready" && (decisionIds.length || batch) ? <section className="staff-panel" aria-label={text.batches}>
+      <h3>{text.batches}</h3>
+      <p>{text.decisionHint}</p>
+      {decisionIds.length === DECISION_BATCH_LIMIT ? <p role="status">{text.queueBatchLimit}</p> : null}
+      {!batch ? <div className="staff-actions">
+        <Button disabled={busy} onClick={() => {
+          const operationId = crypto.randomUUID();
+          void act({ action: "batch", decisionIds, operationId, stage: "prepare", confirmed: true }).then((response) => {
+            if (response.state === "prepared") setBatch({ response, operationId, ids: [...decisionIds] });
+          });
+        }}>{text.prepareBatch}</Button>
+        <Button size="small" variant="secondary" disabled={busy} onClick={() => setDecisionIds([])}>{text.queueClearSelection}</Button>
+      </div> : <>
+        <p className="staff-note">{text.batchWarning}</p>
+        {!batchCurrent ? <p role="alert">{text.errors["batch-conflict"]}</p> : null}
+        <ol>{batch.response.decisions?.map((decision) => <li key={decision.id}>
+          <bdi>{decision.reference}</bdi> — {text[decision.outcome]}
+          <p lang="en" dir="ltr">{decision.instructions}</p>
+          {decision.revisionDeadline ? <time dateTime={decision.revisionDeadline}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Riyadh", calendar: "gregory" }).format(new Date(decision.revisionDeadline))}</time> : null}
+        </li>)}</ol>
+        <div className="staff-actions">
+          <Button disabled={busy || !batchCurrent} onClick={() => void act({ action: "batch", decisionIds: batch.ids, operationId: batch.operationId, stage: "publish", confirmed: true }, text.batchPublished).then((response) => {
+            if (response.state === "published") {
+              setBatch(null);
+              setDecisionIds([]);
+              reloadSelected();
+              void readArea("list");
+              void readArea("reviewers");
+            }
+          })}>{text.publishBatch}</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => setBatch(null)}>{text.cancelBatch}</Button>
+        </div>
+      </>}
+    </section> : null}
+    {!accessEnded ? <>
+      <p className="staff-note">{text.gate}</p>
+      {setupError ? <div className="staff-actions"><p role="status">{text.setupUnavailable}</p><Button size="small" variant="secondary" disabled={busy} onClick={load}>{text.retry}</Button></div> : null}
+      <SubmissionWindowPanel key={"window-" + (windowSettings?.window?.version ?? "missing")} locale={locale}
+        initial={windowSettings?.state === "ready" ? windowSettings.window : undefined} admin={admin} busy={busy} act={act} onSaved={reloadWindow} reload={reloadWindow} />
+      {screeningSettings?.state === "ready" && screeningSettings.screeningSettings ? <ScreeningSettingsEditor key={"screening-" + screeningSettings.screeningSettings.version} locale={locale}
+        initial={screeningSettings.screeningSettings} admin={admin} busy={busy} act={act}
+        onSaved={() => { void readArea("screening-settings"); reloadWindow(); void readArea("list"); reloadSelected(); }} /> : null}
+      {settings?.state === "ready" ? <>
+        <p className="staff-muted">{settings.complete ? text.complete : text.incomplete}</p>
+        <SettingsEditor key={"settings-" + (settings.version ?? 0)} locale={locale} initial={settings.settings ?? emptyResearchSettings()} version={settings.version ?? 0}
+          busy={busy} act={act} onSaved={() => { void readArea("settings"); reloadWindow(); }} />
+      </> : null}
+    </> : null}
   </div>;
 }
 

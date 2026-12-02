@@ -6039,3 +6039,97 @@ of the affected count before submitting bulk seat actions or early-access
 removals. The organizer approved releasing this dashboard fix and its reporting
 migration after verification. Requirements AUTH-01/02, ADM-01–04, ROL-01/10,
 SEC-02, LOC-01/03 and ACC-01.
+
+## ORG-099 — Scientific screening, reviewers and presentation capacity, 30 November 2026
+
+Authority: the organizer's 30 November answers. The linked Word copy of
+`MSRC26_Abstract_Evaluation_Rubric` supplies context on two initial reviews,
+third-review adjudication, the pilot and a draft conflict declaration.
+Requirements: ABS-02/09/11/12/15, REV-01–10, CFG-03/04, AT-08 and REL-03.
+
+### Similarity and screening
+
+| Similarity score supplied (0–100) | Gate 7 action |
+| --- | --- |
+| 0–50 | Pass the similarity check. |
+| 50–75 | Hold for manual screening. |
+| 75–100 | Reject automatically at screening. |
+
+Exactly **50** and **75** appear in two bands each. The boundary decisions and
+comparison precision are open. Passing Gate 7 still requires the other mandatory
+gates to pass before scientific review. A failed screening check has no
+correction or resubmission window. Keep the finalized version and its screening
+record. This supersedes the correctable screening path under ENG-090 and
+confirms ORG-068's one-final-submission rule.
+
+Use internal comparisons with other abstracts from this edition. There is no
+iThenticate or Turnitin step and participants do not supply a similarity report.
+Replace the existing external-report attestation and single-cutoff readiness
+rule. The rubric copy also references published works and previously accepted
+abstracts. Confirm whether to retain locally held abstracts from earlier editions
+and whether the same-edition comparison corpus starts at final submission.
+Current SQL can include earlier accepted abstracts and same-edition drafts.
+
+The automatic high-band disposition supersedes the single-cutoff screening rule
+in ORG-069/070 and ENG-090/092. ABS-11's prior restriction on automatic
+scientific rejection and REV-05/07's authorized publication path require a
+distinction between screening and release of the applicant's final decision.
+Use the existing authorized publish step for applicant-facing status and
+decision email. A similarity percentage is a screening result. Separately
+record any confirmed integrity finding after the existing investigation path.
+
+### Reviewers and conflicts of interest
+
+- Dr. Reem is responsible for the physician reviewer roster. The student
+  reviewer interest Google Form has yet to be sent. Reviewer counts, names and
+  emails are pending. Collect the roster privately and set assignment loads
+  once the numbers of reviewers and submitted abstracts are known.
+- Two reviewers provide the initial evaluations. When they disagree on the
+  decision, assign a third independent reviewer whose evaluation decides the
+  disagreement. Specify which recommendations constitute a disagreement and
+  how the decisive evaluation is reflected in the score and decision record.
+  The current additional-review flow increases quorum and averages all eligible
+  scores. The authorized committee publication step remains required.
+- Place the applicant's conflict-of-interest declaration immediately after the
+  abstract body, where the existing form places it. Dr. Heba will provide the
+  wording and guidance. The linked rubric copy offers draft yes/no wording and
+  asks for details of a declared conflict. Keep identifying declarations out
+  of blinded reviewer packets.
+- Block the principal investigator from judging their own study in an oral
+  presentation. The linked rubric copy also describes a broader own-study
+  review, scoring and judging restriction. Preserve existing conflict checks.
+  ORG-068 removed designated PI collection. Confirm how staff will privately
+  establish and verify PI identity for oral judging. A presenter or supervisor
+  role alone does not establish the PI.
+
+### Pilot and capacity
+
+Dr. Heba and one additional person will run the pilot on **5–10 published
+abstracts**. Confirm the second person. Use the existing two blinded reviews per
+abstract and compare the results before adopting the provisional scientific
+score bands. Those recommendations are separate from the similarity score.
+
+Oral and poster presentation capacities are **TBA**. Both depend on available
+time and venue arrangements. Poster capacity also depends on the maximum
+number of available posters.
+
+The revised abstract opening, deadline, review and decision dates are still
+pending under ORG-075/079. Retain closed intake while the applicable launch gates
+are pending. See [abstract submissions](features/abstract-submissions.md) and
+[scientific review](features/ABSTRACT_REVIEW.md).
+
+### Implementation notes
+
+The Gate 7 policy stores explicit choices for the exact boundaries, corpus and
+precision. The migration supplies no defaults and preserves the saved dates
+and historical evidence. New intake requires a saved Gate 7 policy. Manual
+judgments are tied to the current comparison evidence, and a stale pass or
+rejection must be checked again before a downstream decision can proceed.
+Historic single-cutoff rounds remain readable. Unpublished revision drafts
+cannot be published under the one-final-submission policy.
+
+Elapsed intake is a write boundary. The participant's own record and published
+decision remain readable once the deadline passes, subject to the existing
+account, release and ownership checks. The committee must separately confirm
+the decisive third-review rule and event judging inputs. See the
+[abstract workflow guide](features/abstract-workflow-operations.md).

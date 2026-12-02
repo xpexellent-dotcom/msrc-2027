@@ -13,6 +13,7 @@ import { participantNotice } from "../participant-accounts/privacy.server";
 
 const headers = { "Cache-Control": "private, no-store, max-age=0", Pragma: "no-cache", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow, noarchive", "Referrer-Policy": "no-referrer" };
 const states = new Set(["denied", "invalid", "conflict", "not_found", "limited", "unavailable", "closed", "settings_incomplete", "evidence_gate", "conflict_of_interest", "affiliations_required", "packet_required", "blinding_required", "review_locked", "reviews_incomplete", "already_assigned", "no_eligible_reviewers", "batch_conflict", "locked", "coi", "full", "duplicate", "area_not_ready", "screening_required", "investigation_open"]);
+const policyDependentWrites = new Set(["save_window", "confirm_screening", "assign", "auto_assign", "request_review", "decision", "batch"]);
 const outcomes = ["accept", "reject", "revise"];
 async function optionalRpc(backend: StaffBackend, name: string, args: Record<string, unknown>, token: string): Promise<unknown> {
   try { return await backend.rpc(name, args, token); } catch (error) { if (error instanceof StaffRpcMissingError) return { state: "area_not_ready" }; throw error; }
@@ -98,7 +99,7 @@ function projectRpc(name: string, value: unknown): ResearchResponse | null {
     list: ["submissions"], reviewers: ["reviewers"], queue: ["assignments", "oversight", "ownAffiliations"],
     packet: ["assignment", "packet", "rubric", "scorecard", "studyTemplate", "reviewPolicy"],
     submission: ["submission", "packet", "packetVersion", "reviewSummary", "screening", "recommendedBand"], scorecard: ["version"], auto_assign: ["count"],
-    screening_settings: ["screeningSettings"], save_screening_settings: ["screeningSettings"],
+    screening_settings: ["screeningSettings"], save_screening_policy: ["screeningSettings"],
     batch: ["batchId", "count", "decisions", "emailState"],
   };
   return decodeResponse(Object.fromEntries(["state", ...(fields[name] ?? [])].filter((key) => Object.hasOwn(data, key)).map((key) => [key, data[key]])));
@@ -121,12 +122,23 @@ export function createResearchHandler(dependencies: { readiness?: () => StaffRea
       const roles = authority.profile.roles, science = roles.includes("scientificAdministrator"), admin = roles.includes("superAdmin"), reviewer = roles.includes("abstractReviewer");
       if (!science && !admin && !reviewer) return reply({ state: "denied" }, 403);
       const rpc = async (name: string, args: Record<string, unknown> = {}) => {
+        if (policyDependentWrites.has(name)) {
+          const capability = researchRecord(await optionalRpc(backend, "msrc_staff_research_window", { edition_key: config.editionKey }, session.accessToken));
+          if (capability?.state === "denied") return reply({ state: "denied" }, 403);
+          if (capability?.state !== "ready" || researchRecord(capability.window)?.similarityPolicyVersion !== 1) return reply({ state: "area-not-ready" }, 503);
+        }
         let raw = await optionalRpc(backend, "msrc_staff_research_" + name, { edition_key: config.editionKey, ...args }, session.accessToken);
         if (name === "window" || name === "save_window") {
           const data = researchRecord(raw), window = researchRecord(data?.window), participant = getParticipantConfig();
+          if (data?.state === "ready" && window?.similarityPolicyVersion !== 1) return reply({ state: "area-not-ready" }, 503);
           if (window) raw = { ...data, window: { ...window,
             ...(participant.state === "ready" ? { privacyReady: window.privacyVersion === participantNotice("en", participant.config.testMode)?.version, emailReady: window.emailDailyLimit === participant.config.emailDailyLimit } : {}),
             deploymentReady: process.env.ABSTRACT_SUBMISSIONS_ENABLED === "true" && participant.state === "ready" && participant.config.editionKey === config.editionKey } };
+        }
+        const rawResponse = researchRecord(raw);
+        if (rawResponse?.state === "ready" && (name === "screening_settings" || name === "submission")) {
+          const screening = researchRecord(name === "screening_settings" ? rawResponse.screeningSettings : rawResponse.screening);
+          if (screening && !Object.hasOwn(screening, "similarityPolicy")) return reply({ state: "area-not-ready" }, 503);
         }
         const decoded = projectRpc(name, raw);
         if (!decoded) return reply({ state: "unavailable" }, 503);
@@ -149,7 +161,7 @@ export function createResearchHandler(dependencies: { readiness?: () => StaffRea
       const claimed = researchRecord(await backend.rpc("msrc_staff_form_claim", { nonce_hash: staffHash(config, "nonce", nonce), ip_hash: staffHash(config, "ip", ip) })); if (claimed?.state !== "claimed") return reply({ state: "limited" }, 429);
       if (input.action === "save-window") return keys("version", "opensAt", "closesAt", "enabled") && researchInteger(input.version) && typeof input.enabled === "boolean" && validWindow(input.opensAt, input.closesAt) && (!input.enabled || input.opensAt !== null) ? await rpc("save_window", { expected_version: input.version, opens_at: input.opensAt, closes_at: input.closesAt, accept_submissions: input.enabled }) : reply({ state: "invalid" }, 400);
       if (input.action === "save-settings") { const settings = decodeResearchSettings(input.settings); return settings && researchInteger(input.version) && keys("version", "settings") ? await rpc("save_settings", { expected_version: input.version, settings }) : reply({ state: "invalid" }, 400); }
-      if (input.action === "save-screening-settings") { const settings = decodeScreeningSettings(input.settings); return settings && keys("settings") ? await rpc("save_screening_settings", { expected_version: settings.version, bands: settings.bands, similarity_threshold: settings.similarityThreshold, oral_capacity: settings.oralCapacity }) : reply({ state: "invalid" }, 400); }
+      if (input.action === "save-screening-settings") { const settings = decodeScreeningSettings(input.settings); return settings && settings.similarityPolicy !== undefined && keys("settings") ? await rpc("save_screening_policy", { expected_version: settings.version, bands: settings.bands, similarity_policy: settings.similarityPolicy, oral_capacity: settings.oralCapacity }) : reply({ state: "invalid" }, 400); }
       if (input.action === "confirm-screening") { const screening = decodeScreeningInput(input.screening); return screening && keys("submissionId", "version", "sequence", "operationId", "screening") && researchUuid(input.submissionId) && researchUuid(input.operationId) && researchInteger(input.version, 1) && researchInteger(input.sequence) ? await rpc("confirm_screening", { submission_id: input.submissionId, expected_version: input.version, expected_sequence: input.sequence, operation_id: input.operationId, screening }) : reply({ state: "invalid" }, 400); }
       if (input.action === "request-additional-review") return keys("submissionId", "expectedRequired", "requiredReviews", "note", "operationId") && researchUuid(input.submissionId) && researchUuid(input.operationId) && researchInteger(input.expectedRequired, 2) && researchInteger(input.requiredReviews, 3) && input.requiredReviews <= 5 && input.requiredReviews > input.expectedRequired && researchText(input.note, 3000) && !!input.note.trim() ? await rpc("request_review", { submission_id: input.submissionId, expected_required: input.expectedRequired, required_reviews: input.requiredReviews, note: input.note, operation_id: input.operationId }) : reply({ state: "invalid" }, 400);
       if (input.action === "declare-affiliations") return keys("affiliations") && Array.isArray(input.affiliations) && input.affiliations.length > 0 && input.affiliations.length <= 100 && input.affiliations.every((entry) => researchText(entry, 500) && entry.trim()) ? await rpc("declare_affiliations", { affiliations: input.affiliations }) : reply({ state: "invalid" }, 400);
@@ -160,7 +172,7 @@ export function createResearchHandler(dependencies: { readiness?: () => StaffRea
       if (input.action === "assign") return keys("submissionId", "reviewerId") && researchUuid(input.reviewerId) ? await rpc("assign", { submission_id: input.submissionId, reviewer_id: input.reviewerId }) : reply({ state: "invalid" }, 400);
       if (input.action === "auto-assign") return keys("submissionId") ? await rpc("auto_assign", { submission_id: input.submissionId }) : reply({ state: "invalid" }, 400);
       if (input.action === "prepare-packet") { const packet = decodeResearchPacket(input.packet); return keys("submissionId", "version", "packet", "attestation") && researchInteger(input.version, 1) && packet && input.attestation === true ? await rpc("prepare_packet", { submission_id: input.submissionId, expected_version: input.version, packet, attestation: true }) : reply({ state: "invalid" }, 400); }
-      if (input.action === "decision") return keys("submissionId", "version", "outcome", "reason", "instructions", "revisionDeadline") && researchInteger(input.version, 1) && outcomes.includes(String(input.outcome)) && researchText(input.reason, 3000) && !!input.reason.trim() && researchText(input.instructions, 4000) && !!input.instructions.trim() && validDate(input.revisionDeadline) && (input.outcome !== "revise" || !!input.instructions.trim() && input.revisionDeadline !== null) ? await rpc("decision", { submission_id: input.submissionId, expected_version: input.version, outcome: input.outcome, reason: input.reason, instructions: input.instructions, revision_deadline: input.revisionDeadline }) : reply({ state: "invalid" }, 400);
+      if (input.action === "decision") return keys("submissionId", "version", "outcome", "reason", "instructions", "revisionDeadline") && researchInteger(input.version, 1) && (input.outcome === "accept" || input.outcome === "reject") && researchText(input.reason, 3000) && !!input.reason.trim() && researchText(input.instructions, 4000) && !!input.instructions.trim() && input.revisionDeadline === null ? await rpc("decision", { submission_id: input.submissionId, expected_version: input.version, outcome: input.outcome, reason: input.reason, instructions: input.instructions, revision_deadline: input.revisionDeadline }) : reply({ state: "invalid" }, 400);
       return reply({ state: "invalid" }, 400);
     } catch (error) { return reply({ state: error instanceof StaffRpcMissingError ? "area-not-ready" : "unavailable" }, 503); }
   };

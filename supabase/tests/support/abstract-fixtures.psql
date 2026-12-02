@@ -23,3 +23,8 @@ create function pg_temp.abstract_packet() returns jsonb language sql immutable a
  select pg_temp.abstract_document()-array['authors','presentingAuthorId','supervisor','ethics','registration','conflictOfInterest','fundingDeclaration','authorityConfirmed','englishConfirmed','integrityConfirmed','singlePresenterConfirmed','oneSubmissionConfirmed'];$$;
 create function pg_temp.abstract_claims(n integer) returns void language plpgsql as $$begin
  perform set_config('request.jwt.claims',pg_temp.registration_claims(n)::text,true);end$$;
+
+-- Explicit synthetic settings only. These choices do not establish organizer defaults.
+create function pg_temp.internal_similarity_policy() returns jsonb language sql immutable as $$
+ select '{"at50":"pass","at75":"reject","sameEditionCorpus":"finalized","includeEarlierAccepted":false,"comparisonPrecision":"raw"}'::jsonb;
+$$;

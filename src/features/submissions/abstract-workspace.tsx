@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { formatSubmissionOpening } from "./window-copy";
+import { formatSubmissionOpening, formatWindowInstant } from "./window-copy";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ABSTRACT_SPECIALTIES, ABSTRACT_STUDY_TYPES } from "@/content/abstract-taxonomy";
 import { ContactPhoneField, phoneCountries } from "@/features/participant-accounts/contact-phone-field";
@@ -20,13 +20,15 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
   const [document, setDocument] = useState<AbstractDocument | null>(null), [dirty, setDirty] = useState(false), [pending, setPending] = useState(false);
   const [preview, setPreview] = useState(false), [message, setMessage] = useState(""), [autosaveFailed, setAutosaveFailed] = useState(false);
   const [phoneCountry, setPhoneCountry] = useState("+966");
+  const editorHeading = useRef<HTMLHeadingElement>(null), focusEditor = useRef(false);
+  const openWindow = result.state === "ready" && result.settings.windowState === "open" && (!result.window || result.window.state === "open");
   const busy = useRef(false), mounted = useRef(true), operation = useRef<{ payload: string; id: string } | null>(null);
   const refresh = useCallback(() => fetch("/api/abstracts?locale=" + locale, { credentials: "same-origin", cache: "no-store" })
     .then((response) => response.json() as Promise<AbstractResponse>).then((next) => { if (mounted.current) setResult(next); return next; })
     .catch(() => { if (mounted.current) setMessage(copy.unavailable); }), [locale, copy.unavailable]);
   useEffect(() => { mounted.current = true; if (initial.state === "denied") void refresh(); return () => { mounted.current = false; }; }, [initial.state, refresh]);
   const save = useCallback(async (action: "save" | "finalize", showPreview = false) => {
-    if (busy.current || result.state !== "ready" || !document) return;
+    if (busy.current || result.state !== "ready" || !openWindow || !document) return;
     busy.current = true; setPending(true); setMessage("");
     try {
       const payload = { action, submissionId: current?.id ?? null, expectedVersion: current?.version ?? 0, ...(action === "save" ? { document } : {}) };
@@ -39,23 +41,35 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
       if (next.state === "profile_incomplete") { setResult({ ...result, profileComplete: false }); return; }
       if (next.state === "presenter_ineligible") { setResult({ ...result, presenterEligible: false }); setMessage(copy.presenter_ineligible); return; }
       if (next.state === "submission_used") { setAutosaveFailed(true); setMessage(copy.submission_used); void refresh(); return; }
-      if (next.state !== "ready") { setAutosaveFailed(true); setMessage(next.state === "area-not-ready" ? copy.notReady : next.state === "limited" ? copy.limited : next.state === "invalid_input" ? copy.invalid : next.state === "closed" ? copy.closed : copy.unavailable); return; }
+      if (next.state !== "ready") {
+        setAutosaveFailed(true);
+        setMessage(next.state === "area-not-ready" ? copy.notReady : next.state === "limited" ? copy.limited : next.state === "invalid_input" ? copy.invalid : next.state === "closed" ? copy.windowClosed : copy.unavailable);
+        if (next.state === "closed") setResult({ ...result, window: next.window ?? result.window, settings: { ...result.settings, windowState: "closed" } });
+        return;
+      }
       setResult(next);
       if (next.outcome === "saved" || next.outcome === "finalized") {
         const row = next.submissions.find((entry) => entry.id === (next.submissionId ?? current?.id));
         if (!row) { setAutosaveFailed(true); setMessage(copy.unavailable); return; }
+        focusEditor.current = showPreview || action === "finalize";
         setCurrent(row); setDocument(row.document); setDirty(false); setAutosaveFailed(false); setPreview(showPreview || action === "finalize");
         operation.current = null; setMessage(next.outcome === "finalized" ? copy.finalized : copy.saved);
       } else { setAutosaveFailed(true); setMessage(copy[next.outcome ?? "invalid"]); }
     } catch { if (mounted.current) { setAutosaveFailed(true); setMessage(copy.unavailable); } }
     finally { busy.current = false; if (mounted.current) setPending(false); }
-  }, [copy, current, document, locale, refresh, result]);
+  }, [copy, current, document, locale, openWindow, refresh, result]);
   const words = document ? countAbstractWords(document.body) : 6, titleWords = countWords(document?.title ?? "");
   const draftInvalid = document ? abstractDraftIssues(document).length > 0 : false;
   useEffect(() => {
-    if (!dirty || pending || autosaveFailed || draftInvalid) return;
+    if (!dirty || pending || !openWindow || autosaveFailed || draftInvalid) return;
     const timer = window.setTimeout(() => void save("save"), 1200); return () => window.clearTimeout(timer);
-  }, [autosaveFailed, dirty, pending, save, draftInvalid]);
+  }, [autosaveFailed, dirty, draftInvalid, openWindow, pending, save]);
+  useEffect(() => {
+    if (focusEditor.current && editorHeading.current) {
+      focusEditor.current = false;
+      editorHeading.current.focus();
+    }
+  }, [current, document, preview]);
   useEffect(() => {
     const preventLoss = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
     window.addEventListener("beforeunload", preventLoss); return () => window.removeEventListener("beforeunload", preventLoss);
@@ -63,45 +77,67 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
   function edit(change: Partial<AbstractDocument>) { if (document) { setDocument({ ...document, ...change }); setDirty(true); setAutosaveFailed(false); setMessage(""); } }
   function open(row: AbstractSubmission | null) {
     let next = row?.document ?? blankAbstractDocument();
-    if ((!row || row.status === "draft" && row.finalizedAt === null) && result.state === "ready" && result.presenter) { const p = result.presenter; next = { ...next, presentingAuthorId: p.id, authors: [{ id: p.id, name: p.name, email: p.email, affiliations: [p.institution] }, ...next.authors.filter((author) => author.id !== next.presentingAuthorId && author.id !== p.id)] }; }
-    setCurrent(row); setDocument(next); setDirty(false); setPreview(row !== null && (row.finalizedAt !== null || row.status !== "draft")); setMessage(""); setAutosaveFailed(false);
+    if (openWindow && (!row || row.status === "draft" && row.finalizedAt === null) && result.state === "ready" && result.presenter) { const p = result.presenter; next = { ...next, presentingAuthorId: p.id, authors: [{ id: p.id, name: p.name, email: p.email, affiliations: [p.institution] }, ...next.authors.filter((author) => author.id !== next.presentingAuthorId && author.id !== p.id)] }; }
+    focusEditor.current = true;
+    setCurrent(row); setDocument(next); setDirty(false); setPreview(false); setMessage(""); setAutosaveFailed(false);
     setPhoneCountry(next.supervisor.phone ? phoneCountries.find((item) => next.supervisor.phone.startsWith(item.prefix))?.prefix ?? "" : "+966");
   }
   if (result.state === "profile_incomplete") return <ProfileSubmissionGate locale={locale} />;
   if (result.state !== "ready") return <section className="participant-account-card" data-testid="abstract-unavailable">
     <p role="status">{result.state === "closed" ? (result.window?.state === "opening" && result.window.opensAt ? formatSubmissionOpening(result.window.opensAt, locale) : copy.closed) : result.state === "area-not-ready" ? copy.notReady : result.state === "denied" ? copy.denied : result.state === "presenter_ineligible" ? copy.presenter_ineligible : result.state === "submission_used" ? copy.submission_used : copy.unavailable}</p>
-    {result.state === "denied" ? <ButtonLink href={`/${locale}/sign-in`}>{copy.signIn}</ButtonLink> : null}<ButtonLink href={`/${locale}/my-msrc`} variant="secondary">{copy.back}</ButtonLink>
+    <div className="participant-account-actions">{result.state === "denied" ? <ButtonLink href={`/${locale}/sign-in`}>{copy.signIn}</ButtonLink> : null}<ButtonLink href={`/${locale}/my-msrc`} variant="secondary">{copy.back}</ButtonLink></div>
   </section>;
   const used = submissionChanceUsed(result.submissions), locked = current !== null && (current.finalizedAt !== null || current.status !== "draft");
-  const openWindow = result.settings.windowState === "open", issues = document ? abstractDocumentIssues(document) : [];
+  const readOnly = locked || !openWindow;
+  const showPreview = preview || readOnly;
+  const readOnlyTitle = locked
+    ? current?.finalizedAt ? copy.receipt : copy.historicalRecord
+    : dirty || !current ? copy.unsavedDraft : copy.viewDraft;
+  const issues = document ? abstractDocumentIssues(document) : [];
+  const issueSections = [
+    { label: copy.researchDetails, keys: ["title", "title_limit", "specialty", "study_type", "study_type_other", "analysis_complete"] },
+    { label: copy.authorsStep, keys: ["authors", "presenter", "supervisor"] },
+    { label: copy.ethicsStep, keys: ["ethics", "registration"] },
+    { label: copy.abstractStep, keys: ["body", "word_limit"] },
+    { label: copy.declarationsStep, keys: ["declarations"] },
+  ].filter(({ keys }) => keys.some((key) => issues.includes(key)));
+  const deadline = result.window?.closesAt ?? result.settings.closesAt;
   const declarations = [["authorityConfirmed", copy.authority], ["englishConfirmed", copy.english], ["integrityConfirmed", copy.integrity], ["singlePresenterConfirmed", copy.singlePresenter], ["oneSubmissionConfirmed", copy.oneSubmission]] as const;
   const coauthors = document?.authors.filter((author) => author.id !== document.presentingAuthorId) ?? [];
   const presenter = document?.authors.find((author) => author.id === document.presentingAuthorId);
   const eligible = result.presenterEligible === true;
-  const wordCounter = <p className={`abstract-word-count${preview || locked ? " abstract-count-static" : ""}${words > 350 ? " abstract-error" : ""}`} data-testid="abstract-word-count" aria-live="polite">{copy.words}: <bdi>{words} / 350</bdi></p>;
+  const wordCounter = <p className={`abstract-word-count${showPreview ? " abstract-count-static" : ""}${words > 350 ? " abstract-error" : ""}`} data-testid="abstract-word-count" aria-live="polite">{copy.words}: <bdi>{words} / 350</bdi></p>;
   return <div className="abstract-workspace" data-testid="abstract-workspace">
-    {result.profileComplete !== true ? <ProfileSubmissionGate locale={locale} /> : !eligible ? <aside className="participant-account-card" data-testid="presenter-ineligible" aria-label={copy.presenter}><p role="status">{copy.presenter_ineligible}</p><ButtonLink href={`/${locale}/my-msrc#profile`}>{copy.editProfile}</ButtonLink></aside> : null}
-    <aside className="participant-account-card abstract-guidance" aria-label={copy.scientific}><p>{copy.guidance}</p><p><strong>{copy.rules}</strong></p></aside>
-    <section className="participant-account-card" aria-label={copy.title}>
-      {!openWindow ? <p role="status">{result.window?.state === "opening" && result.settings.opensAt ? formatSubmissionOpening(result.settings.opensAt, locale) : copy.windowClosed}</p> : null}
-      {!result.submissions.length ? <p>{copy.empty}</p> : <ul className="abstract-list">{result.submissions.map((row) => <li key={row.id}>
-        <div><strong dir="ltr" lang="en">{row.document.title || copy.newDraft}</strong><span>{copy.status[row.status]} {row.reference ? <bdi>{row.reference}</bdi> : null}</span></div>
-        <Button variant="secondary" disabled={pending || dirty} onClick={() => open(row)}>{copy.edit}</Button>
-      </li>)}</ul>}
-      {!result.submissions.some((row) => row.status === "draft") && !used ? <Button disabled={pending || dirty || !openWindow} onClick={() => open(null)}>{copy.create}</Button> : null}
+    {openWindow && result.profileComplete !== true ? <ProfileSubmissionGate locale={locale} /> : openWindow && !eligible ? <aside className="participant-account-card" data-testid="presenter-ineligible" aria-label={copy.presenter}><p role="status">{copy.presenter_ineligible}</p><ButtonLink href={`/${locale}/my-msrc#profile`}>{copy.editProfile}</ButtonLink></aside> : null}
+    <section className="participant-account-card" aria-labelledby="abstract-applicant-summary">
+      <h2 id="abstract-applicant-summary">{copy.prepare}</h2>
+      {!openWindow ? <p role="status">{copy.windowClosed}</p> : deadline ? <p>{copy.deadline} <time dateTime={deadline}>{formatWindowInstant(deadline, locale)}</time></p> : null}
+      {!result.submissions.length ? <p>{copy.empty}</p> : <ul className="abstract-list">{result.submissions.map((row) => {
+        const submitted = row.finalizedAt !== null;
+        const editableDraft = row.status === "draft" && openWindow;
+        return <li key={row.id}>
+          <div><strong>{row.document.title ? <bdi lang="en" dir="ltr">{row.document.title}</bdi> : copy.newDraft}</strong><span>{copy.status[row.status]} {row.reference ? <bdi dir="ltr">{row.reference}</bdi> : null}</span></div>
+          <Button variant="secondary" disabled={pending || dirty} onClick={() => open(row)}>{submitted ? copy.viewSubmitted : editableDraft ? copy.edit : copy.viewDraft}</Button>
+        </li>;
+      })}</ul>}
+      {openWindow && !result.submissions.some((row) => row.status === "draft") && !used ? <Button disabled={pending || dirty} onClick={() => open(null)}>{copy.create}</Button> : null}
       {used ? <p>{copy.submission_used}</p> : null}
     </section>
     {document ? <section className="participant-account-card abstract-editor" data-testid="abstract-editor">
-      <h2>{current?.reference ?? copy.newDraft}</h2>
+      <h2 ref={editorHeading} tabIndex={-1}>{current?.reference ? <bdi dir="ltr">{current.reference}</bdi> : copy.newDraft}</h2>
       <div className="abstract-save-status" role="status" aria-live="polite">{pending ? copy.saving : message || (dirty ? copy.unsaved : current && !locked ? copy.saved : "")}</div>
       {autosaveFailed ? <Button variant="secondary" disabled={pending} onClick={() => void refresh().then((next) => { if (next?.state === "ready") { const row = next.submissions.find((entry) => entry.id === current?.id); if (row) open(row); else { setAutosaveFailed(false); setMessage(""); } } })}>{copy.reload}</Button> : null}
-      {locked ? <><p>{copy.locked}</p><AbstractRoadmap locale={locale} currentStep={current?.status === "scientific_review" ? 2 : current?.status === "administrative_review" ? 1 : current?.status === "final_material_received" ? 4 : ["accepted", "rejected", "conditionally_accepted", "revision_requested", "revision_expired"].includes(current?.status ?? "") ? 3 : 0} /></> : null}
-      {current?.decision ? <aside className="abstract-author" aria-label={copy.status[current.status]}><h3>{copy.status[current.status]}</h3><p dir="ltr" lang="en">{current.decision.instructions}</p></aside> : null}
-      {preview || locked ? wordCounter : null}
-      {words > 350 ? <p role="alert">{copy.overLimit}</p> : null}{titleWords > 20 ? <p role="alert">{copy.titleOverLimit}</p> : null}
-      {preview || locked ? <div className="abstract-preview" data-testid="abstract-preview">
-        <h3>{copy.reviewStep}</h3><p>{copy.previewNote}</p>
-        <h4 dir="ltr" lang="en">{document.title}</h4>
+      {locked && current ? <>
+        <p>{current.finalizedAt ? copy.locked : copy.historicalReadOnly}</p>
+        {current.finalizedAt ? <p>{copy.submittedAt} <time dateTime={current.finalizedAt}>{formatWindowInstant(current.finalizedAt, locale)}</time></p> : null}
+        {current.decision ? <aside className="abstract-author" aria-label={copy.status[current.status]}><h3>{copy.status[current.status]}</h3><p dir="ltr" lang="en">{current.decision.instructions}</p></aside> : current.status === "submitted" || current.status === "administrative_review" || current.status === "scientific_review" ? <p>{copy.stageUpdates}</p> : null}
+        <AbstractRoadmap locale={locale} currentStep={current.status === "scientific_review" ? 2 : current.status === "administrative_review" ? 1 : current.status === "final_material_received" ? 4 : current.status === "submitted" ? 0 : current.status === "withdrawn" ? undefined : 3} />
+      </> : !openWindow && (dirty || current) ? <p>{dirty ? copy.changesAfterClose : copy.draftClosed}</p> : null}
+      {showPreview ? wordCounter : null}
+      {!readOnly && words > 350 ? <p role="alert">{copy.overLimit}</p> : null}{!readOnly && titleWords > 20 ? <p role="alert">{copy.titleOverLimit}</p> : null}
+      {showPreview ? <div className="abstract-preview" data-testid="abstract-preview">
+        <h3>{readOnly ? readOnlyTitle : copy.draftPreview}</h3>{!readOnly ? <p>{copy.previewNote}</p> : null}
+        <h4>{document.title ? <bdi lang="en" dir="ltr">{document.title}</bdi> : copy.fields.title}</h4>
         <dl><dt>{copy.fields.studyType}</dt><dd>{ABSTRACT_STUDY_TYPES.find((item) => item.id === document.studyTypeId)?.[locale] ?? document.studyTypeId}{document.studyTypeId === "other" ? `: ${document.studyTypeOther}` : ""}</dd>
           <dt>{copy.fields.specialty}</dt><dd>{ABSTRACT_SPECIALTIES.find((item) => item.id === document.specialtyId)?.[locale] ?? document.specialtyId}</dd><dt>{copy.completion}</dt><dd>{document.analysisComplete ? "✓" : "—"}</dd></dl>
         <h4>{copy.authorsStep}</h4>{document.authors.map((author) => <p key={author.id} dir="ltr" lang="en">{author.name}{author.id === document.presentingAuthorId ? ` (${copy.presenter})` : ""}<br />{author.affiliations.join("; ")}<br />{author.email}</p>)}
@@ -153,9 +189,9 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
           {declarations.map(([key, label]) => <label className="abstract-consent" key={key}><input type="checkbox" checked={document[key]} onChange={(event) => edit({ [key]: event.target.checked })} /><span>{label}</span></label>)}
         </fieldset>
       </>}
-      {!locked ? <div className="abstract-review-actions"><h3>{copy.reviewStep}</h3><p className="abstract-one-chance"><strong>{copy.rules}</strong></p>
-        {preview && issues.length ? <p role="alert">{copy.invalid}</p> : null}
-        <div className="participant-account-actions">{preview ? <><Button variant="secondary" disabled={pending} onClick={() => setPreview(false)}>{copy.editAgain}</Button><>{result.profileComplete !== true ? <ButtonLink href={`/${locale}/my-msrc#profile`}>{copy.editProfile}</ButtonLink> : <Button disabled={pending || !openWindow || !eligible || used || issues.length > 0} onClick={() => void save("finalize")}>{copy.finalize}</Button>}</></> : <><Button variant="secondary" disabled={pending || draftInvalid || !openWindow || used} onClick={() => void save("save")}>{copy.save}</Button><Button disabled={pending || draftInvalid || !openWindow || used} onClick={() => void save("save", true)}>{copy.preview}</Button></>}</div>
+      {!readOnly ? <div className="abstract-review-actions"><h3>{copy.reviewStep}</h3><p className="abstract-one-chance"><strong>{copy.rules}</strong></p>{!preview ? <p>{copy.draftNote}</p> : null}
+        {preview && issues.length ? <div role="alert"><p>{copy.invalid}</p><ul>{issueSections.map(({ label }) => <li key={label}>{label}</li>)}</ul></div> : null}
+        <div className="participant-account-actions">{preview ? <><Button variant="secondary" disabled={pending} onClick={() => { focusEditor.current = true; setPreview(false); }}>{copy.editAgain}</Button><>{result.profileComplete !== true ? <ButtonLink href={`/${locale}/my-msrc#profile`}>{copy.editProfile}</ButtonLink> : <Button disabled={pending || !openWindow || !eligible || used || issues.length > 0} onClick={() => void save("finalize")}>{copy.finalize}</Button>}</></> : <><Button variant="secondary" disabled={pending || draftInvalid || !openWindow || used} onClick={() => void save("save")}>{copy.save}</Button><Button disabled={pending || draftInvalid || !openWindow || used} onClick={() => void save("save", true)}>{copy.preview}</Button></>}</div>
       </div> : null}
     </section> : null}
   </div>;

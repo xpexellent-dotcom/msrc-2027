@@ -19,6 +19,7 @@ for (const locale of ["en", "ar"] as const) {
     await page.getByRole("link", { name: abstractCopy[locale].back, exact: true }).click();
     await expect(page.getByTestId("participant-profile-name")).toHaveText("Synthetic Participant");
     await expect(page.getByTestId("participant-account-state")).toHaveText(participantCopy[locale].verifiedState);
-    await expect(page.getByRole("link", { name: abstractCopy[locale].title, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: abstractCopy[locale].workspace, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: abstractCopy[locale].journey, exact: true })).toHaveAttribute("href", `/${locale}/abstracts#research-journey`);
   });
 }

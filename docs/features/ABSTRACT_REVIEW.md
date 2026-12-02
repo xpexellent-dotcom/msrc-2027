@@ -1,5 +1,12 @@
 # Abstract submission and scientific review — closed implementation
 
+**30 November organizer update.** [ORG-099](../DECISIONS.md#org-099--scientific-screening-reviewers-and-presentation-capacity-30-november-2026)
+records the three similarity outcomes, internal checking without an outside
+tool, no correction after failed screening, a decisive third review for
+disagreement, and the oral judging PI rule. The current implementation and
+remaining policy decisions are in the [abstract workflow guide](abstract-workflow-operations.md).
+The sections below document earlier screening and review behavior.
+
 **ENG-088 / ORG-068 update:** The participant rules and route descriptions below
 record the ENG-065 baseline. Current six-section, 350-word, completed-research,
 presenter-eligibility, supervisor and one-chance rules are in

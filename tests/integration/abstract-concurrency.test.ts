@@ -74,7 +74,9 @@ async function race(firstSql: string, secondSql: string, name: string) {
 const staff = (n: number, sql: string) => `begin;select pg_temp.abstract_claims(${n});set local role authenticated;${sql}`;
 const save = (n: number, op: number, id: string | null = null, title = "Synthetic study") =>
   `select public.msrc_abstracts_save_draft('${edition}',pg_temp.registration_claims(${n}),${id ? `'${id}'` : "null"},${id ? 1 : 0},
-   jsonb_set(pg_temp.abstract_document('pi-${n}@example.invalid'),'{body,background}',to_jsonb('Synthetic background study-${n}'::text))||jsonb_build_object('title','${title}'),'${operation(op)}')::text;`;
+   (select document || jsonb_build_object('title','${title}','body',
+     (select jsonb_object_agg(section,md5('${n}:'||section)) from jsonb_object_keys(document->'body') section))
+    from pg_temp.abstract_document('pi-${n}@example.invalid') document),'${operation(op)}')::text;`;
 const finalize = (n: number, id: string, op: number) =>
   `select public.msrc_abstracts_finalize('${edition}',pg_temp.registration_claims(${n}),'${id}',1,'${operation(op)}')::text;`;
 async function draft(n: number, op: number, pi?: string): Promise<string> {
@@ -109,8 +111,8 @@ describe.skipIf(!isolatedCi)("Abstract/review lock ordering (disposable GitHub C
       select pg_temp.registration_staff_fixture(9303,'${edition}','abstractReviewer');
       select pg_temp.registration_staff_fixture(9304,'${edition}','scientificAdministrator');
       select pg_temp.registration_staff_fixture(9305,'${edition}');
-      insert into msrc_abstracts.screening_settings(edition_key,version,bands,similarity_threshold,oral_capacity,actor_id,session_id)
-       values('${edition}',1,null,100,null,'${actor(9300)}',pg_temp.registration_session(9300));
+      insert into msrc_abstracts.screening_settings(edition_key,version,bands,similarity_policy,oral_capacity,actor_id,session_id)
+       values('${edition}',1,null,pg_temp.internal_similarity_policy(),null,'${actor(9300)}',pg_temp.registration_session(9300));
       insert into msrc_abstracts.reviewer_profiles values('${edition}','${actor(9301)}',array['Independent institute one']),('${edition}','${actor(9302)}',array['Independent institute two']),('${edition}','${actor(9303)}',array['Independent institute three']);`);
   });
   it("independent finalize operations race for a participant's single submission chance", async () => {
@@ -176,8 +178,12 @@ describe.skipIf(!isolatedCi)("Abstract/review lock ordering (disposable GitHub C
   });
   it("concurrent explicit publication creates exactly one held outbox message", async () => {
     const id = await draft(9209, 70);
-    await screened(9209, id, 71);
-    const decision = response(await query(staff(9300, `select public.msrc_staff_research_decision('${edition}','${id}',1,'revise','Synthetic rationale','Revise scientific fields',clock_timestamp()+interval '2 days')::text;`) + "commit;"));
+    expect(response(await query(finalize(9209, id, 71))).state).toBe("finalized");
+    const recorded = response(await query(staff(9300, `select public.msrc_staff_research_confirm_screening('${edition}','${id}',1,0,
+      '${operation(73)}',pg_temp.screening_input()||'{"relevance":{"passed":false,"note":"Synthetic relevance failed"}}'::jsonb)::text;`) + "commit;"));
+    expect(recorded.state).toBe("updated");
+    const decision = response(await query(staff(9300, `select public.msrc_staff_research_decision('${edition}','${id}',1,'reject','Mandatory relevance check failed','Synthetic rejection notice',null)::text;`) + "commit;"));
+    expect(decision.state).toBe("prepared");
     const decisionId = decision.decisionId;
     await query(staff(9300, `select public.msrc_staff_research_batch('${edition}',array['${decisionId}'::uuid],'${operation(72)}','prepare');`) + "commit;");
     const publish = staff(9300, `select public.msrc_staff_research_batch('${edition}',array['${decisionId}'::uuid],'${operation(72)}','publish')::text;`);

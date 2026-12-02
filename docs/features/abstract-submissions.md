@@ -1,5 +1,13 @@
 # Research competition and abstract submission v2
 
+**30 November organizer update.** [ORG-099](../DECISIONS.md#org-099--scientific-screening-reviewers-and-presentation-capacity-30-november-2026)
+records the current screening policy. The [abstract workflow guide](abstract-workflow-operations.md)
+covers the participant form, the post-deadline receipt and every staff stage.
+The conflict declaration remains directly after the abstract body, with wording
+and guidance from Dr. Heba pending. A failed screening check has no correction
+or resubmission window. The sections below describe implementation history.
+The live submission calendar remains pending under ORG-075/079.
+
 ## Submission window — ENG-092
 
 ORG-058 dates are owner-confirmed accurate on 31 October 2026. The existing staff

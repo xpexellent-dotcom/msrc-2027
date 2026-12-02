@@ -1,10 +1,16 @@
 "use client";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
 import type { Role } from "@/lib/permissions/contract";
 import { SciencePanel } from "./research-panel";
 import { AdvisoryPanel } from "./advisory-panel";
 import { advisoryCopy } from "./advisory-copy";
+
+function ScienceQueueEntry({ locale, roles }: { locale: Locale; roles: readonly Role[] }) {
+  const stage = useSearchParams().get("stage");
+  return <SciencePanel key={stage} locale={locale} roles={roles} initialStage={stage} />;
+}
 
 export function ScienceWorkspace({ locale, roles }: { locale: Locale; roles: readonly Role[] }) {
   const [selected, setSelected] = useState(0);
@@ -26,7 +32,7 @@ export function ScienceWorkspace({ locale, roles }: { locale: Locale; roles: rea
       event.preventDefault(); select(next); tabs.current[next]?.focus();
     }}>{[text.abstracts, text.advisory].map((label, index) => <button key={index} ref={(element) => { tabs.current[index] = element; }} type="button" role="tab" id={`science-tab-${index}`} aria-controls={`science-panel-${index}`} aria-selected={selected === index} tabIndex={selected === index ? 0 : -1} onClick={() => select(index)}>{label}</button>)}</div>
     <div role="tabpanel" id="science-panel-0" aria-labelledby="science-tab-0" hidden={selected !== 0} tabIndex={0}>
-      <SciencePanel locale={locale} roles={roles} />
+      <Suspense><ScienceQueueEntry locale={locale} roles={roles} /></Suspense>
     </div>
     <div role="tabpanel" id="science-panel-1" aria-labelledby="science-tab-1" hidden={selected !== 1} tabIndex={0}>
       {advisoryOpened ? <AdvisoryPanel locale={locale} roles={roles} /> : null}

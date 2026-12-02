@@ -1,5 +1,94 @@
 # Progress and session handover
 
+## 2 December 2026 — Abstract intake and screening PR preparation
+
+- Reconciled the existing intake and screening work with remote `main`
+  `074b7dc`. GitHub showed zero overlapping open PRs. The draft scope includes
+  participant intake, internal screening, scientific staff tools, their tests
+  and the related handoff. The wider staff dashboard audit stays outside it.
+- Checked the database capability before staff window, screening, assignment
+  and decision writes. Routed stale failures and drafts back through screening
+  instead of making them available for publication. Updated native fixtures
+  to use the internal policy, distinct synthetic abstracts, a valid rejection
+  outcome for the publication race and restored staff claims after the corpus
+  fixtures.
+- Replayed the full migration chain in disposable PGlite and passed 538
+  assertions across six affected database suites. Native local Supabase was
+  blocked by the unavailable Docker engine. The draft’s GitHub Staff and
+  Participant native jobs cover that evidence on its exact head. The database
+  migration and research intake still require separate release authorization.
+- Development owns remediation and PR verification. The scientific lead owns
+  the approved research calendar, similarity settings and review rules. The
+  organizer retains go/no-go authority. Requirements ABS-11/12/15, REV-01–09,
+  ADM-01/02/04, SEC-02 and REL-03/06.
+
+## 2 December 2026 — Abstract workflow development timeline
+
+- Recorded nine workstreams from the local ORG-099 work through intake,
+  screening, review, decision release, presenter materials, event judging and
+  closeout. The eight-week estimate assumes parallel work from kickoff. Public
+  workflow dates remain pending and the event stays anchored to 7–8 April 2027.
+- Verified remote `main` at `074b7dc`, zero open PRs and a closed public abstract
+  window with dates unset. Identified retention remediation, native migration and
+  role testing, approved Gate 7 settings and signed-in staging as intake dependencies.
+- Rendered the timeline and verified all nine ranges, mouse and keyboard
+  expansion, restored selection and layout at six widths down to 320 px.
+  Planning and documentation only. [Development timeline and exit checks](features/abstract-development-timeline.md).
+
+## 30 November 2026 — Abstract submission, screening and Scientific Administration
+
+- Connected the EN/AR preparation, draft, preview and final submission flow to
+  My MSRC and the research roadmap. The elapsed submission window blocks writes
+  and still allows the signed-in participant to read their own saved abstract
+  and published decision. Kept the nine rules above the form and the conflict
+  declaration immediately after the abstract body.
+- Replaced single-cutoff screening in source and the reviewed migration
+  `20261130163656` with the ORG-099 internal bands. Super Admins enter the approved
+  exact boundaries, corpus and precision. Staff record grey-band reasons against
+  the current evidence. Prior rounds remain in history. New failed screening
+  outcomes have no correction route. Staff still prepare and explicitly publish
+  decisions, with emails held.
+- Added role-scoped research stage filters, title/reference search, client-side
+  pagination and Overview deep links. Queue and settings errors recover
+  independently. Superseded detail reads cannot replace another selection or
+  reopen a closed record. Packet, assignment and decision actions show their
+  prerequisites. Versioned setup sections preserve the unsaved window draft
+  when switching tabs.
+- `eslint . --max-warnings=0`, `next typegen`, `tsc --noEmit`, `next build`,
+  `vitest run --maxWorkers 4` (5,808 tests), the staff component detector and
+  `git diff --check` passed under Node 24.21.0. The synthetic participant
+  Playwright run passed 110 abstract cases with two expected width-matrix skips,
+  plus eight closed My MSRC cases. The final synthetic desktop and mobile
+  staff run passed all 56 cases using `playwright.staff.config.ts`,
+  `research-workspace.spec.ts` and `science-queue.spec.ts`.
+- A disposable PostgreSQL 18.3 run of `msrc-org099-sql-smoke.mjs` passed 44
+  assertions on the migration, boundaries, evidence changes, permissions,
+  screening, publication and retries. Native Supabase pgTAP was BLOCKED by no
+  local database connection. Signed-in hosted acceptance and real mail delivery
+  were NOT TESTED. The migration is local and intake remains closed.
+- Next release inputs include the calendar, approved similarity settings,
+  decisive third-review rule, reviewer pilot and roster, private PI verification
+  and presentation capacity. Staff queue pagination currently uses the full
+  scoped payload. Large-cohort performance is NOT TESTED. See the
+  [stage-by-stage workflow guide](features/abstract-workflow-operations.md).
+  Requirements ABS-01/02/04/09/11/12/15, REV-01–10, ADM-01/02/04, LOC-01–03 and REL-03.
+
+## 30 November 2026 — Scientific screening and reviewer decisions
+
+- Recorded ORG-099 from the organizer's eleven answers and checked the linked
+  Word rubric against current main. Captured the three similarity bands, internal
+  screening without an outside checker, the no-correction rule, reviewer
+  staffing, third-review adjudication, oral judging conflicts and pilot owners.
+- Compared the policy with the existing form, screening SQL, review aggregation
+  and judging conflict checks. Open implementation inputs are exact similarity
+  boundaries, the comparison corpus, the definition and handling of a
+  disagreement, and private PI verification. Presentation capacities and the
+  revised research calendar remain pending.
+- Documentation verification: reviewed wording and cross-links against the
+  source and ran `git diff --check`. Application and hosted workflows were
+  outside this documentation pass. Runtime and database suites NOT TESTED.
+  Requirements ABS-02/09/11/12/15, REV-01–10, CFG-03/04, AT-08 and REL-03.
+
 ## 30 November 2026 — Staff account reporting and workflow refresh
 
 - Read-only production checks confirmed the deployed Overview used the
