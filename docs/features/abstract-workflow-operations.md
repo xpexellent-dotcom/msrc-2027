@@ -41,11 +41,11 @@ needed, stage dependencies and release checks.
 | --- | --- |
 | Intake setup | A Super Admin enters the approved Riyadh-time opening and closing times in **Submission window** and reviews the saved readiness checks. Confirm participant accounts, privacy, mail, retention and server release controls. Save the approved Gate 7 policy under **Screening and provisional recommendations**. All release checks must pass during the saved window. |
 | Screening | Open **Scientific Administration → Screening** or the matching Overview shortcut. Gates 1–4 check word limit, required sections, a reported result, and author/study completeness. Gate 5 checks ethics and registration completeness and requires staff confirmation. Gate 6 requires staff judgment on scientific relevance. Gate 7 uses internal similarity. Record staff judgments with brief reasons. An open integrity investigation blocks a final decision. |
-| Similarity | Below 50 passes Gate 7, between 50 and 75 requires manual review, and above 75 is automatically classified as a screening failure. At exactly 50 and 75, apply the explicitly saved outcomes. Save the approved corpus and precision before opening. Grey-band judgments require a reason and are tied to the current comparison evidence. An upstream change can require staff to review it again. Recording the round saves a high-band failure without a staff override. A recorded failure is eligible for a separate rejection decision. |
+| Similarity | Compare only finalized abstracts from MSRC 2027 and use the unrounded score. Below 50 passes Gate 7, 50 to below 75 requires manual review, and 75 or above fails screening automatically. Manual judgments require a reason and are tied to the current comparison evidence. An upstream change can require staff to review it again. A high-band failure is saved in the screening record and is eligible for a separate rejection decision. |
 | Blinding and allocation to reviewers | Check the finalized version and prepare an anonymized scientific packet. Remove identifying text and attest to the packet before assignment. Once screening is current and the packet is ready, select an eligible reviewer or use the existing balanced assignment. Reviewers see their own assigned version and rubric, with conflict and decline actions. The private supervisor, declaration and administrative records remain outside blinded packets. |
-| Scientific review | Use **Reviews** to track expected and completed reviews. Reviewers save drafts and submit rubric scores, comments and recommendations. Scientific staff can see criterion differences and request an additional independent review. The existing request raises the required count. The rule for treating the third review as decisive is pending. |
+| Scientific review | Use **Reviews** to track two independent blinded reviews. Reviewers submit rubric scores, comments and recommendations. When recommendations differ, committee leaders use both scorecards to decide directly. The additional-review control raises the required count for cases that call for it under a separate approved rule. |
 | Decisions and release | Draft the authorized accept or reject decision with recorded rationale and applicant instructions. A failed mandatory screen allows rejection without requiring scientific scores. An eligible abstract needs current screening and the required completed reviews. Select the drafted decisions, preview the exact references and outcomes, and explicitly publish. Applicants then see the published outcome. Decision emails are held drafts under the separate delivery workflow. |
-| Acceptance and presentation | Use the separate research judging workspace for oral/poster allocation, attendance confirmation and assigning faculty judges. Approved capacities and verification of the PI restriction are pending. Judges and abstract reviewers have separate assignments and access. |
+| Acceptance and presentation | Use the research judging workspace for oral/poster allocation, attendance confirmation and assigning physicians to judge presentations onsite. Approved capacities and verification of the PI restriction are pending. Judges and abstract reviewers have separate assignments and access. |
 
 The Scientific Administration queue offers reference/title search, stage filters,
 12-row display pages and selected decisions across pages. These controls use the
@@ -54,20 +54,19 @@ and a large-cohort load rehearsal are still needed.
 
 ## Scientific decisions and rehearsal
 
-- The organizer must provide the revised submission, review and decision dates,
-  exact similarity boundaries, rounding, and approved comparison corpus.
+- The organizer must provide the revised submission, review and decision dates.
 - Dr. Reem is responsible for the physician roster. The student reviewer form
   and final reviewer counts are pending. Set reviewer loads after counts are
   known. Dr. Heba and a second person will run the 5–10 published-abstract
   pilot with two blinded reviews per abstract. The scientific score bands remain
   provisional until that review.
-- Confirm the third-review decision rule, Dr. Heba’s conflict declaration
-  guidance, private PI identification and oral/poster capacity. Measurements,
-  existing draft thresholds and historical rubric examples confer no approval.
+- Confirm Dr. Heba’s conflict declaration guidance, private PI identification
+  and oral/poster capacity. Score bands remain provisional until pilot review.
 - Rehearse a complete synthetic journey in English and Arabic: draft, final
   receipt, elapsed-window access, pass/hold/fail screening, immutable history,
-  blinded assignment, incomplete versus complete quorum, and draft versus
-  published decision. Check denied and stale actions before release.
+  blinded assignment, two completed reviews with different recommendations,
+  and the committee’s draft and published decision. Check incomplete quorum,
+  denied actions and stale scorecards before release.
 
 The repository migration is a separate release step. Taking submissions and
 delivering real email require the existing operational approvals.

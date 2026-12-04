@@ -26,5 +26,5 @@ create function pg_temp.abstract_claims(n integer) returns void language plpgsql
 
 -- Explicit synthetic settings only. These choices do not establish organizer defaults.
 create function pg_temp.internal_similarity_policy() returns jsonb language sql immutable as $$
- select '{"at50":"pass","at75":"reject","sameEditionCorpus":"finalized","includeEarlierAccepted":false,"comparisonPrecision":"raw"}'::jsonb;
+ select '{"at50":"manual","at75":"reject","sameEditionCorpus":"finalized","includeEarlierAccepted":false,"comparisonPrecision":"raw"}'::jsonb;
 $$;

@@ -13,8 +13,8 @@ decision and presenter deadlines still require organizer approval.
 - **Built locally.** The English and Arabic form supports eligibility, draft,
   preview, one immutable final submission, and a private receipt after intake
   closes. The staff queue has stage filters, title/reference search and
-  browser-side pages. The ORG-099 migration implements internal similarity bands,
-  reasoned manual decisions, and final screening failures. Staff already have
+  browser-side pages. The ORG-099 migration applies the approved bands to the
+  unrounded score from finalized MSRC 2027 abstracts. Staff already have
   blinded packets, assignment, scorecards and explicit batch publication.
   [Current walkthrough](abstract-workflow-operations.md)
 - **Release status.** On 2 December, remote `main` was `074b7dc` and had no open
@@ -35,10 +35,10 @@ weeks do not schedule any public workflow opening or committee deadline.
 | Workstream | Target | What to develop or complete | Exit evidence |
 | --- | --- | --- | --- |
 | **1. Baseline and PR** | Week 1 | Review the local diff, preserve unrelated changes, reconcile against current `main`, and open the intake/screening work for review as its own release slice. Confirm exact-head CI and ownership of each tranche. | Reviewed head with known compatibility and migration order. Existing work and the current closed release state are accounted for. `REL-03/06` |
-| **2. Scientific decisions and pilot** | Weeks 1–3 | Record exact Riyadh dates for each stage and whether screening and assignment roll forward or start in a batch. Confirm the 50/75 boundary outcomes, precision and corpus, plus Dr. Heba’s COI guidance. Agree how staff verify the three-year completion requirement within the approved form scope. Dr. Reem prepares the physician roster. Confirm a staff owner to send the student interest form. Dr. Heba and a second person run the two-blind-review pilot on 5–10 published abstracts and review the bands. Define the decisive third-review trigger, scoring treatment and authority. | Signed decision record, approved policy and rubric/quorum, named pilot owners and results, reviewer availability. Set paper loads once actual reviewer and submission counts are known. `CFG-03`, `REV-02–05`, `ORG-099` |
+| **2. Scientific decisions and pilot** | Weeks 1–3 | Record exact Riyadh dates and whether screening and assignment run as abstracts arrive or in a batch. Confirm Dr. Heba’s COI guidance and how staff verify the three-year completion requirement. Dr. Reem prepares the physician roster. Confirm who sends the student interest form. Dr. Heba and a second person run two blinded reviews on each of 5–10 published abstracts to assess the provisional scoring bands. The similarity rule and direct committee decision after two split reviews are approved. | Recorded decisions and approved rubric, pilot owners and results, reviewer availability. Set paper loads once reviewer and submission counts are known. `CFG-03`, `REV-02–05`, `ORG-099` |
 | **3. Intake, account and privacy** | Weeks 1–3 | Keep the existing form. Finish release testing for account verification, completed profile/eligibility, English scientific content in the bilingual shell, deadline races and owned receipts. Add safe applicant stage and timestamp projection, so screening in progress is visible without exposing match scores or notes. Resolve the documented abstract author/document retention gap across drafts, snapshots, co-author identity, derived data and outbox. Define the audited withdrawal policy and close active review/jobs when a permitted withdrawal is implemented. | One final submission under concurrent requests. Late writes and cross-account reads denied. Owned receipt and published status survive intake close. Erasure, retention and recovery tested on synthetic copies. `ABS-01/02/04/07/12/13/15`, `PRV-02/05/06`, `REL-03` |
-| **4. Screening desk and scale** | Weeks 2–4 | Move the Scientific Administration list to server-side search, stage filters, stable pagination and scoped counts. Reuse the current seven checks and ORG-099 decisions. Make pending manual cases, stale comparison evidence and integrity investigations actionable. Keep the immutable record and explicit preparation of a rejection. | Reach earlier records when new items arrive. Verify exact boundary and rounding combinations, corpus inclusion/exclusion, stale grey-band votes and policy changes, final failure, role denial and admin concurrency. Load-test the scoped queue at representative cohort size. `ABS-09/11/12/15`, `ADM-01/02/04`, `NFR-01/02` |
-| **5. Blinded review and third review** | Weeks 2–5 | Harden packet redaction, reviewer onboarding, roster/availability, workload and reassignment after conflict or decline. Freeze the submission/rubric versions per assignment. Implement the approved disagreement trigger, independent third assignment, decisive result and score/audit handling. The current additional-review request only increases quorum. | Reviewer gets only the assigned blinded packet and cannot see colleagues' scores or identities. Reassignment, lock deadline, stale edits, disagreement cases and missing third review are tested. A release batch cannot bypass the approved quorum or adjudication rule. `REV-01–05`, `SEC-02` |
+| **4. Screening desk and scale** | Weeks 2–4 | Move the Scientific Administration list to server-side search, stage filters, stable pagination and scoped counts. Reuse the current seven checks and ORG-099 decisions. Make pending manual cases, stale comparison evidence and integrity investigations actionable. Keep the immutable record and explicit preparation of a rejection. | Reach earlier records when new items arrive. Verify exact and fractional cutoff scores, finalized same-edition comparisons, stale manual judgments, final failure, role denial and admin concurrency. Load-test the scoped queue at representative cohort size. `ABS-09/11/12/15`, `ADM-01/02/04`, `NFR-01/02` |
+| **5. Blinded review and committee decisions** | Weeks 2–5 | Harden packet redaction, reviewer onboarding, roster/availability, workload and reassignment after conflict or decline. Freeze the submission/rubric versions per assignment. Give committee leaders both scorecards and the decision rationale form when recommendations differ. | Reviewer gets only the assigned blinded packet and cannot see colleagues' scores or identities. Verify the lock deadline, reassignment, stale edits and direct committee decisions after two split reviews. The release batch rechecks the required reviews and saved decision basis. `REV-01–05`, `SEC-02` |
 | **6. Committee decisions and email** | Weeks 3–5 | Complete bilingual applicant instructions, their persisted version and preview, and held-message release, retry and delivery status. Keep staff draft, review and explicit publish distinct. Cover screening rejection and scored decisions. Confirm and publish presenter attendance rules before releasing decisions. | Preview and publication match references and outcomes. Stale batches fail safely. An applicant sees only their published decision. Controlled email tests confirm the exact EN/AR message and no duplicate send. `REV-05–07`, `REG-08`, `EML-01–05` |
 | **7. Accepted presenters and final materials** | Weeks 4–6 | Enforce approved oral/poster slots, overflow and tie handling. Publish format, approved instructions and the assigned session, time and room when ready. Build the missing presenter accept/decline action with a receipt and deadline. Link registration evidence under the approved presenter policy. Build authorized stage-two requests and private, scanned, versioned uploads for the approved deliverables. Keep material completion on its own record so the published accept and its reviewed version continue to authorize event judging. | Capacity protected under concurrent assignments. Correct participant receives their stage-two request. Verify declined/expired confirmation and wrong owner/type/size, quarantine, retry, replacement and late-upload handling. Acceptance and RSVP are separate from seat approval, ticket and check-in. `ABS-14/15`, `REV-05/06/10`, `REG-08`, `CFG-03/10` |
 | **8. Event judging and closeout** | Weeks 5–7 | Add a named, role-scoped faculty judge picker, actionable conflict states and private verification of the PI restriction. Finalize category rubric, judge count, conflicts, ties, lock times and award review. Connect attendance evidence and approved research-role certificates. Prepare supervisor validation for selected winners and explicit award publication. | Wrong judge/PI and unassigned material access denied. Event staff rehearse the program, room roster, scorecard lock, score conflicts, fallback and reconciliation. Award and certificate outputs follow their separate evidence and authorization. `REV-10`, `CFG-04`, `CHK-01–05`, `CRT-01/03/04`, `REL-05` |
@@ -78,18 +78,18 @@ weeks do not schedule any public workflow opening or committee deadline.
   again after the cohort stabilizes. Resolve investigations and stale comparisons
   before relying on them for assignment or publication.
 - Clear screened, anonymized work for blinded assignment. Track reviewer
-  workload and throughput, and allow time for declinations, conflicts and the
-  deciding third review before the authorized review lock. Intake open, intake
+  workload and throughput, and allow time for replacements after declinations
+  and conflicts before the authorized review lock. Intake open, intake
   close and the review lock have controls already. Confirm which additional
   calendar milestones require server enforcement and which are staff reminders.
   Display only approved milestones in the bilingual participant roadmap.
 
 ### Decisions → presenter preparation → 7–8 April
 
-- After the pilot settings are approved, required reviews and adjudication are
-  complete, and presenter attendance rules are published, the committee reviews
-  and explicitly publishes decisions. Use the approved email workflow to release
-  messages. Internal notes and similarity evidence stay private.
+- After the pilot settings are approved, required reviews are complete and
+  presenter attendance rules are published, committee leaders resolve split
+  recommendations and explicitly publish decisions. Use the approved email
+  workflow to release messages. Internal notes and similarity evidence stay private.
 - Close the presenter confirmation and materials windows with time to resolve
   declines, missing files and room allocation before the final program and judge
   assignments are locked. The organizer sets these deadlines and operational
@@ -115,8 +115,8 @@ weeks do not schedule any public workflow opening or committee deadline.
 
 1. Prepare the existing local intake/screening changes for review and native
    database testing. Start the retention remediation and staging work in parallel.
-2. Gather the first organizer inputs together: calendar, exact Gate 7 policy,
-   conflict declaration guidance, pilot owners and the precise third-review rule.
+2. Gather the remaining organizer inputs for the calendar, conflict declaration
+   guidance and pilot owners.
 3. Build server-side queue paging/counts and safe applicant stage visibility
    while the committee confirms those inputs. Work on stage two and event judging
    against synthetic records as their specific decisions become available.

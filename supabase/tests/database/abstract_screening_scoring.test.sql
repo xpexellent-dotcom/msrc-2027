@@ -40,13 +40,11 @@ select is(msrc_abstracts.shingle_similarity('A, b; C!','a b c'),100::numeric,'Fa
 select is(round(msrc_abstracts.shingle_similarity('a b c d','a b c e'),2),33.33::numeric,'Fallback uses intersection over union of normalized three-token shingles');
 select is(msrc_abstracts.shingle_similarity('...',''),0::numeric,'Empty normalized fallback text never invents similarity');
 
-select is(msrc_abstracts.similarity_band(score,pg_temp.internal_similarity_policy()),band,'G7 explicit pass/reject boundary policy at '||score)
- from (values (0::numeric,'pass'),(49.999,'pass'),(50,'pass'),(50.001,'manual'),(74.999,'manual'),(75,'reject'),(75.001,'reject'),(100,'reject')) cases(score,band);
-select is(msrc_abstracts.similarity_band(50,pg_temp.internal_similarity_policy()||'{"at50":"manual"}'),'manual','50 assignment is independent');
-select is(msrc_abstracts.similarity_band(75,pg_temp.internal_similarity_policy()||'{"at75":"manual"}'),'manual','75 assignment is independent');
+select is(msrc_abstracts.similarity_band(score,pg_temp.internal_similarity_policy()),band,'Gate 7 raw score at '||score)
+ from (values (0::numeric,'pass'),(49.999999,'pass'),(50,'manual'),(50.000001,'manual'),(74.999999,'manual'),(75,'reject'),(75.000001,'reject'),(100,'reject')) cases(score,band);
 select is(msrc_abstracts.similarity_band(20,null),'pending','No policy means no automatic pass');
 select ok(not msrc_abstracts.similarity_policy_valid('1'::jsonb),'Malformed policy is refused without a cast error');
-select ok(not msrc_abstracts.similarity_policy_valid(pg_temp.internal_similarity_policy()||'{"comparisonPrecision":1.5}'),'Fractional precision is invalid');
+select ok(msrc_abstracts.similarity_policy_valid(pg_temp.internal_similarity_policy()),'Exact approved policy validates');
 select ok(not has_function_privilege('authenticated','public.msrc_staff_research_save_screening_settings(text,integer,jsonb,numeric,integer)','EXECUTE'),'Old single-cutoff writer cannot re-enable the retired policy');
 
 update msrc_staff.policy set enabled=true,email_daily_limit=1000;
@@ -86,6 +84,14 @@ select pg_temp.abstract_claims(9504);
 select is(public.msrc_staff_research_submission('synthetic-screening',pg_temp.screening_id())->>'state','denied','Participant cannot read screening details');
 select is(public.msrc_staff_research_confirm_screening('synthetic-screening',pg_temp.screening_id(),1,1,gen_random_uuid(),pg_temp.screening_input())->>'state','denied','Participant cannot confirm screening');
 select pg_temp.abstract_claims(9500);
+select is(public.msrc_staff_research_save_screening_policy('synthetic-screening',2,pg_temp.bands(),pg_temp.internal_similarity_policy()||change,null)->>'state',
+ 'invalid','Super Admin cannot save unapproved Gate 7 setting: '||label)
+ from (values ('50 pass','{"at50":"pass"}'::jsonb),('75 manual','{"at75":"manual"}'),
+  ('drafts','{"sameEditionCorpus":"all"}'),('earlier accepted abstracts','{"includeEarlierAccepted":true}'),
+  ('rounded precision','{"comparisonPrecision":2}'),('unknown field','{"vendor":"synthetic"}')) choices(label,change);
+select throws_ok($$insert into msrc_abstracts.screening_settings(edition_key,version,similarity_policy,actor_id,session_id)
+ values('synthetic-screening',3,pg_temp.internal_similarity_policy()||'{"at50":"pass"}'::jsonb,gen_random_uuid(),gen_random_uuid())$$,
+ '23514',null,'Table constraint also rejects alternate policy');
 select is(public.msrc_staff_research_save_screening_policy('synthetic-screening',2,pg_temp.bands(),pg_temp.internal_similarity_policy(),null)->>'state','ready','Super Admin explicitly saves provisional bands and internal policy after the two readiness fixtures');
 select is(public.msrc_staff_research_confirm_screening('synthetic-screening',pg_temp.screening_id(),1,1,'e7900000-0000-4000-8000-000000009502',pg_temp.screening_input())->>'state','updated','Super Admin may confirm all seven gates');
 select is((select count(*) from msrc_abstracts.screening_gates),14::bigint,'Both rounds retain seven immutable gate rows');
@@ -122,7 +128,7 @@ select throws_ok($$update msrc_abstracts.scorecard_versions set scoring_rule=nul
 select pg_temp.abstract_claims(9501);
 insert into screening_result values('decision',public.msrc_staff_research_decision('synthetic-screening',pg_temp.screening_id(),1,'accept','Synthetic committee decision','Synthetic instructions',null));
 select is((select value->>'state' from screening_result where key='decision'),'prepared','Human records actual decision separately');
-select is(public.msrc_staff_research_request_review('synthetic-screening',pg_temp.screening_id(),2,3,'Synthetic borderline disagreement requires another reviewer',gen_random_uuid())->>'state','updated','Authorized staff route additional review through existing assignments');
+select is(public.msrc_staff_research_request_review('synthetic-screening',pg_temp.screening_id(),2,3,'Synthetic oral-capacity tie needs another review',gen_random_uuid())->>'state','updated','Authorized staff route additional review through existing assignments');
 select is((msrc_abstracts.review_summary(pg_temp.screening_id())->>'requiredReviews')::integer,3,'Explicit additional-review request raises current quorum');
 select ok(not msrc_abstracts.reviews_complete(pg_temp.screening_id(),1),'Two cards no longer complete explicitly requested additional review');
 select throws_ok($$update msrc_abstracts.additional_reviews set note='tampered'$$,'55000',null,'Additional review rationale is immutable');
@@ -139,8 +145,8 @@ select is(public.msrc_staff_research_decision('synthetic-screening',pg_temp.scre
 select is(public.msrc_staff_research_confirm_screening('synthetic-screening',pg_temp.screening_id(),1,7,gen_random_uuid(),pg_temp.screening_input()||'{"relevance":{"passed":false,"note":"Synthetic concern needs investigation before classification"},"investigation":true,"investigationNote":"Independent investigation flag","note":""}'::jsonb)->>'state','updated','Investigation remains independent of failed disposition');
 select is(msrc_abstracts.screening_projection(pg_temp.screening_id())->>'status','failed_final','Failed gate is recorded final with independent investigation still open');
 select is(public.msrc_staff_research_decision('synthetic-screening',pg_temp.screening_id(),1,'reject','Cannot shortcut investigation','Synthetic instructions',null)->>'state','investigation_open','Independent investigation prevents a premature rejection');
--- A draft only contributes when that corpus is explicitly selected. Complete a
--- separate synthetic record at a deterministic grey-band score with either algorithm.
+-- Drafts and earlier editions do not contribute. Build a same-edition peer
+-- whose finalized snapshot has a raw manual-band score with either scorer.
 select pg_temp.registration_fixture(9505,'synthetic-screening');
 select pg_temp.registration_fixture(9506,'synthetic-screening');
 select pg_temp.abstract_claims(9501);
@@ -158,11 +164,31 @@ insert into msrc_abstracts.submissions(id,edition_key,actor_id,version,document,
  select pg_temp.screening_peer(),edition_key,pg_temp.registration_actor(9505),1,pg_temp.similarity_peer_document(document),24
  from msrc_abstracts.submissions where id=pg_temp.screening_id();
 select is(msrc_abstracts.similarity_matches(pg_temp.screening_id()),'[]'::jsonb,'Finalized-corpus policy excludes same-edition drafts');
+insert into msrc_authorization.edition_config(edition_key) values('synthetic-earlier-screening');
+insert into msrc_abstracts.settings(edition_key,version,configuration) values('synthetic-earlier-screening',1,pg_temp.screening_configuration());
+insert into msrc_abstracts.submissions(id,edition_key,actor_id,version,document,word_count,status,finalized_at,reference)
+ select 'e7900000-0000-4000-8000-000000009509'::uuid,'synthetic-earlier-screening',pg_temp.registration_actor(9505),1,
+  document,word_count,'accepted',clock_timestamp()-interval '1 year','SYNTHETIC-EARLIER-EXACT'
+ from msrc_abstracts.submissions where id=pg_temp.screening_id();
+insert into msrc_abstracts.snapshots(submission_id,version,document,word_count,settings_version)
+ select id,version,document,word_count,1 from msrc_abstracts.submissions where reference='SYNTHETIC-EARLIER-EXACT';
+insert into msrc_abstracts.decisions(id,submission_id,submission_version,outcome,reason,instructions,actor_id,review_basis)
+ select 'e7900000-0000-4000-8000-000000009510',id,version,'accept','Synthetic reason','Synthetic instructions',pg_temp.registration_actor(9501),'{}'::jsonb
+ from msrc_abstracts.submissions where reference='SYNTHETIC-EARLIER-EXACT';
+insert into msrc_abstracts.batches(id,edition_key,decision_ids,actor_id)
+ values('e7900000-0000-4000-8000-000000009511','synthetic-earlier-screening',array['e7900000-0000-4000-8000-000000009510'::uuid],pg_temp.registration_actor(9501));
+insert into msrc_abstracts.publications(decision_id,batch_id)
+ values('e7900000-0000-4000-8000-000000009510','e7900000-0000-4000-8000-000000009511');
+select is(msrc_abstracts.similarity_matches(pg_temp.screening_id()),'[]'::jsonb,'An identical previously accepted abstract from another edition is excluded');
+
 update msrc_abstracts.submissions set status='submitted',finalized_at=clock_timestamp(),reference='SYNTHETIC-SIMILAR-PEER'
  where id=pg_temp.screening_peer();
 insert into msrc_abstracts.snapshots(submission_id,version,document,word_count,settings_version)
  select id,version,document,word_count,2 from msrc_abstracts.submissions where id=pg_temp.screening_peer();
 select is(msrc_abstracts.screening_projection(pg_temp.screening_id())->>'similarityBand','manual','Middle score is held for human screening');
+select is(msrc_abstracts.screening_projection(pg_temp.screening_id())->'similarityScore',
+ msrc_abstracts.similarity_matches(pg_temp.screening_id())->0->'score','Gate 7 projects the classifier input without rounding');
+
 select is(public.msrc_staff_research_confirm_screening('synthetic-screening',pg_temp.screening_id(),1,8,gen_random_uuid(),
  pg_temp.screening_input()||'{"investigationNote":"Resolved synthetic investigation"}')->>'state','updated','Resolve investigation while the middle-band vote is pending');
 select is(msrc_abstracts.screening_projection(pg_temp.screening_id())->>'status','pending','Middle band without staff judgment cannot pass');
@@ -171,6 +197,9 @@ select is(public.msrc_staff_research_confirm_screening('synthetic-screening',pg_
 select is(public.msrc_staff_research_confirm_screening('synthetic-screening',pg_temp.screening_id(),1,9,gen_random_uuid(),
  pg_temp.screening_input()||jsonb_build_object('similarityDecision',true,'similarityReviewKey',msrc_abstracts.screening_projection(pg_temp.screening_id())->>'similarityReviewKey'))->>'state','updated','A manual judgment binds to reviewed comparison evidence');
 select ok(msrc_abstracts.screening_current(pg_temp.screening_id()),'All gates pass with a recorded middle-band judgment');
+select is((select to_jsonb(similarity_score) from msrc_abstracts.screenings where submission_id=pg_temp.screening_id() and sequence=10),
+ msrc_abstracts.similarity_matches(pg_temp.screening_id())->0->'score','The immutable round also stores the raw score');
+
 
 -- A later exact match makes the manual pass stale and the automatic rejection
 -- remains an internal screening outcome until the authorized publish step.
@@ -180,6 +209,9 @@ insert into msrc_abstracts.submissions(id,edition_key,actor_id,version,document,
 insert into msrc_abstracts.snapshots(submission_id,version,document,word_count,settings_version)
  select id,version,document,word_count,2 from msrc_abstracts.submissions where reference='SYNTHETIC-EXACT-PEER';
 select is(msrc_abstracts.screening_projection(pg_temp.screening_id())->>'similarityBand','reject','Exact match automatically classifies as a screening rejection');
+update msrc_abstracts.submissions set status='withdrawn' where reference='SYNTHETIC-EXACT-PEER';
+select is(msrc_abstracts.screening_projection(pg_temp.screening_id())->>'similarityBand','reject','Withdrawal does not remove an already finalized same-edition snapshot from the corpus');
+
 select ok(not msrc_abstracts.screening_current(pg_temp.screening_id()),'A later high-band result invalidates a prior manual pass');
 select is(public.msrc_staff_research_confirm_screening('synthetic-screening',pg_temp.screening_id(),1,10,gen_random_uuid(),pg_temp.screening_input())->>'state','updated','Recording high similarity needs no external report, vote or failure selector');
 select is(msrc_abstracts.screening_projection(pg_temp.screening_id())->>'status','failed_final','High band records a final mandatory gate failure');

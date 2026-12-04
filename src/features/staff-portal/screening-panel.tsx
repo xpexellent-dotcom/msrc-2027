@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n";
 import { ABSTRACT_RUBRIC, SUGGESTED_ABSTRACT_BANDS, type DecisionBands, type RecommendedBand } from "./abstract-rubric";
 import type { ResearchPayload, ResearchResponse, ResearchReviewSummary } from "./research-contract";
-import { decodeSimilarityPolicy, type ScreeningInput, type ScreeningReview, type ScreeningSettings } from "./screening-contract";
+import { APPROVED_SIMILARITY_POLICY, isApprovedSimilarityPolicy, type ScreeningInput, type ScreeningReview, type ScreeningSettings } from "./screening-contract";
 import { screeningCopy } from "./screening-copy";
 import { ABSTRACT_SPECIALTIES } from "@/content/abstract-taxonomy";
 
@@ -24,41 +24,29 @@ export function ScreeningSettingsEditor({ locale, initial, admin, busy, act, onS
   const t = screeningCopy[locale], [useBands, setUseBands] = useState(initial.bands !== null);
   const [bands, setBands] = useState<Record<keyof DecisionBands, string>>({ oralMin: initial.bands ? String(initial.bands.oralMin) : "", posterMin: initial.bands ? String(initial.bands.posterMin) : "", borderlineMin: initial.bands ? String(initial.bands.borderlineMin) : "", acceptanceMin: initial.bands ? String(initial.bands.acceptanceMin) : "" });
   const [capacity, setCapacity] = useState(initial.oralCapacity === null ? "" : String(initial.oralCapacity));
-  const [editPolicy, setEditPolicy] = useState(Boolean(initial.similarityPolicy));
-  const [policy, setPolicy] = useState(() => ({
-    at50: initial.similarityPolicy?.at50 ?? "",
-    at75: initial.similarityPolicy?.at75 ?? "",
-    sameEditionCorpus: initial.similarityPolicy?.sameEditionCorpus ?? "",
-    includeEarlierAccepted: initial.similarityPolicy ? String(initial.similarityPolicy.includeEarlierAccepted) : "",
-    comparisonPrecision: initial.similarityPolicy ? String(initial.similarityPolicy.comparisonPrecision) : "",
-  }));
+  const policySaved = isApprovedSimilarityPolicy(initial.similarityPolicy);
+  const [usePolicy, setUsePolicy] = useState(policySaved);
   const policyAvailable = initial.similarityPolicy !== undefined;
-  const policyFields = [
-    { key: "at50", label: t.at50, options: [["pass", t.pass], ["manual", t.manual]] },
-    { key: "at75", label: t.at75, options: [["manual", t.manual], ["reject", t.rejectedAtScreening]] },
-    { key: "sameEditionCorpus", label: t.sameEdition, options: [["finalized", t.finalizedOnly], ["all", t.withDrafts]] },
-    { key: "includeEarlierAccepted", label: t.earlierAccepted, options: [["true", t.include], ["false", t.exclude]] },
-    { key: "comparisonPrecision", label: t.precision, options: [["raw", t.rawScore], ...Array.from({ length: 7 }, (_, digits) => [String(digits), new Intl.NumberFormat(locale).format(digits)])] },
-  ] as const;
-  return <details className="staff-panel staff-screening-settings"><summary>{t.settings}</summary><p className="staff-note">{t.provisional}</p><p>{t.settingsHint}</p><p>{t.suggestions}</p><FixedAbstractRubric locale={locale} />
-    {!policyAvailable ? <p role="status">{t.policyUnavailable}</p> : null}
+  const policyStatus = !policyAvailable ? t.policyUnavailable : policySaved ? t.policySaved : initial.similarityPolicy ? t.policyOutdated : t.policyUnset;
+  return <details className="staff-panel staff-screening-settings"><summary>{t.settings}</summary><p>{t.settingsHint}</p>
+    <section aria-labelledby="screening-policy-title">
+      <h4 id="screening-policy-title">{t.similarityPolicyTitle}</h4>
+      <ul>{t.fixedSimilarityBands.map((band) => <li key={band}>{band}</li>)}</ul>
+      <p>{t.policyCorpus}</p>
+      <p role="status" className="staff-note">{policyStatus}</p>
+    </section>
+    <p className="staff-note">{t.provisional}</p><p>{t.suggestions}</p><FixedAbstractRubric locale={locale} />
     <form onSubmit={(event) => {
       event.preventDefault();
-      const similarityPolicy = editPolicy && Object.values(policy).every(Boolean) ? decodeSimilarityPolicy({
-        ...policy,
-        includeEarlierAccepted: policy.includeEarlierAccepted === "true",
-        comparisonPrecision: policy.comparisonPrecision === "raw" ? "raw" : Number(policy.comparisonPrecision),
-      }) : null;
-      if (!policyAvailable || editPolicy && !similarityPolicy) return;
+      if (!policyAvailable) return;
       void act({ action: "save-screening-settings", settings: {
-        version: initial.version, similarityPolicy, oralCapacity: capacity === "" ? null : Number(capacity),
+        version: initial.version, similarityPolicy: usePolicy ? APPROVED_SIMILARITY_POLICY : null, oralCapacity: capacity === "" ? null : Number(capacity),
         bands: useBands ? Object.fromEntries(Object.entries(bands).map(([key, value]) => [key, Number(value)])) as DecisionBands : null,
       } }).then((response) => { if (response.state === "ready") onSaved(); });
     }}>
       <fieldset disabled={!admin || busy || !policyAvailable} className="staff-research-fields"><legend>{t.settings}</legend>
-        <p>{t.fixedSimilarityBands}</p>
-        <label className="staff-research-check"><input type="checkbox" checked={editPolicy} onChange={(event) => setEditPolicy(event.target.checked)} />{t.configureSimilarity}</label>
-        {editPolicy ? <><p>{t.policyHint}</p><div className="staff-research-grid">{policyFields.map(({ key, label, options }) => <div key={key} className="field"><label htmlFor={`screening-policy-${key}`}>{label}</label><select id={`screening-policy-${key}`} className="field-input" value={policy[key]} required onChange={(event) => setPolicy((current) => ({ ...current, [key]: event.target.value }))}><option value="">{t.choose}</option>{options.map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select></div>)}</div></> : <p className="staff-note">{t.policyUnset}</p>}
+        <label className="staff-research-check"><input type="checkbox" checked={usePolicy} aria-describedby="screening-policy-hint" onChange={(event) => setUsePolicy(event.target.checked)} />{t.configureSimilarity}</label>
+        <p id="screening-policy-hint">{t.policyHint}</p>
         <label className="field">{t.capacity}<input className="field-input" type="number" min="0" step="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} /></label><p>{t.capacityHint}</p>
         <label className="staff-research-check"><input type="checkbox" checked={useBands} onChange={(e) => setUseBands(e.target.checked)} />{t.useBands}</label>
         {useBands ? <><Button type="button" variant="secondary" size="small" onClick={() => setBands((b) => ({ ...b, ...Object.fromEntries(Object.entries(SUGGESTED_ABSTRACT_BANDS).map(([k, v]) => [k, String(v)])) }))}>{t.applySuggestions}</Button><div className="staff-research-grid">{(["oralMin", "posterMin", "borderlineMin", "acceptanceMin"] as const).map((key) => <label className="field" key={key}>{t[key]}<input className="field-input" type="number" min="0" max="100" step="any" required value={bands[key]} onChange={(e) => setBands((b) => ({ ...b, [key]: e.target.value }))} /></label>)}</div></> : null}

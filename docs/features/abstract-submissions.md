@@ -38,9 +38,10 @@ No current stage-one abstract requirement needs participant file uploads.
 Stage-one readiness/status/finalization are independent of `evidence_ready`; its
 code remains for file workflows such as ABS-14 stage-two materials. Existing
 confidential stage-one evidence remains Super Admin only under ABS-15. No external
-plagiarism-provider integration is assumed or approved. The latest screening
-threshold must be saved before opening and remains a database finalization gate;
-clearing its latest version closes entry even if older versions had thresholds.
+plagiarism-provider integration is required. A Super Admin saves the approved
+ORG-099 policy before opening. It uses the unrounded score and compares only
+other finalized abstracts from this edition. Clearing the saved policy stops
+new submissions. [Gate 7 rules](abstract-workflow-operations.md#staff-dashboard-by-stage)
 
 Migration `20261031140000_abstract_submission_window.sql` is review-only and must
 follow ENG-088, ENG-090 and ENG-091; it preserves advisory and held supervisor-mail
@@ -121,7 +122,7 @@ and affiliations are required. Presenter identity is rebound from authoritative
 account/profile data on save/finalize, never trusted from request metadata.
 
 Finalization checks the configured window, complete profile, allowed presenter
-status, unused chance, document validity and the saved G7 similarity threshold,
+status, unused chance, document validity and the saved Gate 7 similarity policy,
 without an upload gate (ORG-070). A finalized rejection or withdrawal still consumes
 the chance. The server-only transactional RPC owns the one-chance check so a
 lost successful response can replay its existing idempotency receipt. The UI

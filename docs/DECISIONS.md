@@ -6042,33 +6042,31 @@ SEC-02, LOC-01/03 and ACC-01.
 
 ## ORG-099 — Scientific screening, reviewers and presentation capacity, 30 November 2026
 
-Authority: the organizer's 30 November answers. The linked Word copy of
+Authority: the organizer's 30 November answers and 4 December confirmations.
+The linked Word copy of
 `MSRC26_Abstract_Evaluation_Rubric` supplies context on two initial reviews,
-third-review adjudication, the pilot and a draft conflict declaration.
+the original adjudication proposal, the pilot and a draft conflict declaration.
 Requirements: ABS-02/09/11/12/15, REV-01–10, CFG-03/04, AT-08 and REL-03.
 
 ### Similarity and screening
 
-| Similarity score supplied (0–100) | Gate 7 action |
+| Unrounded similarity score (0–100) | Gate 7 action |
 | --- | --- |
-| 0–50 | Pass the similarity check. |
-| 50–75 | Hold for manual screening. |
-| 75–100 | Reject automatically at screening. |
+| Below 50 | Pass the similarity check. |
+| 50 to below 75 | Hold for manual screening. |
+| 75 or above | Reject automatically at screening. |
 
-Exactly **50** and **75** appear in two bands each. The boundary decisions and
-comparison precision are open. Passing Gate 7 still requires the other mandatory
-gates to pass before scientific review. A failed screening check has no
+The 4 December confirmation resolves the overlapping endpoints in the original
+bands. Passing Gate 7 still requires the other mandatory gates to pass before
+scientific review. A failed screening check has no
 correction or resubmission window. Keep the finalized version and its screening
 record. This supersedes the correctable screening path under ENG-090 and
 confirms ORG-068's one-final-submission rule.
 
-Use internal comparisons with other abstracts from this edition. There is no
-iThenticate or Turnitin step and participants do not supply a similarity report.
-Replace the existing external-report attestation and single-cutoff readiness
-rule. The rubric copy also references published works and previously accepted
-abstracts. Confirm whether to retain locally held abstracts from earlier editions
-and whether the same-edition comparison corpus starts at final submission.
-Current SQL can include earlier accepted abstracts and same-edition drafts.
+Compare only other finalized MSRC 2027 abstracts using the immutable snapshots.
+Exclude drafts and abstracts from earlier editions. This supersedes the broader
+comparison corpus in the rubric copy. The internal check requires no outside
+provider or participant similarity report.
 
 The automatic high-band disposition supersedes the single-cutoff screening rule
 in ORG-069/070 and ENG-090/092. ABS-11's prior restriction on automatic
@@ -6084,12 +6082,8 @@ record any confirmed integrity finding after the existing investigation path.
   reviewer interest Google Form has yet to be sent. Reviewer counts, names and
   emails are pending. Collect the roster privately and set assignment loads
   once the numbers of reviewers and submitted abstracts are known.
-- Two reviewers provide the initial evaluations. When they disagree on the
-  decision, assign a third independent reviewer whose evaluation decides the
-  disagreement. Specify which recommendations constitute a disagreement and
-  how the decisive evaluation is reflected in the score and decision record.
-  The current additional-review flow increases quorum and averages all eligible
-  scores. The authorized committee publication step remains required.
+- Two blinded reviewers provide independent scores and recommendations. For
+  disagreements, apply the 4 December decision below.
 - Place the applicant's conflict-of-interest declaration immediately after the
   abstract body, where the existing form places it. Dr. Heba will provide the
   wording and guidance. The linked rubric copy offers draft yes/no wording and
@@ -6101,6 +6095,20 @@ record any confirmed integrity finding after the existing investigation path.
   ORG-068 removed designated PI collection. Confirm how staff will privately
   establish and verify PI identity for oral judging. A presenter or supervisor
   role alone does not establish the PI.
+
+### 4 December decision on review disagreements
+
+The organizer confirmed Abdulrahman Ismail’s 3 December proposal. After screening
+and two completed eligible blinded reviews, scientific committee leaders resolve
+disagreements directly using both scorecards. Disagreement does not require a
+third reviewer. This supersedes the 30 November rule that assigned a deciding
+third reviewer. Record the committee’s reason and use explicit publication under
+REV-05/07. Admin access for the decision uses the existing scoped roles.
+
+Physicians judge accepted presentations onsite through the separate faculty
+judging workflow (REV-10). Retain the PI restriction for oral judging. Existing
+borderline and oral-capacity recommendations remain governed by their separate
+scoring and allocation rules.
 
 ### Pilot and capacity
 
@@ -6120,9 +6128,10 @@ are pending. See [abstract submissions](features/abstract-submissions.md) and
 
 ### Implementation notes
 
-The Gate 7 policy stores explicit choices for the exact boundaries, corpus and
-precision. The migration supplies no defaults and preserves the saved dates
-and historical evidence. New intake requires a saved Gate 7 policy. Manual
+Gate 7 uses the fixed approved thresholds, unrounded score and finalized
+same-edition corpus. A Super Admin explicitly saves the approved policy as a
+readiness step. The migration preserves the saved dates and historical evidence.
+New intake requires a saved policy and its other release gates. Manual
 judgments are tied to the current comparison evidence, and a stale pass or
 rejection must be checked again before a downstream decision can proceed.
 Historic single-cutoff rounds remain readable. Unpublished revision drafts
@@ -6131,5 +6140,5 @@ cannot be published under the one-final-submission policy.
 Elapsed intake is a write boundary. The participant's own record and published
 decision remain readable once the deadline passes, subject to the existing
 account, release and ownership checks. The committee must separately confirm
-the decisive third-review rule and event judging inputs. See the
+the remaining event judging inputs. See the
 [abstract workflow guide](features/abstract-workflow-operations.md).

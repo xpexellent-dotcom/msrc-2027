@@ -17,6 +17,7 @@ const native: NativeStaffSession = { actorId, sessionId, accessToken, refreshTok
 const packet = { title: "Synthetic ongoing study", specialtyId: "synthetic", studyTypeId: "synthetic-study", analysisComplete: true, studyTypeOther: "", body: { background: "Background text.", objectives: "Aim.", methods: "Methods.", results: "Recruitment ongoing.", limitations: "Synthetic limitations.", conclusion: "Implications." } };
 const rubric = [{ id: "synthetic-criterion", label: "Synthetic criterion", weight: 1, min: 0, max: 10 }];
 const card = { scores: [{ criterionId: "synthetic-criterion", value: 5 }], comments: "Synthetic comment", recommendation: "revise" };
+const approvedSimilarityPolicy = { at50: "manual", at75: "reject", sameEditionCorpus: "finalized", includeEarlierAccepted: false, comparisonPrecision: "raw" };
 let roles: Role[], policySatisfied: boolean, backend: StaffBackend, replies: Record<string, unknown>;
 function persisted() { const superAdmin = roles.includes("superAdmin"); return { schemaVersion: 1, editionId: config.editionKey, principal: { userId: actorId, sessionId }, privileged: true, authenticationTier: superAdmin ? "super_admin" : "staff", sessionPolicySatisfied: policySatisfied, reason: policySatisfied ? null : superAdmin ? "mfa_required" : "staff_email_check_required", mfaValid: superAdmin && policySatisfied, passwordValid: true, staffEmailValid: !superAdmin && policySatisfied, emailVerified: true, timing: { startedAt: new Date(now).toISOString(), lastActivityAt: new Date(now).toISOString(), absoluteExpiresAt: new Date(now + 8 * 3600000).toISOString(), idleExpiresAt: new Date(now + 30 * 60000).toISOString(), authenticatedAt: new Date(now).toISOString() }, policy: SESSION_POLICY, operationalAccessReady: false, privilegedAccessReady: false }; }
 function request(body?: Record<string, unknown>, query = "?area=settings", signedIn = true, extraHeaders: Record<string, string> = {}) { return new Request(origin + "/api/staff-portal/research" + query, { method: body ? "POST" : "GET", headers: { host: "127.0.0.1:3219", ...(signedIn ? { cookie: staffCookie(config, { ...native, origin, deadline: now + 8 * 3600000, challengeId: null, factorId: null, challengeExpiresAt: null }, now).split(";")[0] } : {}), ...(body ? { origin, "Content-Type": "application/json" } : {}), ...extraHeaders }, body: body ? JSON.stringify({ formToken: staffFormToken(config, origin, now), ...body }) : undefined }); }
@@ -125,6 +126,30 @@ describe("ABS/REV staff boundary", () => {
     const response = await handle(request({ action: "save-screening-settings", settings: { version: 0, bands: null, similarityThreshold: 30, oralCapacity: null } }));
     expect(response.status).toBe(400);
     expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_save_screening_policy", expect.anything(), expect.anything());
+  });
+  it("saves the exact approved similarity policy for a Super Admin", async () => {
+    roles = ["superAdmin"];
+    const settings = { version: 0, bands: null, similarityPolicy: approvedSimilarityPolicy, oralCapacity: null };
+    replies.msrc_staff_research_save_screening_policy = { state: "ready", screeningSettings: { ...settings, version: 1 } };
+    const response = await handle(request({ action: "save-screening-settings", settings }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).screeningSettings.similarityPolicy).toEqual(approvedSimilarityPolicy);
+    expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_save_screening_policy", { edition_key: config.editionKey, expected_version: 0, bands: null, similarity_policy: approvedSimilarityPolicy, oral_capacity: null }, accessToken);
+  });
+  it.each([{ at50: "pass" }, { at75: "manual" }, { sameEditionCorpus: "all" }, { includeEarlierAccepted: true }, { comparisonPrecision: 2 }])("rejects unsupported similarity policy %o before saving", async (variation) => {
+    roles = ["superAdmin"];
+    const settings = { version: 0, bands: null, similarityPolicy: { ...approvedSimilarityPolicy, ...variation }, oralCapacity: null };
+    const response = await handle(request({ action: "save-screening-settings", settings }));
+    expect(response.status).toBe(400);
+    expect((await response.json()).state).toBe("invalid");
+    expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_save_screening_policy", expect.anything(), expect.anything());
+  });
+  it("preserves a historically saved structured policy in the authorized settings read", async () => {
+    const oldPolicy = { ...approvedSimilarityPolicy, sameEditionCorpus: "all", comparisonPrecision: 2 };
+    replies.msrc_staff_research_screening_settings = { state: "ready", screeningSettings: { version: 1, bands: null, similarityPolicy: oldPolicy, oralCapacity: null } };
+    const response = await handle(request(undefined, "?area=screening-settings"));
+    expect(response.status).toBe(200);
+    expect((await response.json()).screeningSettings.similarityPolicy).toEqual(oldPolicy);
   });
   it("does not widen a blind reviewer packet with screening or settings", async () => {
     roles = ["abstractReviewer"];

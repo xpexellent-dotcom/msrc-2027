@@ -10,6 +10,22 @@ export type SimilarityPolicy = {
   includeEarlierAccepted: boolean;
   comparisonPrecision: "raw" | 0 | 1 | 2 | 3 | 4 | 5 | 6;
 };
+export const APPROVED_SIMILARITY_POLICY = {
+  at50: "manual",
+  at75: "reject",
+  sameEditionCorpus: "finalized",
+  includeEarlierAccepted: false,
+  comparisonPrecision: "raw",
+} as const satisfies SimilarityPolicy;
+
+export function isApprovedSimilarityPolicy(policy: SimilarityPolicy | null | undefined): policy is typeof APPROVED_SIMILARITY_POLICY {
+  return policy?.at50 === APPROVED_SIMILARITY_POLICY.at50
+    && policy.at75 === APPROVED_SIMILARITY_POLICY.at75
+    && policy.sameEditionCorpus === APPROVED_SIMILARITY_POLICY.sameEditionCorpus
+    && policy.includeEarlierAccepted === APPROVED_SIMILARITY_POLICY.includeEarlierAccepted
+    && policy.comparisonPrecision === APPROVED_SIMILARITY_POLICY.comparisonPrecision;
+}
+
 export type SimilarityBand = "pending" | "pass" | "manual" | "reject";
 export type ScreeningSettings = {
   version: number; bands: DecisionBands | null; oralCapacity: number | null;

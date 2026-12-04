@@ -1,5 +1,34 @@
 # Progress and session handover
 
+## 4 December 2026 — Approved similarity rules for PR 169
+
+- Recorded and enforced the approved Gate 7 policy. An unrounded score below
+  50 passes, 50 to below 75 goes to staff review, and 75 or above fails at
+  screening. Comparison uses the immutable snapshots of other finalized
+  submissions in the same edition. A Super Admin saves the approved preset
+  through existing readiness settings. Requirements ABS-09/11/12/15, CFG-03,
+  REV-05/07 and REL-03. [Decision record](DECISIONS.md#similarity-and-screening).
+- Replayed all migrations in disposable PostgreSQL and passed 644 assertions
+  across seven suites. Confirmed exact and fractional boundary scores, exclusion
+  of drafts and other editions, and validation of the fixed policy. The local
+  Docker engine was unavailable for native Supabase checks.
+- Full ESLint, `next typegen`, `tsc --noEmit`, `vitest run --maxWorkers 4`
+  (5,818 tests) and `next build` passed under Node 24.21.0.
+
+## 4 December 2026 — Abstract decision ownership follow-up
+
+- Recorded the approved rule for scientific committee leaders to decide after
+  two split blinded reviews and for physicians to judge presentations onsite.
+  Updated EN/AR staff guidance and the workflow timeline. The existing scoped
+  decision action accepts two eligible reviews with different recommendations
+  and keeps publication explicit. Requirements REV-02/05/07/10.
+  [Decision record](DECISIONS.md#4-december-decision-on-review-disagreements).
+- `next build`, targeted ESLint and `git diff --check` passed. Playwright
+  passed 56 scientific workspace cases and 10 faculty judging cases. Disposable
+  PostgreSQL replay passed 339 assertions across `abstract_review.test.sql`,
+  `abstract_screening_scoring.test.sql` and `research_judging_awards.test.sql`.
+  Hosted checks NOT TESTED for this local change.
+
 ## 2 December 2026 — Abstract intake and screening PR preparation
 
 - Reconciled the existing intake and screening work with remote `main`

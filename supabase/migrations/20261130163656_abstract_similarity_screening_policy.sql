@@ -1,20 +1,11 @@
 -- ORG-099; ABS-09/11/12/15, REV-05/07/08, CFG-03, REL-03.
--- Separate internal similarity screening from human decision publication.
+-- Use the approved internal similarity rules and keep publication authorized.
 -- No policy defaults, operational window changes, or activation.
 begin;
 
 create function msrc_abstracts.similarity_policy_valid(policy jsonb) returns boolean
  language sql immutable security invoker set search_path='' as $$
- select case when jsonb_typeof(policy)='object' then coalesce(
-  policy ?& array['at50','at75','sameEditionCorpus','includeEarlierAccepted','comparisonPrecision']
-  and (policy-array['at50','at75','sameEditionCorpus','includeEarlierAccepted','comparisonPrecision'])='{}'::jsonb
-  and policy->>'at50' in ('pass','manual')
-  and policy->>'at75' in ('manual','reject')
-  and policy->>'sameEditionCorpus' in ('all','finalized')
-  and jsonb_typeof(policy->'includeEarlierAccepted')='boolean'
-  and (policy->'comparisonPrecision'='"raw"'::jsonb
-       or (jsonb_typeof(policy->'comparisonPrecision')='number' and policy->>'comparisonPrecision' ~ '^[0-6]$')),
-  false) else false end;
+ select coalesce(policy='{"at50":"manual","at75":"reject","sameEditionCorpus":"finalized","includeEarlierAccepted":false,"comparisonPrecision":"raw"}'::jsonb,false);
 $$;
 
 alter table msrc_abstracts.screening_settings add column similarity_policy jsonb
@@ -41,12 +32,23 @@ create function msrc_abstracts.similarity_band(score numeric,policy jsonb) retur
  select case
   when score is null or score not between 0 and 100 or not msrc_abstracts.similarity_policy_valid(policy) then 'pending'
   when score<50 then 'pass'
-  when score=50 then policy->>'at50'
   when score<75 then 'manual'
-  when score=75 then policy->>'at75'
   else 'reject'
  end;
 $$;
+
+-- Widen pg_trgm's native real score before converting it to numeric. A direct real-to-numeric
+-- cast can round near a band boundary before the approved raw comparison.
+create or replace function msrc_abstracts.similarity_score(a text,b text) returns numeric
+ language plpgsql stable security invoker set search_path='' as $$
+declare extension_schema text;score numeric;begin
+ select n.nspname into extension_schema from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname='pg_trgm';
+ if found then execute format('select %I.similarity($1,$2)::double precision::numeric*100',extension_schema) into score using a,b;
+ else
+  score:=msrc_abstracts.shingle_similarity(a,b);
+ end if;
+ return score;
+end$$;
 
 create or replace function msrc_abstracts.similarity_matches(submission uuid) returns jsonb
  language sql stable security invoker set search_path='' as $$
@@ -54,24 +56,16 @@ create or replace function msrc_abstracts.similarity_matches(submission uuid) re
   'id',m.id,'reference',m.reference,'title',m.title,'edition',m.edition_key,'version',m.version,'score',m.score
  ) order by m.score desc,m.id),'[]'::jsonb)
  from (
-  select other.id,other.reference,coalesce(ox.document,other.document)->>'title' title,other.edition_key,coalesce(ox.version,other.version) version,
-   msrc_abstracts.similarity_score(msrc_abstracts.similarity_text(x.document),
-    msrc_abstracts.similarity_text(coalesce(ox.document,other.document))) score
+  select other.id,other.reference,ox.document->>'title' title,other.edition_key,ox.version,
+   msrc_abstracts.similarity_score(msrc_abstracts.similarity_text(x.document),msrc_abstracts.similarity_text(ox.document)) score
   from msrc_abstracts.submissions s
   join msrc_abstracts.snapshots x on x.submission_id=s.id and x.version=s.version
-  join msrc_abstracts.submissions other on other.id<>s.id
-  cross join lateral (select msrc_abstracts.current_similarity_policy(s.edition_key) policy) cfg
-  left join lateral (
+  join msrc_abstracts.submissions other on other.edition_key=s.edition_key and other.id<>s.id and other.finalized_at is not null
+  join lateral (
    select snap.version,snap.document from msrc_abstracts.snapshots snap
-   where snap.submission_id=other.id and (other.edition_key=s.edition_key or exists(
-    select 1 from msrc_abstracts.decisions d join msrc_abstracts.publications p on p.decision_id=d.id
-    where d.submission_id=snap.submission_id and d.submission_version=snap.version and d.outcome='accept'))
-   order by snap.version desc limit 1
+   where snap.submission_id=other.id order by snap.version desc limit 1
   ) ox on true
-  where s.id=submission and cfg.policy is not null and (
-   (other.edition_key=s.edition_key and (cfg.policy->>'sameEditionCorpus'='all' or ox.version is not null))
-   or (other.edition_key<>s.edition_key and cfg.policy->'includeEarlierAccepted'='true'::jsonb and ox.version is not null)
-  )
+  where s.id=submission and s.finalized_at is not null and msrc_abstracts.current_similarity_policy(s.edition_key) is not null
   order by score desc,other.id limit 5
  ) m;
 $$;
@@ -81,11 +75,7 @@ create function msrc_abstracts.similarity_evidence(submission uuid,edition text)
  with compared as materialized (
   select msrc_abstracts.current_similarity_policy(edition) policy,msrc_abstracts.similarity_matches(submission) matches
  ), measured as (
-  select policy,matches,case
-   when policy is null then null
-   when policy->>'comparisonPrecision'='raw' then coalesce((matches->0->>'score')::numeric,0)
-   else round(coalesce((matches->0->>'score')::numeric,0),(policy->>'comparisonPrecision')::integer)
-  end score
+  select policy,matches,case when policy is not null then coalesce((matches->0->>'score')::numeric,0) end score
   from compared
  ), classified as (
   select policy,matches,score,msrc_abstracts.similarity_band(score,policy) band
