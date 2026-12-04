@@ -21,16 +21,16 @@ if (readiness.state !== "ready") throw new Error("Synthetic participant configur
 const config = readiness.config;
 const claims = { sub: actorId, session_id: sessionId, role: "authenticated", aal: "aal1", exp: now / 1000 + 3600, amr: [{ method: "password", timestamp: now / 1000 }] };
 const token = (value: unknown = claims) => "synthetic." + Buffer.from(JSON.stringify(value)).toString("base64url") + ".synthetic";
-function fixture(options: { error?: Error; profileComplete?: boolean; documentVersion?: number; presenterStatus?: string | null; windowState?: "open" | "closed" | "not_ready"; used?: boolean; identity?: string | null; context?: unknown; outcome?: string; claims?: unknown; onIdentity?: () => void } = {}) {
+function fixture(options: { error?: Error; profileComplete?: boolean; documentVersion?: number; presenterStatus?: string | null; windowState?: "open" | "closed" | "not_ready"; windowClosesAt?: string; similarityReady?: boolean; legacySimilarity?: boolean; saved?: boolean; used?: boolean; identity?: string | null; context?: unknown; outcome?: string; claims?: unknown; onIdentity?: () => void } = {}) {
   const submission = { ...abstractSubmission, wordCount: countAbstractWords(abstractDocument.body), ...(options.used ? { status: "withdrawn" as const, finalizedAt: "2026-10-01T00:00:00Z" } : {}) };
   const presenter = { id: actorId, name: "Synthetic Profile Presenter", email: "profile-presenter@example.invalid", institution: "Synthetic Profile Institution", status: Object.hasOwn(options, "presenterStatus") ? options.presenterStatus! : "year_6" };
   const backend: AbstractBackend = { identity: vi.fn(async () => { options.onIdentity?.(); return Object.hasOwn(options, "identity") ? options.identity! : actorId; }), refresh: vi.fn(async () => null),
     rpc: vi.fn(async (name) => {
       if (name === "msrc_participant_status") return { enabled: true, ageEnforcementReady: true, retentionEnforcementReady: true, cleanupEnabled: true, privacyVersion: "synthetic-privacy-ci-v1", emailDailyLimit: 40 };
-      if (name === "msrc_abstracts_status") return { enabled: true, settingsComplete: true, documentVersion: options.documentVersion ?? 2, window: { version: 1, enabled: true, opensAt: "2026-01-01T00:00:00.000Z", closesAt: "2028-01-01T00:00:00.000Z", observedAt: new Date(now).toISOString(), evidenceReady: true, similarityReady: true, participantEnabled: true, privacyReady: true, emailReady: true, retentionReady: true } };
+      if (name === "msrc_abstracts_status") return { enabled: true, settingsComplete: true, documentVersion: options.documentVersion ?? 2, window: { ...(options.legacySimilarity ? {} : { similarityPolicyVersion: 1 }), version: 1, enabled: true, opensAt: "2026-01-01T00:00:00.000Z", closesAt: options.windowClosesAt ?? "2028-01-01T00:00:00.000Z", observedAt: new Date(now).toISOString(), evidenceReady: true, similarityReady: options.similarityReady ?? true, participantEnabled: true, privacyReady: true, emailReady: true, retentionReady: true } };
       if (options.error) throw options.error;
       if (name === "msrc_participant_profile_complete") return { state: "ready", complete: options.profileComplete ?? true };
-      if (name === "msrc_abstracts_me") return options.context ?? { state: "ready", settings: { ...abstractSettings, windowState: options.windowState ?? "open" }, presenter, submissions: [submission] };
+      if (name === "msrc_abstracts_me") return options.context ?? { state: "ready", settings: { ...abstractSettings, windowState: options.windowState ?? "open" }, presenter, submissions: options.saved === false ? [] : [submission] };
       if (name === "msrc_abstracts_save_draft") return { state: options.outcome ?? "saved", submission };
       if (name === "msrc_abstracts_finalize") return { state: options.outcome ?? "finalized", submission };
       throw new Error("Unexpected RPC");
@@ -172,6 +172,36 @@ describe("participant abstract API authorization and failures", () => {
     ]);
     expect(f.backend.identity).toHaveBeenCalledWith(token());
     expect(f.backend.rpc).toHaveBeenCalledWith("msrc_abstracts_me", { edition_key: config.editionKey, session_claims: claims });
+  });
+  it("returns an authenticated own-record receipt after the deadline even when similarity intake is unavailable", async () => {
+    const f = fixture({ windowState: "not_ready", windowClosesAt: new Date(now).toISOString(), similarityReady: false, legacySimilarity: true, used: true });
+    const response = await f.get();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.json()).toMatchObject({ state: "ready", window: { state: "closed" }, submissions: [{ status: "withdrawn", finalizedAt: expect.any(String) }] });
+    expect(f.backend.rpc).toHaveBeenCalledWith("msrc_abstracts_me", { edition_key: config.editionKey, session_claims: claims });
+  });
+  it("keeps the elapsed window closed for signed-out visitors and users with no saved abstract", async () => {
+    const closed = { windowClosesAt: new Date(now).toISOString(), saved: false };
+    const signedOut = fixture(closed), empty = fixture(closed);
+    expect((await signedOut.get({ cookie: "" })).status).toBe(503);
+    expect(signedOut.backend.rpc).not.toHaveBeenCalledWith("msrc_abstracts_me", expect.anything());
+    expect((await empty.get()).status).toBe(503);
+    expect((await fixture({ ...closed, identity: operationId }).get()).status).toBe(401);
+  });
+  it("rejects both write actions after elapsed intake before reading or writing abstract records", async () => {
+    const f = fixture({ windowClosesAt: new Date(now).toISOString() });
+    expect((await f.post()).status).toBe(503);
+    expect((await f.post({ action: "finalize", document: undefined })).status).toBe(503);
+    expect(f.backend.rpc).not.toHaveBeenCalledWith("msrc_abstracts_me", expect.anything());
+    expect(f.backend.rpc).not.toHaveBeenCalledWith("msrc_abstracts_save_draft", expect.anything());
+    expect(f.backend.rpc).not.toHaveBeenCalledWith("msrc_abstracts_finalize", expect.anything());
+  });
+  it("holds intake when the current similarity policy capability is missing", async () => {
+    const f = fixture({ legacySimilarity: true });
+    expect(await (await f.get()).json()).toEqual({ state: "area-not-ready" });
+    expect(await (await f.post()).json()).toEqual({ state: "area-not-ready" });
+    expect(f.backend.rpc).not.toHaveBeenCalledWith("msrc_abstracts_me", expect.anything());
   });
   it("missing RPC retains sign-in", async () => { const response = await fixture({ error: new AbstractRpcMissingError() }).get(); expect(await response.json()).toEqual({ state: "area-not-ready" }); expect(response.headers.get("set-cookie")).toBeNull(); });
   it("rejects cross-account native identity before loading private abstracts", async () => {

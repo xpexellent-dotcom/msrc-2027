@@ -17,7 +17,7 @@ describe("ORG-068 public research competition", () => {
     expect(html.match(/aria-current="step"/g)).toHaveLength(1);
     expect(html).toContain(copy.current);
     expect(html).toContain(copy.steps[4]);
-    for (const { date } of abstractDates) expect(html).toContain(`dateTime="${date}"`);
+    for (const { date } of abstractDates) expect(html).not.toContain(`dateTime="${date}"`);
     for (const detail of copy.stepDetails) expect(html).toContain(detail);
     expect(html).toContain(`<text x="${locale === "ar" ? "140" : "0"}" y="80" text-anchor="${locale === "ar" ? "end" : "start"}" font-size="100">${locale === "en" ? "01" : "١"}</text>`);
     expect(copy.evaluationIntro.endsWith(".")).toBe(true);

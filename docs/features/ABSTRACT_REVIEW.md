@@ -1,5 +1,12 @@
 # Abstract submission and scientific review — closed implementation
 
+**4 December organizer update.** [ORG-099](../DECISIONS.md#org-099--scientific-screening-reviewers-and-presentation-capacity-30-november-2026)
+records the unrounded similarity bands and the finalized same-edition corpus,
+no correction after failed screening, direct committee decisions when two
+reviewers disagree, and separate onsite judging by physicians. See the current
+workflow and pending policy details in the [abstract workflow guide](abstract-workflow-operations.md).
+The sections below document earlier screening and review behavior.
+
 **ENG-088 / ORG-068 update:** The participant rules and route descriptions below
 record the ENG-065 baseline. Current six-section, 350-word, completed-research,
 presenter-eligibility, supervisor and one-chance rules are in

@@ -17,6 +17,7 @@ const native: NativeStaffSession = { actorId, sessionId, accessToken, refreshTok
 const packet = { title: "Synthetic ongoing study", specialtyId: "synthetic", studyTypeId: "synthetic-study", analysisComplete: true, studyTypeOther: "", body: { background: "Background text.", objectives: "Aim.", methods: "Methods.", results: "Recruitment ongoing.", limitations: "Synthetic limitations.", conclusion: "Implications." } };
 const rubric = [{ id: "synthetic-criterion", label: "Synthetic criterion", weight: 1, min: 0, max: 10 }];
 const card = { scores: [{ criterionId: "synthetic-criterion", value: 5 }], comments: "Synthetic comment", recommendation: "revise" };
+const approvedSimilarityPolicy = { at50: "manual", at75: "reject", sameEditionCorpus: "finalized", includeEarlierAccepted: false, comparisonPrecision: "raw" };
 let roles: Role[], policySatisfied: boolean, backend: StaffBackend, replies: Record<string, unknown>;
 function persisted() { const superAdmin = roles.includes("superAdmin"); return { schemaVersion: 1, editionId: config.editionKey, principal: { userId: actorId, sessionId }, privileged: true, authenticationTier: superAdmin ? "super_admin" : "staff", sessionPolicySatisfied: policySatisfied, reason: policySatisfied ? null : superAdmin ? "mfa_required" : "staff_email_check_required", mfaValid: superAdmin && policySatisfied, passwordValid: true, staffEmailValid: !superAdmin && policySatisfied, emailVerified: true, timing: { startedAt: new Date(now).toISOString(), lastActivityAt: new Date(now).toISOString(), absoluteExpiresAt: new Date(now + 8 * 3600000).toISOString(), idleExpiresAt: new Date(now + 30 * 60000).toISOString(), authenticatedAt: new Date(now).toISOString() }, policy: SESSION_POLICY, operationalAccessReady: false, privilegedAccessReady: false }; }
 function request(body?: Record<string, unknown>, query = "?area=settings", signedIn = true, extraHeaders: Record<string, string> = {}) { return new Request(origin + "/api/staff-portal/research" + query, { method: body ? "POST" : "GET", headers: { host: "127.0.0.1:3219", ...(signedIn ? { cookie: staffCookie(config, { ...native, origin, deadline: now + 8 * 3600000, challengeId: null, factorId: null, challengeExpiresAt: null }, now).split(";")[0] } : {}), ...(body ? { origin, "Content-Type": "application/json" } : {}), ...extraHeaders }, body: body ? JSON.stringify({ formToken: staffFormToken(config, origin, now), ...body }) : undefined }); }
@@ -24,10 +25,23 @@ const handle = (input: Request) => createResearchHandler({ readiness: () => ({ s
 beforeEach(() => {
   roles = ["scientificAdministrator"]; policySatisfied = true;
   replies = { msrc_staff_research_settings: { state: "ready", version: 0, settings: emptyResearchSettings(), complete: false, enabled: false, evidenceReady: false }, msrc_staff_research_save_settings: { state: "ready", version: 1, settings: emptyResearchSettings(), complete: false, enabled: false, evidenceReady: false }, msrc_staff_research_list: { state: "ready", submissions: [] }, msrc_staff_research_reviewers: { state: "ready", reviewers: [] }, msrc_staff_research_queue: { state: "ready", oversight: false, assignments: [], ownAffiliations: [] }, msrc_staff_research_packet: { state: "ready", assignment: { id: itemId, version: 1, status: "assigned", submissionVersion: 1, rubricVersion: 1 }, packet, rubric, scorecard: null, studyTemplate: "research" }, msrc_staff_research_scorecard: { state: "updated", version: 2 }, msrc_staff_research_prepare_packet: { state: "prepared" }, msrc_staff_research_assign: { state: "assigned", assignmentId: itemId }, msrc_staff_research_auto_assign: { state: "assigned", count: 1 }, msrc_staff_research_decision: { state: "prepared", decisionId: itemId }, msrc_staff_research_declare_affiliations: { state: "updated" }, msrc_staff_research_review_response: { state: "updated" }, msrc_staff_research_batch: { state: "published", batchId: itemId, count: 1, emailState: "draft_held" } };
+  replies.msrc_staff_research_window = { state: "ready", window: { similarityPolicyVersion: 1 } };
   backend = { rpc: vi.fn(async (name) => { if (name === "msrc_staff_status") return { enabled: true, emailDailyLimit: 40 }; if (name === "msrc_staff_form_claim") return { state: "claimed" }; if (name === "msrc_session_context") return persisted(); if (name === "msrc_staff_profile") return { schemaVersion: 1, actorId, name: "Synthetic Scientist", roles, session: persisted() }; const result = replies[name]; if (result instanceof Error) throw result; return result ?? null; }), identity: vi.fn(async () => actorId), refresh: vi.fn(async () => native), logout: vi.fn(async () => true) } as unknown as StaffBackend;
 });
 
 describe("ABS/REV staff boundary", () => {
+  it.each([
+    ["save_window", { action: "save-window", version: 3, ...PUBLISHED_WINDOW, enabled: true }],
+    ["decision", { action: "decision", submissionId: itemId, version: 1, outcome: "reject", reason: "Synthetic rationale", instructions: "Synthetic instructions", revisionDeadline: null }],
+    ["batch", { action: "batch", decisionIds: [itemId], operationId: actorId, stage: "publish", confirmed: true }],
+  ] as const)("does not call the legacy %s writer during an app-first rollout", async (rpc, payload) => {
+    roles = ["superAdmin"];
+    replies.msrc_staff_research_window = { state: "ready", window: { similarityReady: true } };
+    const response = await handle(request(payload));
+    expect(response.status).toBe(503);
+    expect((await response.json()).state).toBe("area-not-ready");
+    expect(backend.rpc).not.toHaveBeenCalledWith(`msrc_staff_research_${rpc}`, expect.anything(), expect.anything());
+  });
   it.each(ROLES)("restricts submission-window saves to Super Admin for %s", async role => {
     roles = [role]; replies.msrc_staff_research_save_window = { state: "conflict" };
     const response = await handle(request({ action: "save-window", version: 3, ...PUBLISHED_WINDOW, enabled: true }));
@@ -45,7 +59,7 @@ describe("ABS/REV staff boundary", () => {
   });
   it("projects saved readiness and derives closed server deployment gates", async () => {
     vi.stubEnv("ABSTRACT_SUBMISSIONS_ENABLED", "false");
-    replies.msrc_staff_research_window = { state: "ready", window: { version: 1, ...PUBLISHED_WINDOW, enabled: false, evidenceReady: false, similarityReady: false, participantEnabled: false, privacyReady: false, emailReady: false, retentionReady: false, observedAt: new Date(now).toISOString(), secret: "canary" } };
+    replies.msrc_staff_research_window = { state: "ready", window: { similarityPolicyVersion: 1, version: 1, ...PUBLISHED_WINDOW, enabled: false, evidenceReady: false, similarityReady: false, participantEnabled: false, privacyReady: false, emailReady: false, retentionReady: false, observedAt: new Date(now).toISOString(), secret: "canary" } };
     const response = await handle(request(undefined, "?area=window")), data = await response.json();
     expect(response.status).toBe(200); expect(data.window.deploymentReady).toBe(false); expect(JSON.stringify(data)).not.toContain("canary");
   });
@@ -91,20 +105,51 @@ describe("ABS/REV staff boundary", () => {
     roles = [role];
     replies.msrc_staff_research_confirm_screening = { state: "updated" };
     replies.msrc_staff_research_request_review = { state: "updated" };
-    replies.msrc_staff_research_save_screening_settings = { state: "ready", screeningSettings: { version: 1, bands: null, similarityThreshold: null, oralCapacity: null } };
-    const screening = { ethics: { passed: true, note: "Confirmed" }, relevance: { passed: true, note: "Relevant" }, externalChecked: true, externalReference: "SYNTHETIC-REPORT", similarityNote: "Reviewed", failureDisposition: null, note: "", investigation: false, investigationNote: "" };
+    replies.msrc_staff_research_save_screening_policy = { state: "ready", screeningSettings: { version: 1, bands: null, similarityPolicy: null, oralCapacity: null } };
+    const screening = { ethics: { passed: true, note: "Confirmed" }, relevance: { passed: true, note: "Relevant" }, similarityDecision: null, similarityReviewKey: null, similarityNote: "Reviewed", note: "", investigation: false, investigationNote: "" };
     const result = await handle(request({ action: "confirm-screening", submissionId: itemId, version: 1, sequence: 0, operationId: actorId, screening }));
     expect(result.status).toBe(["scientificAdministrator", "superAdmin"].includes(role) ? 200 : 403);
     const additional = await handle(request({ action: "request-additional-review", submissionId: itemId, expectedRequired: 2, requiredReviews: 3, note: "Synthetic borderline disagreement", operationId: actorId }));
     expect(additional.status).toBe(["scientificAdministrator", "superAdmin"].includes(role) ? 200 : 403);
-    const settings = await handle(request({ action: "save-screening-settings", settings: { version: 0, bands: null, similarityThreshold: null, oralCapacity: null } }));
+    const settings = await handle(request({ action: "save-screening-settings", settings: { version: 0, bands: null, similarityPolicy: null, oralCapacity: null } }));
     expect(settings.status).toBe(role === "superAdmin" ? 200 : 403);
+    if (role === "superAdmin") expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_save_screening_policy", { edition_key: config.editionKey, expected_version: 0, bands: null, similarity_policy: null, oral_capacity: null }, accessToken);
   });
   it("keeps a new screening RPC that is missing area-not-ready with no logout", async () => {
     replies.msrc_staff_research_screening_settings = new StaffRpcMissingError();
     const response = await handle(request(undefined, "?area=screening-settings"));
     expect(response.status).toBe(503); expect((await response.json()).state).toBe("area-not-ready");
     expect(backend.logout).not.toHaveBeenCalled(); expect(response.headers.get("set-cookie")).toBeNull();
+  });
+  it("rejects legacy single-cutoff settings before the RPC", async () => {
+    roles = ["superAdmin"];
+    const response = await handle(request({ action: "save-screening-settings", settings: { version: 0, bands: null, similarityThreshold: 30, oralCapacity: null } }));
+    expect(response.status).toBe(400);
+    expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_save_screening_policy", expect.anything(), expect.anything());
+  });
+  it("saves the exact approved similarity policy for a Super Admin", async () => {
+    roles = ["superAdmin"];
+    const settings = { version: 0, bands: null, similarityPolicy: approvedSimilarityPolicy, oralCapacity: null };
+    replies.msrc_staff_research_save_screening_policy = { state: "ready", screeningSettings: { ...settings, version: 1 } };
+    const response = await handle(request({ action: "save-screening-settings", settings }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).screeningSettings.similarityPolicy).toEqual(approvedSimilarityPolicy);
+    expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_save_screening_policy", { edition_key: config.editionKey, expected_version: 0, bands: null, similarity_policy: approvedSimilarityPolicy, oral_capacity: null }, accessToken);
+  });
+  it.each([{ at50: "pass" }, { at75: "manual" }, { sameEditionCorpus: "all" }, { includeEarlierAccepted: true }, { comparisonPrecision: 2 }])("rejects unsupported similarity policy %o before saving", async (variation) => {
+    roles = ["superAdmin"];
+    const settings = { version: 0, bands: null, similarityPolicy: { ...approvedSimilarityPolicy, ...variation }, oralCapacity: null };
+    const response = await handle(request({ action: "save-screening-settings", settings }));
+    expect(response.status).toBe(400);
+    expect((await response.json()).state).toBe("invalid");
+    expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_save_screening_policy", expect.anything(), expect.anything());
+  });
+  it("preserves a historically saved structured policy in the authorized settings read", async () => {
+    const oldPolicy = { ...approvedSimilarityPolicy, sameEditionCorpus: "all", comparisonPrecision: 2 };
+    replies.msrc_staff_research_screening_settings = { state: "ready", screeningSettings: { version: 1, bands: null, similarityPolicy: oldPolicy, oralCapacity: null } };
+    const response = await handle(request(undefined, "?area=screening-settings"));
+    expect(response.status).toBe(200);
+    expect((await response.json()).screeningSettings.similarityPolicy).toEqual(oldPolicy);
   });
   it("does not widen a blind reviewer packet with screening or settings", async () => {
     roles = ["abstractReviewer"];
@@ -115,14 +160,14 @@ describe("ABS/REV staff boundary", () => {
   it("projects audited screening without forwarding source evidence or unknown fields", async () => {
     const gates = Array.from({ length: 7 }, (_, i) => ({ gate: i + 1, passed: true, note: "Synthetic confirmation", sourceDocument: "CONFIDENTIAL" }));
     replies.msrc_staff_research_submission = { state: "ready", submission: { id: itemId, reference: "SYN-ABS-0001", status: "submitted", version: 1, wordCount: 30, document: packet }, packet: null, packetVersion: 0,
-      screening: { sequence: 1, status: "passed", investigation: false, investigationNote: "", ethicsNote: "Confirmed", actorId, at: "2026-10-31T06:00:00Z", gates, automatic: gates.slice(0, 5), externalChecked: true, externalReference: "SYNTHETIC-REPORT", similarityThreshold: 30, matches: [], current: true, specialty: "internal_medicine", history: [{ sequence: 1, status: "passed", investigation: false, actorId, at: "2026-10-31T06:00:00Z", note: "Synthetic", gates, evidence: "CONFIDENTIAL" }], evidence: "CONFIDENTIAL" }, recommendedBand: "reviews_incomplete" };
+      screening: { sequence: 1, status: "passed", investigation: false, investigationNote: "", ethicsNote: "Confirmed", actorId, at: "2026-10-31T06:00:00Z", gates, automatic: gates.slice(0, 5), similarityPolicy: null, similarityScore: null, similarityBand: "pending", similarityDecision: null, similarityReviewKey: null, matches: [], current: true, specialty: "internal_medicine", history: [{ sequence: 1, status: "passed", investigation: false, actorId, at: "2026-10-31T06:00:00Z", note: "Synthetic", gates, evidence: "CONFIDENTIAL" }], evidence: "CONFIDENTIAL" }, recommendedBand: "reviews_incomplete" };
     const response = await handle(request(undefined, "?area=submission&submissionId=" + itemId));
     expect(response.status).toBe(200); const json = await response.json();
     expect(json.screening.history[0].actorId).toBe(actorId); expect(json.screening.gates).toHaveLength(7);
     expect(JSON.stringify(json)).not.toContain("CONFIDENTIAL");
   });
-  it.each([{ externalReference: "" }, { investigation: true }, { failureDisposition: "final" }, { actorId: "forged" }, { ethics: { passed: true, note: "", evidence: "PRIVATE" } }])("refuses incomplete or widened screening input %j", async (patch) => {
-    const screening = { ethics: { passed: true, note: "Confirmed" }, relevance: { passed: true, note: "Relevant" }, externalChecked: true, externalReference: "SYNTHETIC-REPORT", similarityNote: "Reviewed", failureDisposition: null, note: "", investigation: false, investigationNote: "", ...patch };
+  it.each([{ externalReference: "" }, { similarityDecision: true }, { investigation: true }, { failureDisposition: "final" }, { actorId: "forged" }, { ethics: { passed: true, note: "", evidence: "PRIVATE" } }])("refuses incomplete or widened screening input %j", async (patch) => {
+    const screening = { ethics: { passed: true, note: "Confirmed" }, relevance: { passed: true, note: "Relevant" }, similarityDecision: null, similarityReviewKey: null, similarityNote: "Reviewed", note: "", investigation: false, investigationNote: "", ...patch };
     const response = await handle(request({ action: "confirm-screening", submissionId: itemId, version: 1, sequence: 0, operationId: actorId, screening }));
     expect(response.status).toBe(400);
     expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_confirm_screening", expect.anything(), expect.anything());

@@ -7,6 +7,7 @@ import { expectStylesheetsReady } from "../helpers/stylesheets";
 import { participantAnnouncementsCopy } from "../../src/features/announcements/participant-copy";
 import { participantCopy } from "../../src/features/participant-accounts/participant-copy";
 import { profileCopy } from "../../src/features/participant-accounts/profile-copy";
+import { abstractCopy } from "../../src/features/submissions/copy";
 import { SAUDI_UNIVERSITIES } from "../../src/content/saudi-universities";
 import { EMPTY_PARTICIPANT_PROFILE, type OptionalParticipantProfile, type ParticipantProfileResponse } from "../../src/features/participant-accounts/profile-contract";
 import { languageLink } from "../e2e/helpers/header-navigation";
@@ -244,7 +245,13 @@ for (const locale of ["en", "ar"] as const) {
     for (const [step, open, path] of steps) {
       const item = nextSteps.locator(`[data-step="${step}"]`);
       await expect(item).toHaveAttribute("data-open", open);
-      await expect(item.getByRole("link")).toHaveAttribute("href", `/${locale}${path}`);
+      if (step === "abstract") {
+        await expect(item.getByRole("link")).toHaveCount(2);
+        await expect(item.getByRole("link", { name: abstractCopy[locale].workspace, exact: true })).toHaveAttribute("href", `/${locale}${path}`);
+        await expect(item.getByRole("link", { name: abstractCopy[locale].journey, exact: true })).toHaveAttribute("href", `/${locale}/abstracts#research-journey`);
+      } else {
+        await expect(item.getByRole("link")).toHaveAttribute("href", `/${locale}${path}`);
+      }
     }
     await expect(main.locator("#my-bookings").getByRole("button")).toHaveCount(0);
 

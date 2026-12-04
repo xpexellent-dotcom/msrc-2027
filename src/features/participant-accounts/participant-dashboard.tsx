@@ -61,7 +61,7 @@ function Participation({ locale, registrationAvailable, abstractsAvailable, work
   const copy = participantCopy[locale];
   const items = [
     { key: "attend", open: registrationAvailable, action: myRegistrationCopy[locale].title, href: "/registration", info: "/registration" },
-    { key: "abstract", open: abstractsAvailable, action: abstractCopy[locale].title, href: "/abstracts/submit", info: "/abstracts" },
+    { key: "abstract", open: abstractsAvailable, action: abstractCopy[locale].workspace, href: "/abstracts/submit", info: "/abstracts#research-journey" },
     { key: "workshops", open: workshopsAvailable, action: copy.stepActions.workshops, href: "/workshops", info: "/workshops" },
     { key: "hackathon", open: competitionsAvailable, action: copy.stepActions.hackathon, href: "/entries", info: "/hackathon" },
     { key: "three-minute-thesis", open: competitionsAvailable, action: copy.stepActions.threeMinuteThesis, href: "/entries?kind=three_minute_thesis", info: "/3mt" },
@@ -87,9 +87,10 @@ function Participation({ locale, registrationAvailable, abstractsAvailable, work
               <div className="participant-dashboard-path-action">
                 {!item.open ? <span className="participant-dashboard-closed" data-testid={item.key === "attend" ? "participant-registration-closed" : undefined}>{closed}</span> : null}
                 <Link href={"/" + locale + (item.open ? item.href : item.info)} className="participant-dashboard-path-link">
-                  {item.open ? item.action : <>{copy.learnMore}<span className="sr-only"> {copy.aboutStep} {step.title}</span></>}
+                  {item.open ? item.action : item.key === "abstract" ? abstractCopy[locale].journey : <>{copy.learnMore}<span className="sr-only"> {copy.aboutStep} {step.title}</span></>}
                   <Arrow />
                 </Link>
+                {item.key === "abstract" && item.open ? <Link href={`/${locale}${item.info}`} className="participant-dashboard-path-link">{abstractCopy[locale].journey}<Arrow /></Link> : null}
               </div>
             </li>
           );
