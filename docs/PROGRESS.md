@@ -20,7 +20,7 @@
   and the minimum verification record. Finalized-record dependencies, storage
   bytes, external copies and provider restore still require disposition
   evidence. Requirements ABS-13/15, DAT-02, PRV-05/06.
-- All 1,801 assertions across 24 database suites passed after replaying the
+- All 1,802 assertions across 24 database suites passed after replaying the
   full migration chain in disposable PostgreSQL 17.12 with synthetic Supabase
   service stubs. Dedicated archive and retention suites also passed in
   PGlite. Docker-backed local Supabase was unavailable.
@@ -34,6 +34,8 @@
 - The native database checker found optional Storage references when Storage
   was disabled. The queries now resolve the relations through the catalog.
   Additional PostgreSQL runs verified the disabled and legacy Storage cases.
+  The Auth-only GitHub runner creates synthetic research Storage tables
+  through its existing disposable fixture helper and rolls them back.
 - PR #169 includes a protected branch preview with open synthetic intake
   and a Scientific Administration view. The demo uses the application form
   and queue, holds the sample in the browser and simulates review outcomes

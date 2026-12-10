@@ -5,6 +5,7 @@ set local search_path=public,extensions;
 select no_plan();
 \ir ../support/registration-fixtures.psql
 \ir ../support/abstract-fixtures.psql
+\ir ../support/research-storage-fixture.psql
 
 update msrc_participant.policy set enabled=true,privacy_version='synthetic-registration-notice',email_daily_limit=1000;
 update msrc_participant.retention_policy set enabled=true;
@@ -21,12 +22,7 @@ insert into msrc_research_event.settings(edition_key,version,configuration,enabl
  values('msrc-2027',1,msrc_research_event.defaults(),true,true);
 insert into msrc_research_event.settings_versions values('msrc-2027',1,msrc_research_event.defaults());
 
--- PostgreSQL without Supabase Storage uses only the narrow read contract.
--- An Auth-only runner may already provide the identity columns on objects.
-create table if not exists storage.buckets(id text primary key,name text not null,public boolean not null);
-create table if not exists storage.objects(id uuid primary key);
-alter table storage.objects add column if not exists bucket_id text,add column if not exists name text,
- add column if not exists version text,add column if not exists metadata jsonb;
+select pg_temp.research_storage_fixture();
 insert into storage.buckets(id,name,public)
  values('msrc-research-final-materials','msrc-research-final-materials',false) on conflict(id) do nothing;
 

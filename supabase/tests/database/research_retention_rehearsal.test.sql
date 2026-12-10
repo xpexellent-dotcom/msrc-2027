@@ -5,6 +5,7 @@ set local search_path=public,extensions;
 set local timezone='Pacific/Honolulu';
 select no_plan();
 \ir ../support/registration-fixtures.psql
+\ir ../support/research-storage-fixture.psql
 
 create function pg_temp.retention_key(n integer) returns uuid language sql immutable as $$
  select ('e7da0000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid;
@@ -49,9 +50,14 @@ select is(pg_temp.retention_rehearse()->'storageMetadata',
   '{"linkedMetadataRows":0,"uploadedWithoutReceipt":0,"receiptPathsMissing":0,"receiptIdentityMismatches":0,"knownRequestPathsWithoutReservation":0}'::jsonb
   else 'null'::jsonb end,
  'Unavailable or incomplete Storage metadata is distinguished from zero scoped rows');
--- The local CI identity fixture may already exist without any material metadata columns.
-create table if not exists storage.objects(id uuid primary key,owner uuid,owner_id text);
-select ok(exists(select 1 from pg_attribute where attrelid='storage.objects'::regclass and not attisdropped and attname='bucket_id')
+-- Exercise the identity-only shape when it exists or the standalone test role can build it.
+do $$begin
+ if to_regclass('storage.objects') is null and to_regprocedure('msrc_ci_storage.fixture(text)') is null
+ and has_schema_privilege(current_user,'storage','CREATE') then
+  create table storage.objects(id uuid primary key,owner uuid,owner_id text);
+ end if;
+end$$;
+select ok(exists(select 1 from pg_attribute where attrelid=to_regclass('storage.objects') and not attisdropped and attname='bucket_id')
  or pg_temp.retention_rehearse()->'storageMetadata'='null'::jsonb,'An identity-only Storage catalog never reports a clean inventory');
 
 insert into msrc_abstracts.submissions(id,edition_key,actor_id,version,document,status,reference,word_count,finalized_at)
@@ -104,9 +110,7 @@ insert into msrc_research_archive.consent_events(record_id,version,granted,owner
 insert into msrc_research_archive.publications(record_id,consent_version,approved_by)
  select pg_temp.retention_key(n),1,pg_temp.registration_actor(9843) from unnest(array[80,81,84]) n;
 
-create table if not exists storage.buckets(id text primary key,name text not null,public boolean not null);
-alter table storage.objects add column if not exists bucket_id text, add column if not exists name text,
- add column if not exists version text, add column if not exists metadata jsonb;
+select pg_temp.research_storage_fixture();
 insert into storage.buckets(id,name,public) values('msrc-research-final-materials','msrc-research-final-materials',false) on conflict(id) do nothing;
 insert into msrc_research_event.allocations(id,submission_id,submission_version,format,actor_id) values
  (pg_temp.retention_key(31),pg_temp.retention_key(3),1,'poster',pg_temp.registration_actor(9843)),

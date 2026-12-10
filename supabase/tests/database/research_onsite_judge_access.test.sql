@@ -5,6 +5,7 @@ set local search_path=public,extensions;
 select no_plan();
 \ir ../support/registration-fixtures.psql
 \ir ../support/abstract-fixtures.psql
+\ir ../support/research-storage-fixture.psql
 
 update msrc_participant.policy set enabled=true,privacy_version='synthetic-registration-notice',email_daily_limit=1000;
 update msrc_participant.retention_policy set enabled=true;
@@ -26,8 +27,7 @@ create temporary table onsite_settings as select msrc_research_event.defaults()|
 insert into msrc_research_event.settings(edition_key,version,configuration) select 'msrc-2027',1,value from onsite_settings;
 insert into msrc_research_event.settings_versions select 'msrc-2027',1,value from onsite_settings;
 
-create table if not exists storage.buckets(id text primary key,name text not null,public boolean not null);
-create table if not exists storage.objects(id uuid primary key,bucket_id text not null,name text not null,version text,metadata jsonb);
+select pg_temp.research_storage_fixture();
 insert into storage.buckets(id,name,public)
  values('msrc-research-final-materials','msrc-research-final-materials',false) on conflict(id) do nothing;
 
