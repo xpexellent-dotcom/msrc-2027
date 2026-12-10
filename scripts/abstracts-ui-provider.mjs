@@ -34,7 +34,7 @@ const server = http.createServer(async (request, response) => {
   fixtures.set(actor, fixture);
   if (fixture.mode === "missing") return reply(response, { code: "PGRST202", message: "Synthetic missing capability" }, 404);
   if (path === "/rest/v1/rpc/msrc_participant_profile_complete") return reply(response, { state: "ready", complete: fixture.mode !== "profile_incomplete" });
-  if (path === "/rest/v1/rpc/msrc_abstracts_me") return reply(response, { state: "ready", settings: fixture.settings, submissions: fixture.submissions, presenter: { id: actor, name: "Synthetic Presenter", email: "synthetic@example.invalid", institution: "Synthetic Institution", status: fixture.mode === "presenter_ineligible" ? "postgraduate" : "year_6" } });
+  if (path === "/rest/v1/rpc/msrc_abstracts_me_with_progress" || path === "/rest/v1/rpc/msrc_abstracts_me") return reply(response, { state: "ready", settings: fixture.settings, submissions: fixture.submissions, presenter: { id: actor, name: "Synthetic Presenter", email: "synthetic@example.invalid", institution: "Synthetic Institution", status: fixture.mode === "presenter_ineligible" ? "postgraduate" : "year_6" } });
   const key = actor + ":" + args.operation_id;
   if (operations.has(key)) return reply(response, operations.get(key));
   const submission = fixture.submissions.find((entry) => entry.id === args.submission_id);

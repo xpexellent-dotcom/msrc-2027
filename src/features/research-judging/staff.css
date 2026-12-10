@@ -7,7 +7,45 @@
 .research-workspace .field-input{inline-size:100%;max-inline-size:100%}
 .research-rubric-row,.research-category-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.75rem;align-items:end;margin-block-end:1rem}
 .research-entry>summary{display:flex;flex-wrap:wrap;gap:.75rem;cursor:pointer}
+.research-presenter-status{margin-inline-start:auto;font-weight:600;overflow-wrap:anywhere}
+.research-presenter-tools{margin-block:1.25rem}
+.research-presenter-tools h3,.research-presenter-tools dl,.research-presenter-tools form p{margin-block-end:.75rem}
+.research-presenter-tools dt{font-weight:600}
+.research-sessions,.research-session-list,.research-session-details,.research-allocation-schedule{display:grid;gap:1rem;min-inline-size:0}
+.research-session-list,.research-session-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
+.research-session-card{border:1px solid var(--staff-border,#d7cfe4);border-radius:.75rem;padding:1rem;min-inline-size:0;overflow-wrap:anywhere}
+.research-session-card>h3,.research-sessions form p,.research-allocation-schedule form p{margin-block-end:.75rem}
+.research-session-card details{margin-block-start:1rem}
+.research-session-card details>form{margin-block-start:.75rem}
+.research-session-details{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));margin-block:.75rem}
+.research-session-details dt{font-weight:600}
+.research-session-details dd{margin-inline-start:0;overflow-wrap:anywhere}
+.research-session-fields .field,.research-allocation-schedule .field{display:grid;gap:.35rem;min-inline-size:0}
+.research-allocation-schedule{margin-block:1.25rem}
 .research-entry bdi,.research-entry p,.research-packet{overflow-wrap:anywhere}
 .research-packet{white-space:pre-wrap;margin-block:1.25rem}
 .research-workspace .staff-note{margin-block:1rem}
+.research-onsite{margin-block:1.25rem;min-inline-size:0}
+.research-onsite>h3,.research-onsite-tools h4,.research-onsite-tools fieldset>p{margin-block-end:.75rem}
+.research-onsite-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}
+.research-onsite-tools section{min-inline-size:0;overflow-wrap:anywhere}
+.research-onsite-tools .field-label{display:grid;gap:.35rem;min-inline-size:0}
+.research-onsite-files{display:grid;gap:.75rem;list-style:none;padding:0;margin-block:.75rem}
+.research-onsite-files li{display:grid;gap:.5rem;border:1px solid var(--staff-border,#d7cfe4);border-radius:.75rem;padding:.75rem;min-inline-size:0;overflow-wrap:anywhere}
+.research-onsite-files .button,.research-onsite-files .site-link{justify-self:start;text-align:start;white-space:normal}
+.research-judge-lock{font-weight:600;margin-block:.5rem}
+.research-award-reconciliation,.research-award-tools,.research-award-category{display:grid;gap:1rem;min-inline-size:0;overflow-wrap:anywhere}
+.research-award-tools{margin-block:1.25rem;scroll-margin-block-start:2rem}
+.research-award-category+.research-award-category{border-block-start:1px solid var(--staff-border,#d7cfe4);padding-block-start:1rem}
+.research-award-candidates{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));list-style:none;padding:0}
+.research-award-candidates li{display:grid;align-content:start;gap:.5rem;border:1px solid var(--staff-border,#d7cfe4);border-radius:.75rem;padding:.75rem;min-inline-size:0}
+.research-award-candidates .site-link{justify-self:start}
+.research-award-facts{display:grid;gap:.6rem;margin-block:.75rem}
+.research-award-facts dt{font-weight:600}
+.research-award-facts dd{margin-inline-start:0;white-space:pre-wrap}
+.research-award-tools form p{margin-block-end:.75rem}
+.research-closeout{display:grid;gap:.75rem;min-inline-size:0}
+.research-closeout fieldset>p{margin-block-end:.75rem}
+.research-closeout .field-label{display:grid;gap:.35rem;min-inline-size:0}
+.research-closeout .choice-label{margin-block:0 .75rem}
 .research-workspace button:focus-visible,.research-workspace summary:focus-visible{outline:3px solid #715294;outline-offset:3px}

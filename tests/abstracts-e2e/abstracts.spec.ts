@@ -114,6 +114,29 @@ for (const locale of ["en", "ar"] as const) {
     await page.getByRole("button", { name: copy.viewSubmitted, exact: true }).click(); await expect(page.getByTestId("abstract-preview")).toBeVisible();
     await expect(page.locator("#abstract-title")).toHaveCount(0); await accessible(page);
   });
+  test(`${locale} receipt shows the current research stage and Riyadh timestamp`, async ({ page, context }) => {
+    const reference = "SYNTHETIC-STAGE", finalizedAt = "2026-10-27T12:00:00.000Z";
+    const stages = [
+      { status: "submitted", at: finalizedAt, decision: null, step: 0 },
+      { status: "administrative_review", at: "2026-10-28T12:00:00.000Z", decision: null, step: 1 },
+      { status: "scientific_review", at: "2026-10-29T12:00:00.000Z", decision: null, step: 2 },
+      { status: "accepted", at: "2026-10-30T12:00:00.000Z", decision: { outcome: "accept", instructions: "Synthetic published instructions", revisionDeadline: null, permittedFields: [] }, step: 3 },
+    ] as const;
+    for (const { status, at, decision, step } of stages) {
+      await fixture(context, "ready", [{ ...abstractSubmission, status, reference, finalizedAt, stageUpdatedAt: at, decision }]);
+      await page.goto(`/${locale}/abstracts/submit`);
+      await page.getByRole("button", { name: copy.viewSubmitted, exact: true }).click();
+      const receipt = page.getByTestId("abstract-editor");
+      await expect(receipt.getByRole("heading", { name: copy.status[status], exact: true })).toBeVisible();
+      await expect(receipt.locator(`time[datetime="${at}"]`)).toContainText(locale === "ar" ? "توقيت الرياض" : "Riyadh time");
+      await expect(receipt.locator(".research-roadmap li").nth(step)).toHaveAttribute("aria-current", "step");
+      await expect(receipt.getByText("Synthetic published instructions")).toHaveCount(decision ? 1 : 0);
+      await expect(receipt.getByRole("button", { name: copy.finalize, exact: true })).toHaveCount(0);
+      const summary = await context.request.get(`/api/abstracts?locale=${locale}&view=progress`);
+      expect(await summary.json()).toEqual({ state: "ready", progress: { reference, stage: status, at } });
+    }
+    await accessible(page);
+  });
   test(`${locale} headings count toward 350 and title has its own 20-word limit`, async ({ page, context }) => {
     await fixture(context, "ready", [abstractSubmission]); await page.goto(`/${locale}/abstracts/submit`); await page.getByRole("button", { name: copy.edit, exact: true }).click();
     await page.locator("#abstract-background").fill("word ".repeat(350)); await expect(page.getByTestId("abstract-editor").getByRole("alert")).toHaveText(copy.overLimit);

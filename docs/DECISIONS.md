@@ -6110,6 +6110,14 @@ judging workflow (REV-10). Retain the PI restriction for oral judging. Existing
 borderline and oral-capacity recommendations remain governed by their separate
 scoring and allocation rules.
 
+The organizer reaffirmed direct committee routing on 6 December 2026. The
+Scientific Administration Decision queue marks an abstract for committee review
+when its two required, eligible, completed cards disagree and screening is
+current. A new request for additional reviews checks the current quorum and
+refuses a routed split. An already recorded separate quorum remains part of the
+review evidence. The committee records its reason, then uses the existing
+preview and publication steps.
+
 ### Pilot and capacity
 
 Dr. Heba and one additional person will run the pilot on **5–10 published
@@ -6142,3 +6150,69 @@ decision remain readable once the deadline passes, subject to the existing
 account, release and ownership checks. The committee must separately confirm
 the remaining event judging inputs. See the
 [abstract workflow guide](features/abstract-workflow-operations.md).
+
+The decision release flow collects committee-authored English and Arabic
+applicant instructions under ORG-059. The batch previews the saved version of
+both instructions and the draft email. Publishing updates the owner’s receipt
+and queues that email on hold. Template approval, a controlled delivery test,
+and opening the hosted workflow remain separate from this implementation.
+
+The presentation workspace supports configurable oral and poster session
+capacity under REV-05/06/07. Staff prepare a private place and reserve capacity
+when they explicitly publish. The presenting author's account shows the saved
+bilingual session version. Existing format-only publications can be scheduled
+with their RSVP intact. The local tests use synthetic sessions. The actual slot
+counts, venue schedule, overflow rules and tie handling remain subject to organizer
+approval.
+
+Stage-two requests attach to the current published allocation under ABS-14/15
+and SEC-03/04. The scientific administrator sets the requested deliverables and
+the approved deadline, then publishes the request to its presenting author.
+An upload finalizes before the deadline and remains private during scanning.
+Only the current clean version receives new owner or scientific administrator
+download links. Initial file rules and the scanner configuration still require
+organizer approval under CFG-03/10. A separate authorization is needed to
+release approved materials to assigned faculty judges.
+
+Onsite judging records PI verification privately against the accepted research
+snapshot under ORG-099. The organizer records the verified faculty account or
+an attested absence from the current eligible roster. A changed roster makes a
+no-match check stale. The organizer still approves the evidence and verifies
+identities before operational use. An assigned doctor receives exact clean
+file versions explicitly released for the current allocation. Downloads check
+current assignment, eligibility and approval. Recusal preserves history and
+stops future downloads. A replacement starts a fresh card with its assigned
+rubric and cutoff under REV-10.
+
+Under ABS-08 and REV-10, event award reconciliation compares exact recorded
+rubric point totals when every candidate has the required count of eligible
+completed cards under comparable criteria. Equal totals are displayed as ties.
+Staff select and document the outcome under the organizer's configured rule.
+Approval pins the supervisor submission reviewed by an authorized Scientific
+Administrator or Super Admin. Publication independently rechecks the selected
+evidence and releases the result to the owner's My MSRC account. Real award
+categories, scoring and tie rules, supervisor evidence and deadlines still
+require organizer approval. [Award workflow](features/abstract-workflow-operations.md#research-award-approval-and-publication)
+
+Under CRT-03/04 and ARC-01, presenter and reviewer certificates each use an
+organizer-configured attendance rule, role evidence and exact staff sign-off.
+The Super Admin approves the template/signature and explicitly releases a
+reviewed batch. Research certificate notices are held for approval. Scientific
+Administrators and Super Admins can close research assignment access for the
+edition through a separate confirmed action with an audit record. Each role's
+real evidence policy, PDF artwork, signature and release remain subject to the
+organizer's approval. [Research closeout workflow](features/abstract-workflow-operations.md#research-role-certificates-and-access-closeout)
+
+Research-role corrections use the existing issued document as their basis
+under CRT-03/04. The owner requests the correction and a Super Admin decides
+it. The original document remains current until corrected issuance succeeds.
+The verification record keeps the existing policy deadline, with a replaced
+result for the previous code.
+
+Under ARC-01/02 and PRV-05/06, the new research archive workflow supports
+record-specific opt-in for a published award's name and label. Public release
+requires a separate staff action after consent. Withdrawal removes the current
+public projection. Scope, release timing and the disposition of private archive
+history remain organizer decisions. The retention rehearsal follows the current
+published fixed dates and exposes aggregate evidence to the database operator.
+[Archive](features/research-archive.md) · [Retention](features/ABSTRACT_RETENTION.md)

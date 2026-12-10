@@ -154,6 +154,15 @@ blank supervisor values in submissions, snapshots and cached operation results.
 A narrowly authorized immutability exception permits only that redaction and
 retains the scientific content; audits contain no contact values. The broader
 pre-existing abstract author/document retention gap is still a release blocker.
+The [abstract retention inventory and dry run](ABSTRACT_RETENTION.md) cover
+dependency counts, holds and records that still need an approved disposition.
+
+The signed-in receipt shows the applicant’s stage and a Riyadh timestamp when
+one is recorded. My MSRC uses a summary with the same reference, stage and time.
+The first saved screening round can move receipt progress to administrative
+review. An eligible assignment records scientific review. Acceptance and
+rejection appear only after the explicit publication. Internal screening,
+advisory and reviewer details stay in the staff workspace.
 
 Code requires database documentVersion 2. Deploying code before the migration
 therefore yields area-not-ready while keeping the session. The migration creates

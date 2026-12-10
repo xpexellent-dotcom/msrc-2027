@@ -1,0 +1,36 @@
+.research-materials {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  margin-block: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.research-participant .research-materials {
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--color-line);
+}
+.research-participant .research-materials h4 { font-size: 1.15rem; color: var(--color-purple); }
+.research-material-card h5 { font-size: 1rem; }
+.research-material-request, .research-material-card { display: grid; gap: .75rem; min-inline-size: 0; }
+.research-material-card {
+  padding: 1rem;
+  border: 1px solid var(--staff-border, var(--color-line));
+  border-radius: .75rem;
+}
+.research-material-grid {
+  display: grid;
+  gap: .75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.research-material-facts dt { font-weight: 600; }
+.research-material-facts dd { margin-inline-start: 0; }
+.research-material-instructions { white-space: pre-wrap; }
+.research-material-receipt { display: grid; gap: .5rem; padding-block-start: .75rem; border-block-start: 1px solid var(--staff-border, var(--color-line)); }
+.research-material-receipt .site-link { justify-self: start; }
+.research-materials .field-label { display: grid; gap: .4rem; min-inline-size: 0; }
+.research-materials input[type="file"] { max-inline-size: 100%; }
+.research-materials .button { justify-self: start; white-space: normal; }
+.research-material-actions, .research-workspace fieldset.research-material-formats { display: flex; gap: .75rem; flex-wrap: wrap; }
+.research-material-editor { margin-block-end: 1rem; }
+.research-material-feedback:empty { display: none; }
+.research-material-feedback:not(:empty) { margin-block: .5rem; }

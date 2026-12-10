@@ -3,8 +3,8 @@ import { getParticipantConfig, type ParticipantConfig, type ParticipantReadiness
 import { nativeTokenNeedsRefresh, participantCookie, participantOrigin, participantUuid, readParticipantSession } from "@/features/participant-accounts/security.server";
 import { participantReady, verifiedClaims } from "@/features/registration/handler.server";
 import { AbstractRpcMissingError, createAbstractBackend, type AbstractBackend } from "./backend.server";
-import type { AbstractOutcome, AbstractResponse } from "./contracts";
-import { abstractDraftIssues, abstractRecord, abstractSettingsProjection, abstractSubmissionProjection, presenterEligible, validateAbstractDocument } from "./validation";
+import type { AbstractOutcome, AbstractProgress, AbstractResponse } from "./contracts";
+import { abstractDraftIssues, abstractRecord, abstractSettingsProjection, abstractSubmissionProgress, abstractSubmissionProjection, presenterEligible, validateAbstractDocument } from "./validation";
 import { abstractFormToken, readAbstractFormToken, readAbstractJson } from "./security.server";
 
 import { decodeSubmissionWindow, publicWindowState, validWindow } from "./submission-window";
@@ -13,16 +13,18 @@ const privateHeaders = { "Cache-Control": "private, no-store, max-age=0", Pragma
 export function createAbstractHandler(dependencies: { readiness?: () => ParticipantReadiness; backend?: (config: ParticipantConfig) => AbstractBackend; now?: () => number; observeOnly?: boolean } = {}) {
   return async function handle(request: Request): Promise<Response> {
     let changedCookie: string | undefined;
-    const reply = (body: AbstractResponse, status = 200) => Response.json(body, { status, headers: { ...privateHeaders, ...(changedCookie ? { "Set-Cookie": changedCookie } : {}) } });
+    const reply = (body: AbstractResponse | { state: "ready"; progress: AbstractProgress | null }, status = 200) => Response.json(body, { status, headers: { ...privateHeaders, ...(changedCookie ? { "Set-Cookie": changedCookie } : {}) } });
     if (process.env.ABSTRACT_SUBMISSIONS_ENABLED !== "true") return reply({ state: "closed" }, 503);
     const readiness = (dependencies.readiness ?? getParticipantConfig)();
     if (readiness.state !== "ready") return reply({ state: "closed" }, 503);
     const config = readiness.config, now = (dependencies.now ?? Date.now)(), origin = participantOrigin(config, request), site = request.headers.get("sec-fetch-site");
     if (!["GET", "POST"].includes(request.method)) return reply({ state: "invalid_input" }, 405);
+    const parameters = new URL(request.url).searchParams, view = parameters.get("view");
     if (!origin || site && !["same-origin", "none"].includes(site) || request.headers.get("origin") && request.headers.get("origin") !== origin
       || request.method === "POST" && request.headers.get("origin") !== origin
-      || Array.from(new URL(request.url).searchParams.keys()).some((key) => key !== "locale")
-      || ![null, "en", "ar"].includes(new URL(request.url).searchParams.get("locale"))) return reply({ state: "invalid_input" }, 400);
+      || Array.from(parameters.keys()).some((key) => key !== "locale" && key !== "view")
+      || parameters.getAll("locale").length > 1 || ![null, "en", "ar"].includes(parameters.get("locale"))
+      || view !== null && (request.method !== "GET" || view !== "progress" || parameters.getAll("view").length !== 1)) return reply({ state: "invalid_input" }, 400);
     const backend = (dependencies.backend ?? createAbstractBackend)(config);
     try {
       if (!await participantReady(config, backend)) return reply({ state: "closed" }, 503);
@@ -116,6 +118,10 @@ export function createAbstractHandler(dependencies: { readiness?: () => Particip
       const settings = data === before ? beforeSettings : abstractSettingsProjection(data.settings), submissions = data.submissions.map(abstractSubmissionProjection);
       if (!settings || submissions.some((row) => !row)) return reply({ state: "unavailable" }, 503);
       if (elapsed && !submissions.length) return reply({ state: "closed", window }, 503);
+      if (view === "progress") {
+        const progress = submissions.map((row) => row && abstractSubmissionProgress(row)).find((candidate) => candidate !== null);
+        return reply({ state: "ready", progress: progress ?? null });
+      }
       return reply({ state: "ready", window, profileComplete, presenterEligible: eligible, presenter: { id: session.actorId, name: presenter.name as string, email: presenter.email as string, institution: presenter.institution as string, status: presenter.status as string | null }, settings, submissions: submissions.filter((row) => row !== null), formToken: fresh(), ...(outcome ? { outcome } : {}), ...(submissionId ? { submissionId } : {}) }, outcome && !["saved", "finalized"].includes(outcome) ? 409 : 200);
     } catch (error) { return reply({ state: error instanceof AbstractRpcMissingError ? "area-not-ready" : "unavailable" }, 503); }
   };

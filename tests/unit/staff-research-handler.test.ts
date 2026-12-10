@@ -30,6 +30,132 @@ beforeEach(() => {
 });
 
 describe("ABS/REV staff boundary", () => {
+  const listPageRpc = "msrc_staff_research_list_page";
+  const listPageRow = { id: itemId, reference: "SYN-1", status: "submitted", version: 1, title: packet.title, wordCount: 8, packetReady: false, assignedCount: 0, completedCount: 0, decision: null, workStage: "screening", nextAction: "investigation", screeningStatus: "pending" };
+  const listPageCounts = { all: 3, screening: 1, packet: 0, reviews: 2, decision: 0, publication: 0, closed: 0 };
+  const listPageReply = { state: "ready", submissions: [listPageRow], stageCounts: listPageCounts, total: 1, nextCursor: null };
+  const listPageQuery = "?area=list-page&stage=screening";
+
+  const firstPeer = "79000000-0000-4000-8000-000000000004", replacementPeer = "79000000-0000-4000-8000-000000000005";
+  const privateAssignments = [{ reviewerId: firstPeer, name: "Synthetic Recused Reviewer", status: "conflict", reason: "Synthetic conflict notice" }];
+  const splitReviewSummary = {
+    requiredReviews: 2, completedReviews: 2, meanScore: 50,
+    reviews: [
+      { assignmentId: itemId, submissionVersion: 1, rubricVersion: 1, total: 50, scorecard: { ...card, recommendation: "accept" }, rubric },
+      { assignmentId: sessionId, submissionVersion: 1, rubricVersion: 1, total: 50, scorecard: { ...card, recommendation: "reject" }, rubric },
+    ],
+  };
+  const scienceDetailQuery = `?area=submission&submissionId=${itemId}`;
+
+  it("projects conflict history, replacements and split routing only to authorized scientific detail", async () => {
+    replies.msrc_staff_research_submission = { state: "ready", reviewAssignments: [{ ...privateAssignments[0], id: itemId, reviewerEmail: "private@example.invalid", scorecard: "PRIVATE PEER CARD" }], eligibleReviewerIds: [replacementPeer], committeeReviewRequired: true, reviewSummary: splitReviewSummary };
+    const result = await handle(request(undefined, scienceDetailQuery));
+    expect(result.status).toBe(200);
+    const body = await result.json();
+    expect(body).toMatchObject({ state: "ready", reviewAssignments: privateAssignments, eligibleReviewerIds: [replacementPeer], committeeReviewRequired: true, reviewSummary: splitReviewSummary });
+    expect(body.reviewAssignments).toEqual(privateAssignments);
+    expect(JSON.stringify(body)).not.toMatch(/private@example|PRIVATE PEER CARD/);
+    roles = ["abstractReviewer"];
+    expect((await handle(request(undefined, scienceDetailQuery))).status).toBe(403);
+  });
+
+  it.each(["packet", "queue"])("never exposes scientific assignment or split-review evidence to a reviewer's %s", async (area) => {
+    roles = ["abstractReviewer"];
+    const rpc = `msrc_staff_research_${area}`;
+    replies[rpc] = { ...replies[rpc] as object, reviewAssignments: privateAssignments, eligibleReviewerIds: [replacementPeer], committeeReviewRequired: true, reviewSummary: splitReviewSummary };
+    const result = await handle(request(undefined, `?area=${area}${area === "packet" ? `&assignmentId=${itemId}` : ""}`));
+    expect(result.status).toBe(200);
+    expect(await result.text()).not.toMatch(/reviewAssignments|eligibleReviewerIds|committeeReviewRequired|reviewSummary|Synthetic Recused Reviewer|Synthetic conflict notice/);
+  });
+
+  it.each([
+    { reviewSummary: { ...splitReviewSummary, requiredReviews: 3, meanScore: null } },
+    { reviewSummary: { ...splitReviewSummary, completedReviews: 1, meanScore: null, reviews: splitReviewSummary.reviews.slice(0, 1) } },
+    { reviewSummary: { ...splitReviewSummary, reviews: splitReviewSummary.reviews.map((entry) => ({ ...entry, scorecard: { ...card, recommendation: "accept" } })) } },
+    { reviewAssignments: [...privateAssignments, ...privateAssignments] },
+    { eligibleReviewerIds: [firstPeer] },
+  ])("rejects inconsistent private review routing %j", async (patch) => {
+    replies.msrc_staff_research_submission = { state: "ready", reviewAssignments: privateAssignments, eligibleReviewerIds: [replacementPeer], committeeReviewRequired: true, reviewSummary: splitReviewSummary, ...patch };
+    expect((await handle(request(undefined, scienceDetailQuery))).status).toBe(503);
+  });
+
+  it("shows split reviews in Decision while retaining the separate provisional band", async () => {
+    replies[listPageRpc] = {
+      state: "ready", submissions: [{ ...listPageRow, status: "scientific_review", packetReady: true, assignedCount: 2, completedCount: 2, requiredReviews: 2, workStage: "decision", nextAction: "committee", screeningStatus: "passed", recommendedBand: "additional_review", reviewAssignments: privateAssignments, eligibleReviewerIds: [replacementPeer] }],
+      stageCounts: { all: 1, screening: 0, packet: 0, reviews: 0, decision: 1, publication: 0, closed: 0 }, total: 1, nextCursor: null,
+    };
+    const response = await handle(request(undefined, "?area=list-page&stage=decision"));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({ submissions: [{ workStage: "decision", nextAction: "committee", requiredReviews: 2, completedCount: 2, recommendedBand: "additional_review" }] });
+    expect(body.submissions[0]).not.toHaveProperty("reviewAssignments");
+    expect(body.submissions[0]).not.toHaveProperty("eligibleReviewerIds");
+  });
+
+  it("surfaces committee routing when a stale page attempts to request another review", async () => {
+    replies.msrc_staff_research_request_review = { state: "committee_review_required" };
+    const response = await handle(request({ action: "request-additional-review", submissionId: itemId, expectedRequired: 2, requiredReviews: 3, note: "Synthetic separately recorded request", operationId: actorId }));
+    expect(response.status).toBe(409);
+    expect((await response.json()).state).toBe("committee-review-required");
+  });
+
+  it("scopes the paged queue to the server edition and projects only the queue fields", async () => {
+    replies[listPageRpc] = { ...listPageReply, submissions: [{ ...listPageRow, supervisor: "PRIVATE CONTACT" }], reviewSummary: "PRIVATE SCORECARD", stageCounts: { ...listPageCounts, otherEdition: "PRIVATE COUNT" } };
+    const response = await handle(request(undefined, listPageQuery + "&query=" + encodeURIComponent("  ＳＹＮ-1%_  ")));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("private, no-store");
+    const body = await response.json();
+    expect(body).toMatchObject(listPageReply);
+    expect(body.formToken).toEqual(expect.any(String));
+    expect(JSON.stringify(body)).not.toContain("PRIVATE");
+    expect(backend.rpc).toHaveBeenCalledWith(listPageRpc, { edition_key: config.editionKey, work_stage: "screening", search_query: "SYN-1%_", page_size: 12, after_finalized_at: null, after_submission_id: null }, accessToken);
+  });
+
+  it("preserves the exact timestamp and ID of the page boundary", async () => {
+    const timestamp = "2026-10-23T01:00:00.123456Z";
+    replies[listPageRpc] = listPageReply;
+    const response = await handle(request(undefined, listPageQuery + `&afterFinalizedAt=${encodeURIComponent(timestamp)}&afterSubmissionId=${actorId}`));
+    expect(response.status).toBe(200);
+    expect(backend.rpc).toHaveBeenCalledWith(listPageRpc, expect.objectContaining({ after_finalized_at: timestamp, after_submission_id: actorId }), accessToken);
+  });
+
+  it.each(["&edition=other", "&area=list-page", "&stage=all", "&query=x&query=y", "&query=%00", "&query=" + "x".repeat(161), "&afterSubmissionId=" + itemId, "&afterFinalizedAt=not-a-timestamp&afterSubmissionId=" + itemId, "&afterFinalizedAt=2026-10-23T01:00:00&afterSubmissionId=" + itemId, "&afterFinalizedAt=2026-02-30T12:00:00Z&afterSubmissionId=" + itemId])("rejects invalid page parameters %s before loading the queue", async (suffix) => {
+    expect((await handle(request(undefined, listPageQuery + suffix))).status).toBe(400);
+    expect(backend.rpc).not.toHaveBeenCalledWith(listPageRpc, expect.anything(), expect.anything());
+  });
+
+  it.each(ROLES)("authorizes the paged queue independently from blinded review for %s", async (role) => {
+    roles = [role];
+    replies[listPageRpc] = listPageReply;
+    const authorized = role === "superAdmin" || role === "scientificAdministrator";
+    expect((await handle(request(undefined, listPageQuery))).status).toBe(authorized ? 200 : 403);
+    if (!authorized) expect(backend.rpc).not.toHaveBeenCalledWith(listPageRpc, expect.anything(), expect.anything());
+  });
+
+  it.each([
+    { total: 3 },
+    { stageCounts: { ...listPageCounts, all: 4 } },
+    { submissions: [{ ...listPageRow, workStage: "publication" }] },
+    { submissions: [{ ...listPageRow, workStage: "reviews", nextAction: "assign" }] },
+    { nextCursor: { finalizedAt: "2026-10-23T06:00:00Z", submissionId: itemId } },
+    { submissions: Array.from({ length: 13 }, () => listPageRow) },
+  ])("rejects inconsistent queue projections %j", async (patch) => {
+    replies[listPageRpc] = { ...listPageReply, ...patch };
+    const response = await handle(request(undefined, listPageQuery));
+    expect(response.status).toBe(503);
+    expect((await response.json()).state).toBe("unavailable");
+  });
+
+  it("preserves the session and never falls back to a full list if the paged queue is unavailable", async () => {
+    replies[listPageRpc] = new StaffRpcMissingError();
+    const response = await handle(request(undefined, listPageQuery));
+    expect(response.status).toBe(503);
+    expect((await response.json()).state).toBe("area-not-ready");
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_list", expect.anything(), expect.anything());
+    expect(backend.logout).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["save_window", { action: "save-window", version: 3, ...PUBLISHED_WINDOW, enabled: true }],
     ["decision", { action: "decision", submissionId: itemId, version: 1, outcome: "reject", reason: "Synthetic rationale", instructions: "Synthetic instructions", revisionDeadline: null }],
@@ -98,8 +224,63 @@ describe("ABS/REV staff boundary", () => {
   it("supports actual assigned and scorecard-version responses", async () => { expect((await handle(request({ action: "assign", submissionId: itemId, reviewerId: actorId }))).status).toBe(200); roles = ["abstractReviewer"]; const response = await handle(request({ action: "scorecard", assignmentId: itemId, version: 1, scorecard: { ...card, scores: [] }, submit: false })); expect(response.status).toBe(200); expect((await response.json()).version).toBe(2); expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_scorecard", expect.objectContaining({ expected_version: 1, submit: false }), accessToken); });
   it("saves an unfinished draft without inventing a recommendation but refuses final submission", async () => { roles = ["abstractReviewer"]; const scorecard = { scores: [], comments: "Unfinished draft comment", recommendation: null }; expect((await handle(request({ action: "scorecard", assignmentId: itemId, version: 1, scorecard, submit: false }))).status).toBe(200); expect((await handle(request({ action: "scorecard", assignmentId: itemId, version: 1, scorecard, submit: true }))).status).toBe(400); });
   it("requires explicit outcomes, revision deadline and bounded English instructions", async () => { for (const patch of [{ outcome: "" }, { instructions: "" }, { instructions: "x".repeat(4001) }, { revisionDeadline: null }]) expect((await handle(request({ action: "decision", submissionId: itemId, version: 1, outcome: "revise", reason: "Reason", instructions: "Revise title/body/keywords only.", revisionDeadline: "2027-01-01T00:00:00Z", ...patch }))).status).toBe(400); });
-  it("uses an immutable batch preview operation and explicit publication", async () => { const body = { action: "batch", decisionIds: [itemId], operationId: actorId, stage: "publish", confirmed: true }; expect((await handle(request({ ...body, confirmed: false }))).status).toBe(400); expect((await handle(request({ ...body, decisionIds: [itemId, itemId] }))).status).toBe(400); const response = await handle(request(body)); expect((await response.json()).emailState).toBe("draft_held"); expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_batch", { edition_key: config.editionKey, decision_ids: [itemId], operation_id: actorId, action: "publish" }, accessToken); });
-  it("enforces the database's 200-decision transport batch bound before the RPC", async () => { const decisionIds = Array.from({ length: 201 }, (_, index) => `e7900000-0000-4000-8000-${String(index).padStart(12, "0")}`); const body = { action: "batch", decisionIds, operationId: actorId, stage: "prepare", confirmed: true }; expect((await handle(request(body))).status).toBe(400); expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_batch", expect.anything(), expect.anything()); expect((await handle(request({ ...body, decisionIds: decisionIds.slice(0, 200) }))).status).toBe(200); });
+  it("uses an immutable batch preview operation and explicit publication", async () => { const body = { action: "batch", decisionIds: [itemId], operationId: actorId, stage: "publish", confirmed: true }; expect((await handle(request({ ...body, confirmed: false }))).status).toBe(400); expect((await handle(request({ ...body, decisionIds: [itemId, itemId] }))).status).toBe(400); replies.msrc_staff_research_batch = { state: "published", batchId: actorId, count: 1, emailState: "draft_held" }; const response = await handle(request(body)); expect((await response.json()).emailState).toBe("draft_held"); expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_batch", { edition_key: config.editionKey, decision_ids: [itemId], operation_id: actorId, action: "publish" }, accessToken); });
+  it("enforces the database's 200-decision transport batch bound before the RPC", async () => { const decisionIds = Array.from({ length: 201 }, (_, index) => `e7900000-0000-4000-8000-${String(index).padStart(12, "0")}`); const body = { action: "batch", decisionIds, operationId: actorId, stage: "prepare", confirmed: true }; expect((await handle(request(body))).status).toBe(400); expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_batch", expect.anything(), expect.anything()); replies.msrc_staff_research_batch = { state: "prepared", batchId: actorId, count: 200, decisions: decisionIds.slice(0, 200).map((id, index) => ({ id, reference: `SYN-${index}`, outcome: "reject", instructions: "Synthetic instructions", revisionDeadline: null })) }; expect((await handle(request({ ...body, decisionIds: decisionIds.slice(0, 200) }))).status).toBe(200); });
+
+  const arabicInstructions = "راجع حسابك للاطّلاع على الخطوات التالية.";
+  const previewInput = { action: "batch", decisionIds: [itemId], operationId: actorId, stage: "prepare", confirmed: true };
+  const previewRow = { id: itemId, reference: "SYN-RELEASE", outcome: "accept", instructions: "Sign in and check the next steps.", instructionsArabic: arabicInstructions, revisionDeadline: null };
+  function preview(overrides: Record<string, unknown> = {}) {
+    replies.msrc_staff_research_batch = { state: "prepared", batchId: actorId, count: 1, decisions: [previewRow], emailState: "draft_held", ...overrides };
+    return handle(request(previewInput));
+  }
+
+  it("uses the stored pair for the exact decision preview and excludes confidential fields", async () => {
+    const result = await preview({ decisions: [{ ...previewRow, recipient: "private@example.invalid", reason: "Private committee reason", emailPreview: { state: "forged" } }] });
+    expect(result.status).toBe(200);
+    const body = await result.json();
+    expect(body).toMatchObject({ batchId: actorId, count: 1, emailState: "draft_held", decisions: [{ ...previewRow, emailPreview: { state: "ready" } }] });
+    const email = body.decisions[0].emailPreview;
+    expect(email.subject).toContain(previewRow.reference);
+    expect(email.englishText).toContain(previewRow.instructions);
+    expect(email.arabicText).toContain(arabicInstructions);
+    expect(Object.keys(email).sort()).toEqual(["arabicText", "englishText", "state", "subject"]);
+    expect(JSON.stringify(body)).not.toMatch(/private@example|Private committee reason|forged/);
+  });
+
+  it("shows that a legacy English-only decision needs translation", async () => {
+    const result = await preview({ decisions: [{ ...previewRow, instructionsArabic: null }] });
+    expect((await result.json()).decisions[0].emailPreview).toEqual({ state: "translation-required" });
+  });
+
+  it("gives an actionable response when a valid selection exceeds the hosted preview size", async () => {
+    const decisionIds = Array.from({ length: 200 }, (_, index) => `e7900000-0000-4000-8000-${String(index).padStart(12, "0")}`);
+    const instructions = "a".repeat(4000), instructionsArabic = "ب".repeat(4000);
+    replies.msrc_staff_research_batch = { state: "prepared", batchId: actorId, count: 200,
+      decisions: decisionIds.map((id, index) => ({ ...previewRow, id, reference: `SYN-${index}`, instructions, instructionsArabic })) };
+    const result = await handle(request({ ...previewInput, decisionIds }));
+    expect(result.status).toBe(413);
+    expect(await result.json()).toMatchObject({ state: "preview-too-large" });
+  });
+
+  it.each([{ batchId: sessionId }, { count: 2 }, { decisions: [] }, { decisions: [{ ...previewRow, id: sessionId }] }, { emailState: "sent" }])("refuses mismatched or non-held preview data %j", async (patch) => {
+    expect((await preview(patch)).status).toBe(503);
+  });
+
+  it("keeps the changed-recipient response generic and the draft unpublished", async () => {
+    const result = await preview({ state: "recipient_unavailable", recipient: "private@example.invalid" });
+    expect(result.status).toBe(409);
+    expect(await result.json()).toMatchObject({ state: "recipient-unavailable" });
+  });
+
+  it("stores human-entered Arabic with the decision and rejects a repeated English or malformed translation", async () => {
+    const body = { action: "decision", submissionId: itemId, version: 1, outcome: "accept", reason: "Committee rationale", instructions: previewRow.instructions, revisionDeadline: null };
+    for (const invalid of ["   ", body.instructions, "٥", "ب".repeat(4001)]) {
+      expect((await handle(request({ ...body, instructionsArabic: invalid }))).status).toBe(400);
+    }
+    expect((await handle(request({ ...body, instructionsArabic: ` ${arabicInstructions} ` }))).status).toBe(200);
+    expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_decision", expect.objectContaining({ instructions: previewRow.instructions, instructions_ar: arabicInstructions }), accessToken);
+  });
 
   it.each(ROLES)("restricts screening and settings independently for %s", async (role) => {
     roles = [role];

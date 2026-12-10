@@ -8,12 +8,15 @@ on them. The event is **7–8 April 2027**, Asia/Riyadh. The submission, review,
 decision and presenter deadlines still require organizer approval.
 [ORG-075](../DECISIONS.md#org-075--confirm-78-april-2027-and-correct-the-legal-pages-25-november-2026) · [ORG-099](../DECISIONS.md#org-099--scientific-screening-reviewers-and-presentation-capacity-30-november-2026)
 
+The [QA runbook](../runbooks/ABSTRACT_WORKFLOW_QA.md) provides case-by-case
+acceptance criteria and an evidence log for the stages below.
+
 ## Starting point
 
 - **Built locally.** The English and Arabic form supports eligibility, draft,
   preview, one immutable final submission, and a private receipt after intake
-  closes. The staff queue has stage filters, title/reference search and
-  browser-side pages. The ORG-099 migration applies the approved bands to the
+  closes. The staff queue has edition-wide title/reference search, server-side
+  stage counts and bounded pages. The ORG-099 migration applies the approved bands to the
   unrounded score from finalized MSRC 2027 abstracts. Staff already have
   blinded packets, assignment, scorecards and explicit batch publication.
   [Current walkthrough](abstract-workflow-operations.md)
@@ -40,8 +43,8 @@ weeks do not schedule any public workflow opening or committee deadline.
 | **4. Screening desk and scale** | Weeks 2–4 | Move the Scientific Administration list to server-side search, stage filters, stable pagination and scoped counts. Reuse the current seven checks and ORG-099 decisions. Make pending manual cases, stale comparison evidence and integrity investigations actionable. Keep the immutable record and explicit preparation of a rejection. | Reach earlier records when new items arrive. Verify exact and fractional cutoff scores, finalized same-edition comparisons, stale manual judgments, final failure, role denial and admin concurrency. Load-test the scoped queue at representative cohort size. `ABS-09/11/12/15`, `ADM-01/02/04`, `NFR-01/02` |
 | **5. Blinded review and committee decisions** | Weeks 2–5 | Harden packet redaction, reviewer onboarding, roster/availability, workload and reassignment after conflict or decline. Freeze the submission/rubric versions per assignment. Give committee leaders both scorecards and the decision rationale form when recommendations differ. | Reviewer gets only the assigned blinded packet and cannot see colleagues' scores or identities. Verify the lock deadline, reassignment, stale edits and direct committee decisions after two split reviews. The release batch rechecks the required reviews and saved decision basis. `REV-01–05`, `SEC-02` |
 | **6. Committee decisions and email** | Weeks 3–5 | Complete bilingual applicant instructions, their persisted version and preview, and held-message release, retry and delivery status. Keep staff draft, review and explicit publish distinct. Cover screening rejection and scored decisions. Confirm and publish presenter attendance rules before releasing decisions. | Preview and publication match references and outcomes. Stale batches fail safely. An applicant sees only their published decision. Controlled email tests confirm the exact EN/AR message and no duplicate send. `REV-05–07`, `REG-08`, `EML-01–05` |
-| **7. Accepted presenters and final materials** | Weeks 4–6 | Enforce approved oral/poster slots, overflow and tie handling. Publish format, approved instructions and the assigned session, time and room when ready. Build the missing presenter accept/decline action with a receipt and deadline. Link registration evidence under the approved presenter policy. Build authorized stage-two requests and private, scanned, versioned uploads for the approved deliverables. Keep material completion on its own record so the published accept and its reviewed version continue to authorize event judging. | Capacity protected under concurrent assignments. Correct participant receives their stage-two request. Verify declined/expired confirmation and wrong owner/type/size, quarantine, retry, replacement and late-upload handling. Acceptance and RSVP are separate from seat approval, ticket and check-in. `ABS-14/15`, `REV-05/06/10`, `REG-08`, `CFG-03/10` |
-| **8. Event judging and closeout** | Weeks 5–7 | Add a named, role-scoped faculty judge picker, actionable conflict states and private verification of the PI restriction. Finalize category rubric, judge count, conflicts, ties, lock times and award review. Connect attendance evidence and approved research-role certificates. Prepare supervisor validation for selected winners and explicit award publication. | Wrong judge/PI and unassigned material access denied. Event staff rehearse the program, room roster, scorecard lock, score conflicts, fallback and reconciliation. Award and certificate outputs follow their separate evidence and authorization. `REV-10`, `CFG-04`, `CHK-01–05`, `CRT-01/03/04`, `REL-05` |
+| **7. Accepted presenters and final materials** | Weeks 4–6 | Presenter RSVP, session capacity, and stage-two requests and private versioned uploads are implemented locally. Staff configure deliverables, deadlines, and file rules, then explicitly publish requests. The scan worker makes a clean version available to authorized readers. Approve the program, scanner setup, final deliverable policy, and the registration and attendance rules. | Rehearse RSVP, schedule publication, and the approved scanner in signed-in staging. Verify exact cutoff, quarantine, retry, replacement, wrong-owner and wrong-role reads. Track scientific acceptance, scheduled place, RSVP, material completion, seat approval and check-in as distinct records. `ABS-14/15`, `REV-05/06/07/10`, `REG-08`, `CFG-03/10`, `SEC-03/04`, `API-03` |
+| **8. Event judging and closeout** | Weeks 5–7 | The local build includes private PI verification, faculty access and scoring, award approval, research presenter and reviewer certificates, and assignment access closure. Add the named faculty picker, confirm event evidence and policies, then rehearse the hosted workflow. | Exercise attendance, role sign-off, certificate preview and owner download, and closure with saved reviewer and judge URLs. Reconcile approved archive content and deletion evidence separately. `ABS-08/15`, `REV-10`, `ORG-099`, `CFG-04`, `CHK-01–05`, `CRT-01/03/04`, `ARC-01`, `REL-05` |
 | **9. Staging, verification and release** | Weeks 1–8 | Start authenticated staging and a controlled inbox alongside the build. Run the full migration chain, native pgTAP and SQL lint, EN/AR desktop and mobile journeys, large-cohort/load rehearsal, incident drills and exact-head checks. Deploy reviewed app and database changes behind the existing gates and verify their exact versions. Obtain separate go/no-go for each live stage. | Staged signed-in role, failure, accountability and delivery evidence. Read back the serving revision, database migration and flags. Rehearsed freeze/recovery and named on-call owners. `REL-03/05/06`, `INF-04–06` |
 
 ## Stage gates and live sequence
@@ -113,10 +116,28 @@ weeks do not schedule any public workflow opening or committee deadline.
 
 ## What starts now
 
+The local build includes private participant progress, a research retention dry
+run, server-side paging and blinded review routing. The Scientific
+Administration workspace supports committee approval, bilingual email previews
+for the selected batch, and explicit publication to owner accounts. The research
+judging workspace supports oral/poster session capacity, location and time,
+explicit schedule publication, and response deadlines on published allocations.
+Accepted presenters can view their schedule, then confirm or decline through My MSRC. The full
+Supabase stack, signed-in staging and approved email delivery remain release
+dependencies. [QA cases](../runbooks/ABSTRACT_WORKFLOW_QA.md)
+
 1. Prepare the existing local intake/screening changes for review and native
    database testing. Start the retention remediation and staging work in parallel.
 2. Gather the remaining organizer inputs for the calendar, conflict declaration
    guidance and pilot owners.
-3. Build server-side queue paging/counts and safe applicant stage visibility
-   while the committee confirms those inputs. Work on stage two and event judging
-   against synthetic records as their specific decisions become available.
+3. Rehearse the committee decision, batch preview, applicant outcome and RSVP
+   on one signed-in staging reference.
+4. Rehearse awards in signed-in staging with the approved scoring rubric,
+   judge count, ties, supervisor evidence and deadlines. Onsite judging needs the
+   approved private PI verification procedure and faculty roster. The production
+   materials workflow awaits approved deliverable rules and scanner commissioning.
+   Scheduling awaits approved slots, rooms, times, overflow and tie rules.
+   Registration linkage depends on the approved attendance policy.
+5. Approve the real presenter and reviewer certificate policies, artwork and
+   signature. Rehearse attendance, sign-off, issuance and access closure on
+   signed-in staging. Reconcile the approved archive and research data disposition.

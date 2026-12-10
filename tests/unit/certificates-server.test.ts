@@ -22,24 +22,75 @@ const token = "synthetic." + Buffer.from(JSON.stringify(claims)).toString("base6
 const snapshot = { state: "ready", surveys: [], eligibility: [], certificates: [] };
 const artwork = { recipientName: "Synthetic Recipient", certificateType: "Full Two-Day Conference Attendance", edition: "Synthetic edition", activity: "Synthetic activity", code: "a".repeat(64), signature: "Synthetic signature" };
 const database = { databaseUrl: "http://127.0.0.1:3218", databaseKey: "sb_secret_participant_mock_only" };
-function fixture(options: { raw?: unknown; result?: unknown; error?: Error; identity?: string | null; download?: boolean } = {}) {
+function fixture(options: { raw?: unknown; result?: unknown; error?: Error; identity?: string | null; download?: boolean; research?: boolean } = {}) {
   const backend: RegistrationBackend = { identity: vi.fn(async () => options.identity === undefined ? actor : options.identity), refresh: vi.fn(), rpc: vi.fn(async (name) => {
     if (name === "msrc_participant_status") return { enabled: true, ageEnforcementReady: true, retentionEnforcementReady: true, cleanupEnabled: true, privacyVersion: "synthetic-privacy-ci-v1", emailDailyLimit: 40 };
     if (name === "msrc_participant_form_claim") return { state: "claimed" };
     if (options.error) throw options.error;
     if (name === "msrc_certificates_participant_manage") return options.result ?? { state: "completed" };
+    if (name === "msrc_research_certificate_request") return options.result ?? { state: "saved" };
     return options.raw ?? snapshot;
   }) };
-  const handler = createCertificateParticipantHandler({ readiness: () => readiness, backend: () => backend, now: () => now, download: options.download });
+  const handler = createCertificateParticipantHandler({ readiness: () => readiness, backend: () => backend, now: () => now, download: options.download, research: options.research });
   const cookie = participantCookie(config, { actorId: actor, sessionId: session, accessToken: token, refreshToken: "synthetic", deadline: now + 72 * 3600000, origin }, now).split(";")[0];
   const formToken = certificateFormToken(config, origin, actor, session, now);
   const request = (body?: Record<string, unknown>, headers: Record<string, string> = {}, query = "") => handler(new Request(origin + "/api/certificates" + query, {
     method: body ? "POST" : "GET", headers: { cookie, ...(body ? { origin, "Content-Type": "application/json" } : {}), ...headers },
-    ...(body ? { body: JSON.stringify({ action: "submitSurvey", surveyId: id, answers: { q1: 5 }, formToken, ...body }) } : {}),
+    ...(body ? { body: JSON.stringify(options.research ? { formToken, ...body } : { action: "submitSurvey", surveyId: id, answers: { q1: 5 }, formToken, ...body }) } : {}),
   }));
   return { backend, request, formToken };
 }
 beforeEach(() => vi.stubEnv("CERTIFICATES_ENABLED", "true"));
+
+describe("CRT-03 research presenter owner receipts", () => {
+  const pending = { role: "research_presenter", eligibility: "eligible", reasons: [], certificate: null };
+  const issued = { ...pending, eligibility: "issued", certificate: { id, status: "issued" } };
+  it.each([pending, issued])("returns only the presenter projection for $eligibility", async (entry) => {
+    const raw = { state: "ready", entries: [entry] };
+    const f = fixture({ research: true, raw });
+    const result = await (await f.request()).json();
+    expect(result).toEqual({ ...raw, formToken: expect.any(String) });
+    expect(validCertificateFormToken(config, result.formToken, origin, actor, session, now)).toBe(true);
+    expect(f.backend.rpc).toHaveBeenCalledWith("msrc_research_certificate_me", { edition_key: config.editionKey, session_claims: claims });
+  });
+  it.each([{ ...issued, evidence: "staff-only" }, { ...issued, role: "research_reviewer" }, { ...issued, certificate: null }])("rejects inconsistent or over-shared receipts %#", async (entry) => {
+    expect((await fixture({ research: true, raw: { state: "ready", entries: [entry] } }).request()).status).toBe(503);
+  });
+  it("requires validated owner claims for research PDF access and rejects a forged owner query", async () => {
+    const f = fixture({ research: true, raw: { state: "not_found" } });
+    expect((await f.request(undefined, {}, "?certificateId=" + id)).status).toBe(404);
+    expect(f.backend.rpc).toHaveBeenCalledWith("msrc_research_certificate_download", { edition_key: config.editionKey, session_claims: claims, certificate_id: id });
+    expect((await f.request(undefined, {}, "?certificateId=" + id + "&actorId=" + actor)).status).toBe(400);
+  });
+  it("forwards exact owner correction and normalizes the requested name", async () => {
+    const f = fixture({ research: true });
+    const response = await f.request({
+      action: "request_correction", operationId: session, payload: { certificateId: id, requestedName: " Corrected Presenter " },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ state: "saved", formToken: expect.any(String) });
+    expect(f.backend.rpc).toHaveBeenCalledWith("msrc_research_certificate_request", {
+      edition_key: config.editionKey, session_claims: claims, certificate_id: id, requested_name: "Corrected Presenter", operation_id: session,
+    });
+  });
+  it("rejects correction identity injection, inactive form token, and a POST to the download route", async () => {
+    const f = fixture({ research: true });
+    const body = { action: "request_correction", operationId: session, payload: { certificateId: id, requestedName: "Corrected Presenter" } };
+    expect((await f.request({ ...body, payload: { ...body.payload, actorId: actor } })).status).toBe(400);
+    expect((await f.request({ ...body, formToken: "bad" })).status).toBe(400);
+    expect((await f.request(body, {}, "?certificateId=" + id)).status).toBe(400);
+    expect(f.backend.rpc).not.toHaveBeenCalledWith("msrc_research_certificate_request", expect.anything());
+  });
+  it("projects an approved correction while the currently issued PDF remains available", async () => {
+    const entry = { ...issued, correction: { id: session, requestedName: "Corrected Presenter", status: "approved" } };
+    expect(await (await fixture({ research: true, raw: { state: "ready", entries: [entry] } }).request()).json()).toEqual({
+      state: "ready", entries: [entry], formToken: expect.any(String),
+    });
+    expect((await fixture({ research: true, raw: { state: "ready", entries: [{
+      ...entry, correction: { ...entry.correction, reason: "Private validation" },
+    }] } }).request()).status).toBe(503);
+  });
+});
 
 describe("CRT-02 participant server boundary", () => {
   it("stays closed before provider construction by default", async () => {
@@ -141,5 +192,19 @@ describe("CRT-04 durable PDF issuance and held English DRAFT", () => {
   it("maps missing service-only RPCs to readiness without leaking arguments", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ code: "PGRST202" }, { status: 404 })));
     await expect(certificateRpc(database, "msrc_certificates_verify", { code: artwork.code })).rejects.toBeInstanceOf(CertificateRpcMissingError);
+  });
+  it("renders role-specific held notices without download secrets or abstract data", () => {
+    const draft = { id, template_key: "certificate_notice", template_version: 2, locale: "en", recipient_email: "synthetic@example.invalid",
+      payload: { certificate_id: id, research_role: "research_presenter" }, attempt_count: 1, lease_token: session,
+      lease_expires_at: new Date(now + 3600000).toISOString(), provider_idempotency_key: "synthetic", first_attempt_at: new Date(now).toISOString(), provider_request: null } satisfies OutboxMessage;
+    const presenter = renderOutboxMessage(draft);
+    expect(presenter.text.indexOf("/en/my-msrc/research")).toBeLessThan(presenter.text.indexOf("/ar/my-msrc/research"));
+    expect(presenter.html).toContain('dir="rtl"');
+    expect(presenter.text).not.toContain(id);
+    const reviewer = renderOutboxMessage({ ...draft, payload: { ...draft.payload, research_role: "research_reviewer" } });
+    expect(reviewer.text).toContain("/en/staff/review");
+    expect(reviewer.text).not.toContain("/my-msrc/");
+    expect(isDraftParticipantTemplate(draft.template_key)).toBe(true);
+    expect(() => renderOutboxMessage({ ...draft, payload: { ...draft.payload, abstract_title: "Private data" } })).toThrow();
   });
 });

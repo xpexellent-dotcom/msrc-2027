@@ -10,7 +10,8 @@ import { screeningCopy } from "../../src/features/staff-portal/screening-copy";
 import type { ScreeningReview, ScreeningSettings, SimilarityPolicy } from "../../src/features/staff-portal/screening-contract";
 import { submissionWindowCopy } from "../../src/features/staff-portal/submission-window-copy";
 import { researchCopy, reviewCopy } from "../../src/features/staff-portal/research-copy";
-import { emptyResearchSettings, type ResearchPayload, type ResearchPacket, type ResearchReviewSummary, type ResearchScorecard, type ResearchSettings, type ResearchSubmission } from "../../src/features/staff-portal/research-contract";
+import { emptyResearchSettings, type ResearchPayload, type ResearchPacket, type ResearchReviewSummary, type ResearchScorecard, type ResearchSettings, type ResearchSubmission, type ScientificQueueSubmission } from "../../src/features/staff-portal/research-contract";
+import { fixtureQueuePage } from "./helpers/science-queue";
 
 const actorId = "78000000-0000-4000-8000-000000000001", submissionId = "78000000-0000-4000-8000-000000000002", assignmentId = "78000000-0000-4000-8000-000000000003", decisionId = "78000000-0000-4000-8000-000000000004";
 const packet: ResearchPacket = { title: "Completed synthetic study", specialtyId: "internal_medicine", studyTypeId: "cross_sectional", analysisComplete: true, studyTypeOther: "", body: { background: "Synthetic background.", objectives: "Describe a synthetic result.", methods: "A synthetic method.", results: "Synthetic estimate 1.2 with an uncertainty interval of 1.0 to 1.4.", limitations: "Synthetic limitations.", conclusion: "Potential synthetic implications require further study." } };
@@ -52,7 +53,24 @@ async function fixture(page: Page, roles: Role[], options: { empty?: boolean; mi
   const reviewSummary: ResearchReviewSummary = options.completedPair
     ? completedPair()
     : options.completedReview ? { requiredReviews: 2, completedReviews: 1, meanScore: null, reviews: [{ assignmentId, submissionVersion: 1, rubricVersion: 1, total: 0, rubric, scorecard: { scores: rubric.map((r) => ({ criterionId: r.id, value: 1 })), comments: "Synthetic confidential review comment.", recommendation: "revise" } }] } : { requiredReviews: 2, completedReviews: 0, meanScore: null, reviews: [] };
-  const band = () => screening.investigation ? "investigation" : screening.status === "failed_final" ? "reject" : !screening.current ? "screening_required" : !screeningSettings.bands ? "settings_unset" : reviewSummary.completedReviews < (reviewSummary.requiredReviews ?? 2) ? "reviews_incomplete" : "poster";
+  const committeeReviewRequired = () => screening.current && ["submitted", "scientific_review"].includes(submission.status)
+    && reviewSummary.requiredReviews === 2 && reviewSummary.reviews.length === 2
+    && reviewSummary.reviews[0].scorecard.recommendation !== reviewSummary.reviews[1].scorecard.recommendation;
+  const band = (): NonNullable<ResearchSubmission["recommendedBand"]> => screening.investigation ? "investigation" : screening.status === "failed_final" ? "reject" : !screening.current ? "screening_required" : !screeningSettings.bands ? "settings_unset" : reviewSummary.completedReviews < (reviewSummary.requiredReviews ?? 2) ? "reviews_incomplete" : "poster";
+  const queueRow = (): ScientificQueueSubmission => {
+    const recommendedBand = band();
+    const stage = ((): ScientificQueueSubmission["workStage"] => {
+      if (!["submitted", "scientific_review"].includes(submission.status)) return "closed";
+      if (recommendedBand === "investigation" || recommendedBand === "screening_required") return "screening";
+      if (submission.decision?.state === "draft" && recommendedBand !== "reviews_incomplete") return "publication";
+      if (screening.status === "failed_final") return "decision";
+      if (screening.status !== "passed") return "screening";
+      if (!submission.packetReady) return "packet";
+      return committeeReviewRequired() || recommendedBand === "poster" ? "decision" : "reviews";
+    })();
+    const nextAction = recommendedBand === "investigation" ? "investigation" : stage === "decision" && committeeReviewRequired() ? "committee" : stage === "reviews" && submission.assignedCount < 2 ? "assign" : stage;
+    return { ...submission, screeningStatus: screening.status, recommendedBand, workStage: stage, nextAction, requiredReviews: reviewSummary.requiredReviews ?? 2 };
+  };
   await page.route("**/api/staff-portal**", async (route) => {
     const request = route.request(), url = new URL(request.url()), formToken = "synthetic-research-token";
     if (url.pathname === "/api/staff-portal/advisory") {
@@ -69,8 +87,9 @@ async function fixture(page: Page, roles: Role[], options: { empty?: boolean; mi
         case "screening-settings": return route.fulfill({ json: { state: "ready", screeningSettings, formToken } });
         case "settings": return route.fulfill({ json: settingsResult() });
         case "list": return route.fulfill({ json: { state: "ready", submissions: options.empty ? [] : [{ ...submission, screeningStatus: screening.status, recommendedBand: band() }], formToken } });
+        case "list-page": return route.fulfill({ json: { ...fixtureQueuePage(options.empty ? [] : [queueRow()], url.searchParams.get("stage") ?? "all", url.searchParams.get("query") ?? ""), formToken } });
         case "reviewers": return route.fulfill({ json: { state: "ready", reviewers: [{ id: actorId, name: "Synthetic Reviewer", affiliations: ["Other synthetic institution"], activeAssignments: 0 }], formToken } });
-        case "submission": return route.fulfill({ json: { state: "ready", submission: { id: submissionId, reference: submission.reference, status: submission.status, version: 1, wordCount: 30, document: packet, supervisor: { fullName: "Synthetic Private Supervisor", email: "supervisor@example.invalid", phone: "+966551234567" } }, packet: prepared, packetVersion: prepared ? 1 : 0, reviewSummary, screening, recommendedBand: band(), formToken } });
+        case "submission": return route.fulfill({ json: { state: "ready", submission: { id: submissionId, reference: submission.reference, status: submission.status, version: 1, wordCount: 30, document: packet, supervisor: { fullName: "Synthetic Private Supervisor", email: "supervisor@example.invalid", phone: "+966551234567" } }, packet: prepared, packetVersion: prepared ? 1 : 0, reviewSummary, screening, recommendedBand: band(), committeeReviewRequired: committeeReviewRequired(), formToken } });
         case "queue": return route.fulfill({ json: { state: "ready", oversight, ownAffiliations: affiliations, assignments: [{ id: assignmentId, reference: submission.reference, title: packet.title, status: reviewStatus, version: reviewVersion }], formToken } });
         case "packet": return route.fulfill({ json: { state: "ready", assignment: { id: assignmentId, version: reviewVersion, status: reviewStatus, submissionVersion: 1, rubricVersion: 1 }, packet, rubric, scorecard: oversight ? null : scorecard, studyTemplate: "research", reviewPolicy: { deadline: configured.reviewDeadline, ongoingPolicy: configured.ongoingPolicy, requiredReviews: 2, aggregationPolicy: configured.aggregationPolicy, notApplicablePolicy: configured.notApplicablePolicy }, formToken } });
       }
@@ -101,7 +120,7 @@ async function fixture(page: Page, roles: Role[], options: { empty?: boolean; mi
       }
       case "decision": submission = { ...submission, decision: { id: decisionId, outcome: payload.outcome, reason: payload.reason, instructions: payload.instructions, revisionDeadline: payload.revisionDeadline, state: "draft" } }; return route.fulfill({ json: { state: "prepared", decisionId, formToken } });
       case "batch": {
-        if (payload.stage === "prepare") return route.fulfill({ json: { state: "prepared", batchId: decisionId, count: 1, decisions: [{ id: decisionId, reference: submission.reference, outcome: submission.decision!.outcome, instructions: submission.decision!.instructions, revisionDeadline: submission.decision!.revisionDeadline }], formToken } });
+        if (payload.stage === "prepare") return route.fulfill({ json: { state: "prepared", batchId: payload.operationId, count: 1, emailState: "draft_held", decisions: [{ id: decisionId, reference: submission.reference, outcome: submission.decision!.outcome, instructions: submission.decision!.instructions, instructionsArabic: "تجد تفاصيل القرار في حساب المشارك.", revisionDeadline: submission.decision!.revisionDeadline }], formToken } });
         submission = { ...submission, status: "accepted", decision: { ...submission.decision!, state: "published" } }; return route.fulfill({ json: { state: "published", batchId: decisionId, count: 1, emailState: "draft_held", formToken } });
       }
       case "declare-affiliations": affiliations = payload.affiliations; return route.fulfill({ json: { state: "updated", formToken } });
@@ -290,8 +309,9 @@ for (const locale of ["en", "ar"] as const) {
     await workspace.getByRole("button", { name: copy.savePacket, exact: true }).click(); const preparedAction = f.actions.find((action) => action.action === "prepare-packet"); expect(preparedAction).not.toHaveProperty("packet.supervisor"); await expect(workspace.getByText(copy.packetReady)).toBeVisible(); await workspace.getByRole("button", { name: copy.autoAssign, exact: true }).click();
     const screening = screeningCopy[locale];
     await expect(workspace.getByRole("region", { name: copy.reviewResults, exact: true }).getByText(copy.quorumComplete, { exact: true })).toBeVisible();
+    await expect(workspace.getByRole("heading", { name: copy.committeeDecision, exact: true })).toBeVisible();
     await expect(workspace.getByRole("region", { name: screening.disagreement, exact: true }).getByText(screening.reviewOpinionsDiffer, { exact: true })).toBeVisible();
-    await workspace.getByLabel(copy.outcome, { exact: true }).selectOption("accept"); await workspace.getByLabel(copy.reason, { exact: true }).fill("Synthetic committee decision after review"); await workspace.getByLabel(copy.instructions, { exact: true }).fill("Synthetic accepted decision. Further details will follow."); await workspace.getByRole("button", { name: copy.saveDecision, exact: true }).click();
+    await workspace.getByLabel(copy.outcome, { exact: true }).selectOption("accept"); await workspace.getByLabel(copy.reason, { exact: true }).fill("Synthetic committee decision after review"); await workspace.getByLabel(copy.instructions, { exact: true }).fill("Synthetic accepted decision. Further details will follow."); await workspace.getByLabel(copy.instructionsArabic, { exact: true }).fill("تجد تفاصيل القرار في حساب المشارك."); await workspace.getByRole("button", { name: copy.saveDecision, exact: true }).click();
     await workspace.getByRole("checkbox", { name: `${copy.selectDecision} SYN-ABS-0001` }).check(); await workspace.getByRole("button", { name: copy.prepareBatch, exact: true }).click(); await expect(workspace.getByText(copy.batchWarning)).toBeVisible();
     const beforePublish = f.actions.filter((action) => action.action === "batch"); expect(beforePublish).toHaveLength(1); expect(beforePublish[0]).toMatchObject({ stage: "prepare" });
     await axe(page); await snapshot(page, `${locale}-science-batch-${testInfo.project.name}`); await workspace.getByRole("button", { name: copy.publishBatch, exact: true }).click(); await expect(workspace.getByText(copy.batchPublished)).toBeVisible();
@@ -306,7 +326,7 @@ for (const locale of ["en", "ar"] as const) {
     for (const r of rubric) await packetRegion.locator(`#score-${r.id}`).fill("3"); await packetRegion.getByText("Scoring anchors: Poor (1) to Excellent (4)", { exact: true }).first().click(); await expect(packetRegion.getByText(/Addresses an important clinical/)).toBeVisible(); await packetRegion.getByLabel(reviewCopy.comments, { exact: true }).fill("Synthetic ongoing-work review."); await packetRegion.getByLabel(reviewCopy.recommendation, { exact: true }).selectOption("revise"); await axe(page); await snapshot(page, `${locale}-review-scorecard-${testInfo.project.name}`);
     await packetRegion.getByRole("button", { name: reviewCopy.save, exact: true }).click(); await workspace.getByRole("button", { name: reviewCopy.open, exact: true }).click(); await expect(workspace.locator("#score-significance")).toHaveValue("3");
     await workspace.getByRole("button", { name: reviewCopy.submit, exact: true }).click(); expect(f.actions.filter((action) => action.action === "scorecard").map((action) => action.action === "scorecard" && action.submit)).toEqual([false, false, true]);
-    await workspace.getByRole("button", { name: reviewCopy.open, exact: true }).click(); await workspace.getByLabel(reviewCopy.responseReason).fill("Synthetic newly identified conflict"); await workspace.getByRole("button", { name: reviewCopy.conflict, exact: true }).click(); await expect(workspace.getByText("conflict", { exact: true })).toBeVisible();
+    await workspace.getByRole("button", { name: reviewCopy.open, exact: true }).click(); await workspace.getByLabel(reviewCopy.responseReason).fill("Synthetic newly identified conflict"); await workspace.getByRole("button", { name: reviewCopy.conflict, exact: true }).click(); await expect(workspace.getByText(reviewCopy.conflictRecorded, { exact: true })).toBeVisible(); await expect(workspace.getByText(reviewCopy.empty, { exact: true })).toBeVisible();
   });
   test(`${locale} science can inspect completed scores while incomplete quorum stays explicit`, async ({ page }, testInfo) => {
     await fixture(page, ["scientificAdministrator"], { completedReview: true }); await page.goto(`/${locale}/staff/science`); const workspace = page.getByTestId("science-workspace"); await workspace.getByRole("button", { name: copy.open, exact: true }).click();
@@ -326,6 +346,19 @@ for (const locale of ["en", "ar"] as const) {
     await page.goto(`/${locale}/staff/review`); const review = page.getByTestId("review-workspace"); await expect(review.getByText(reviewCopy.oversight, { exact: true })).toBeVisible(); await review.getByRole("button", { name: reviewCopy.open, exact: true }).click(); await expect(review.getByRole("button", { name: reviewCopy.submit, exact: true })).toHaveCount(0); await expect(review.getByRole("button", { name: reviewCopy.conflict, exact: true })).toHaveCount(0); expect(f.actions).toHaveLength(0); await axe(page);
   });
   test(`${locale} missing research RPC keeps the staff session and offers retry`, async ({ page }) => {
-    const f = await fixture(page, ["scientificAdministrator"], { missing: true }); await page.goto(`/${locale}/staff/science`); const workspace = page.getByTestId("science-workspace"); await expect(workspace.getByRole("alert")).toContainText(copy.errors["area-not-ready"]); await expect(page.getByTestId("staff-name")).toContainText("Synthetic Staff"); f.recover(); await workspace.getByRole("button", { name: copy.retry, exact: true }).click(); await expect(workspace.getByRole("button", { name: copy.open, exact: true })).toBeVisible(); await axe(page);
+    const f = await fixture(page, ["scientificAdministrator"], { missing: true });
+    await page.goto(`/${locale}/staff/science`);
+    const workspace = page.getByTestId("science-workspace");
+    const queue = workspace.getByRole("region", { name: copy.submissions });
+    await expect(queue.getByRole("alert")).toContainText(copy.errors["area-not-ready"]);
+    await expect(workspace.getByText(copy.setupUnavailable, { exact: true })).toBeVisible();
+    await expect(page.getByTestId("staff-name")).toContainText("Synthetic Staff");
+    f.recover();
+    await queue.getByRole("button", { name: copy.queueRefresh, exact: true }).click();
+    await expect(queue.getByRole("button", { name: copy.open, exact: true })).toBeVisible();
+    await expect(workspace.getByText(copy.setupUnavailable, { exact: true })).toBeVisible();
+    await workspace.getByRole("button", { name: copy.retry, exact: true }).click();
+    await expect(workspace.getByText(copy.setupUnavailable, { exact: true })).toHaveCount(0);
+    await axe(page);
   });
 }

@@ -37,6 +37,7 @@
 .abstract-author { display: grid; min-inline-size: 0; gap: 1rem; border: 1px solid #d2c7de; border-radius: .75rem; padding: 1.25rem; background: #f8f6fa; }
 .abstract-author > legend { padding-inline: .5rem; color: var(--color-purple); font-size: 1.05rem; line-height: 1.6; }
 .abstract-author p { margin: 0; line-height: 1.85; }
+.abstract-decision-instructions { white-space: pre-wrap; overflow-wrap: anywhere; }
 .abstract-consent { display: flex; align-items: flex-start; gap: .85rem; padding-block: 1rem; }
 .abstract-fields .abstract-consent input { inline-size: 1.25rem; block-size: 1.25rem; min-block-size: 1.25rem; flex: 0 0 auto; margin-block-start: .25rem; accent-color: var(--color-purple); padding: 0; }
 .abstract-word-count { position: sticky; inset-block-start: calc(var(--site-header-height, 6rem) + 1rem); z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; font-weight: 750; color: var(--color-purple); background: #eee8f4; border: 1px solid #b4a1c8; border-radius: .65rem; padding: 1rem 1.25rem; font-variant-numeric: tabular-nums; }

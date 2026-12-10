@@ -9,12 +9,16 @@ import { ProfileSubmissionGate } from "@/features/participant-accounts/profile-s
 import { AbstractRoadmap } from "@/features/research-competition/abstract-roadmap";
 import type { Locale } from "@/lib/i18n";
 import { ABSTRACT_BODY_KEYS, type AbstractDocument, type AbstractResponse, type AbstractSubmission } from "./contracts";
-import { abstractDocumentIssues, abstractDraftIssues, blankAbstractDocument, countAbstractWords, countWords, submissionChanceUsed } from "./validation";
+import { abstractDocumentIssues, abstractDraftIssues, abstractSubmissionProgress, blankAbstractDocument, countAbstractWords, countWords, submissionChanceUsed } from "./validation";
 import { abstractCopy } from "./copy";
 
 const suggested = { background: "40–50", objectives: "15–25", methods: "60–80", results: "80–100", limitations: "20–30", conclusion: "20–30" };
 
-export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial: AbstractResponse }) {
+export type AbstractWorkspaceTransport = (change?: { action: "save" | "finalize"; submissionId: string | null; expectedVersion: number;
+  document?: AbstractDocument; operationId: string; formToken: string }) => Promise<AbstractResponse>;
+
+export function AbstractWorkspace({ locale, initial, transport, sample }: { locale: Locale; initial: AbstractResponse;
+  transport?: AbstractWorkspaceTransport; sample?: { document: AbstractDocument; label: string } }) {
   const copy = abstractCopy[locale];
   const [result, setResult] = useState(initial), [current, setCurrent] = useState<AbstractSubmission | null>(null);
   const [document, setDocument] = useState<AbstractDocument | null>(null), [dirty, setDirty] = useState(false), [pending, setPending] = useState(false);
@@ -23,10 +27,15 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
   const editorHeading = useRef<HTMLHeadingElement>(null), focusEditor = useRef(false);
   const openWindow = result.state === "ready" && result.settings.windowState === "open" && (!result.window || result.window.state === "open");
   const busy = useRef(false), mounted = useRef(true), operation = useRef<{ payload: string; id: string } | null>(null);
-  const refresh = useCallback(() => fetch("/api/abstracts?locale=" + locale, { credentials: "same-origin", cache: "no-store" })
-    .then((response) => response.json() as Promise<AbstractResponse>).then((next) => { if (mounted.current) setResult(next); return next; })
-    .catch(() => { if (mounted.current) setMessage(copy.unavailable); }), [locale, copy.unavailable]);
-  useEffect(() => { mounted.current = true; if (initial.state === "denied") void refresh(); return () => { mounted.current = false; }; }, [initial.state, refresh]);
+  const request = useCallback<AbstractWorkspaceTransport>(async (change) => {
+    if (transport) return transport(change);
+    const response = await fetch("/api/abstracts?locale=" + locale, { credentials: "same-origin", cache: "no-store",
+      ...(change ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) } : {}) });
+    return response.json() as Promise<AbstractResponse>;
+  }, [locale, transport]);
+  const refresh = useCallback(() => request().then((next) => { if (mounted.current) setResult(next); return next; })
+    .catch(() => { if (mounted.current) setMessage(copy.unavailable); }), [request, copy.unavailable]);
+  useEffect(() => { mounted.current = true; if (initial.state === "denied" || transport) void refresh(); return () => { mounted.current = false; }; }, [initial.state, refresh, transport]);
   const save = useCallback(async (action: "save" | "finalize", showPreview = false) => {
     if (busy.current || result.state !== "ready" || !openWindow || !document) return;
     busy.current = true; setPending(true); setMessage("");
@@ -34,9 +43,7 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
       const payload = { action, submissionId: current?.id ?? null, expectedVersion: current?.version ?? 0, ...(action === "save" ? { document } : {}) };
       const fingerprint = JSON.stringify(payload);
       if (operation.current?.payload !== fingerprint) operation.current = { payload: fingerprint, id: crypto.randomUUID() };
-      const response = await fetch("/api/abstracts?locale=" + locale, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, operationId: operation.current.id, formToken: result.formToken }) });
-      const next = await response.json() as AbstractResponse;
+      const next = await request({ ...payload, operationId: operation.current.id, formToken: result.formToken });
       if (!mounted.current) return;
       if (next.state === "profile_incomplete") { setResult({ ...result, profileComplete: false }); return; }
       if (next.state === "presenter_ineligible") { setResult({ ...result, presenterEligible: false }); setMessage(copy.presenter_ineligible); return; }
@@ -57,7 +64,7 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
       } else { setAutosaveFailed(true); setMessage(copy[next.outcome ?? "invalid"]); }
     } catch { if (mounted.current) { setAutosaveFailed(true); setMessage(copy.unavailable); } }
     finally { busy.current = false; if (mounted.current) setPending(false); }
-  }, [copy, current, document, locale, openWindow, refresh, result]);
+  }, [copy, current, document, openWindow, refresh, request, result]);
   const words = document ? countAbstractWords(document.body) : 6, titleWords = countWords(document?.title ?? "");
   const draftInvalid = document ? abstractDraftIssues(document).length > 0 : false;
   useEffect(() => {
@@ -75,8 +82,8 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
     window.addEventListener("beforeunload", preventLoss); return () => window.removeEventListener("beforeunload", preventLoss);
   }, [dirty]);
   function edit(change: Partial<AbstractDocument>) { if (document) { setDocument({ ...document, ...change }); setDirty(true); setAutosaveFailed(false); setMessage(""); } }
-  function open(row: AbstractSubmission | null) {
-    let next = row?.document ?? blankAbstractDocument();
+  function open(row: AbstractSubmission | null, initialDocument?: AbstractDocument) {
+    let next = row?.document ?? initialDocument ?? blankAbstractDocument();
     if (openWindow && (!row || row.status === "draft" && row.finalizedAt === null) && result.state === "ready" && result.presenter) { const p = result.presenter; next = { ...next, presentingAuthorId: p.id, authors: [{ id: p.id, name: p.name, email: p.email, affiliations: [p.institution] }, ...next.authors.filter((author) => author.id !== next.presentingAuthorId && author.id !== p.id)] }; }
     focusEditor.current = true;
     setCurrent(row); setDocument(next); setDirty(false); setPreview(false); setMessage(""); setAutosaveFailed(false);
@@ -88,6 +95,7 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
     <div className="participant-account-actions">{result.state === "denied" ? <ButtonLink href={`/${locale}/sign-in`}>{copy.signIn}</ButtonLink> : null}<ButtonLink href={`/${locale}/my-msrc`} variant="secondary">{copy.back}</ButtonLink></div>
   </section>;
   const used = submissionChanceUsed(result.submissions), locked = current !== null && (current.finalizedAt !== null || current.status !== "draft");
+  const progress = current ? abstractSubmissionProgress(current) : null;
   const readOnly = locked || !openWindow;
   const showPreview = preview || readOnly;
   const readOnlyTitle = locked
@@ -106,6 +114,7 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
   const coauthors = document?.authors.filter((author) => author.id !== document.presentingAuthorId) ?? [];
   const presenter = document?.authors.find((author) => author.id === document.presentingAuthorId);
   const eligible = result.presenterEligible === true;
+  const arabicDecision = locale === "ar" ? current?.decision?.instructionsArabic : null;
   const wordCounter = <p className={`abstract-word-count${showPreview ? " abstract-count-static" : ""}${words > 350 ? " abstract-error" : ""}`} data-testid="abstract-word-count" aria-live="polite">{copy.words}: <bdi>{words} / 350</bdi></p>;
   return <div className="abstract-workspace" data-testid="abstract-workspace">
     {openWindow && result.profileComplete !== true ? <ProfileSubmissionGate locale={locale} /> : openWindow && !eligible ? <aside className="participant-account-card" data-testid="presenter-ineligible" aria-label={copy.presenter}><p role="status">{copy.presenter_ineligible}</p><ButtonLink href={`/${locale}/my-msrc#profile`}>{copy.editProfile}</ButtonLink></aside> : null}
@@ -120,7 +129,10 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
           <Button variant="secondary" disabled={pending || dirty} onClick={() => open(row)}>{submitted ? copy.viewSubmitted : editableDraft ? copy.edit : copy.viewDraft}</Button>
         </li>;
       })}</ul>}
-      {openWindow && !result.submissions.some((row) => row.status === "draft") && !used ? <Button disabled={pending || dirty} onClick={() => open(null)}>{copy.create}</Button> : null}
+      {openWindow && !result.submissions.some((row) => row.status === "draft") && !used ? <div className="participant-account-actions">
+        <Button disabled={pending || dirty} onClick={() => open(null)}>{copy.create}</Button>
+        {sample ? <Button variant="secondary" disabled={pending || dirty} onClick={() => open(null, sample.document)}>{sample.label}</Button> : null}
+      </div> : null}
       {used ? <p>{copy.submission_used}</p> : null}
     </section>
     {document ? <section className="participant-account-card abstract-editor" data-testid="abstract-editor">
@@ -130,7 +142,13 @@ export function AbstractWorkspace({ locale, initial }: { locale: Locale; initial
       {locked && current ? <>
         <p>{current.finalizedAt ? copy.locked : copy.historicalReadOnly}</p>
         {current.finalizedAt ? <p>{copy.submittedAt} <time dateTime={current.finalizedAt}>{formatWindowInstant(current.finalizedAt, locale)}</time></p> : null}
-        {current.decision ? <aside className="abstract-author" aria-label={copy.status[current.status]}><h3>{copy.status[current.status]}</h3><p dir="ltr" lang="en">{current.decision.instructions}</p></aside> : current.status === "submitted" || current.status === "administrative_review" || current.status === "scientific_review" ? <p>{copy.stageUpdates}</p> : null}
+        {current.decision ? <aside className="abstract-author" aria-label={copy.status[current.status]}><h3>{copy.status[current.status]}</h3>
+          {progress?.at && (progress.stage === "accepted" || progress.stage === "rejected") ? <p>{copy.decisionPublishedAt} <time dateTime={progress.at}>{formatWindowInstant(progress.at, locale)}</time></p> : null}
+          <p className="abstract-decision-instructions" dir={arabicDecision ? "rtl" : "ltr"} lang={arabicDecision ? "ar" : "en"}>{arabicDecision ?? current.decision.instructions}</p></aside> : progress ? <>
+          <h3>{copy.status[progress.stage]}</h3>
+          {progress.at && progress.stage !== "submitted" ? <p>{copy.stageStartedAt} <time dateTime={progress.at}>{formatWindowInstant(progress.at, locale)}</time></p> : null}
+          <p>{copy.stageUpdates}</p>
+        </> : null}
         <AbstractRoadmap locale={locale} currentStep={current.status === "scientific_review" ? 2 : current.status === "administrative_review" ? 1 : current.status === "final_material_received" ? 4 : current.status === "submitted" ? 0 : current.status === "withdrawn" ? undefined : 3} />
       </> : !openWindow && (dirty || current) ? <p>{dirty ? copy.changesAfterClose : copy.draftClosed}</p> : null}
       {showPreview ? wordCounter : null}

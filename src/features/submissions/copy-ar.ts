@@ -10,6 +10,7 @@ export const abstractArabic = {
   changesAfterClose: "انتهت فترة التقديم قبل حفظ هذه التغييرات.",
   unsavedDraft: "معاينة المسودة غير المحفوظة",
   deadline: "الموعد النهائي للتقديم", draftPreview: "معاينة المسودة", receipt: "الملخص المقدّم", submittedAt: "تاريخ التقديم",
+  stageStartedAt: "تاريخ بدء المرحلة الحالية", decisionPublishedAt: "تاريخ نشر القرار",
   historicalRecord: "ملخص مؤرشف", historicalReadOnly: "هذا الملخص المؤرشف متاح للقراءة فقط.",
   stageUpdates: "سيظهر القرار وأي خطوات تالية هنا بعد نشرها.",
   saved: "حُفظت المسودة", saving: "جارٍ الحفظ…", unsaved: "تغييرات غير محفوظة", save: "حفظ المسودة", preview: "الحفظ والمعاينة", editAgain: "العودة للتحرير",
@@ -43,5 +44,5 @@ export const abstractArabic = {
     supervisorName: "الاسم الكامل للمشرف", supervisorEmail: "البريد الإلكتروني للمشرف", ethics: "حالة الموافقة الأخلاقية", approval: "حاصلة على الموافقة", exempt: "معفاة", notRequired: "غير مطلوبة",
     committee: "اسم لجنة الأخلاقيات", reference: "مرجع الموافقة / الإعفاء", ethicsExplanation: "تفسير موجز", registration: "تسجيل التجربة / الدراسة", registered: "مسجلة", notApplicable: "لا ينطبق", registry: "اسم السجل", registrationNumber: "رقم التسجيل", conflicts: "إقرار تعارض المصالح", funding: "إقرار التمويل" },
   sections: { background: "الخلفية", objectives: "الأهداف", methods: "المنهجية", results: "النتائج", limitations: "القيود", conclusion: "الاستنتاج" },
-  status: { draft: "مسودة", submitted: "مقدّم", administrative_review: "المراجعة الإدارية", scientific_review: "المراجعة العلمية", revision_requested: "مطلوب تعديل", conditionally_accepted: "مقبول بشروط", accepted: "مقبول", rejected: "مرفوض", withdrawn: "منسحب", revision_expired: "انتهت مهلة التعديل", final_material_received: "استُلمت المواد النهائية" },
+  status: { draft: "مسودة", submitted: "تم الاستلام", administrative_review: "قيد الفحص الأولي", scientific_review: "قيد المراجعة العلمية", revision_requested: "مطلوب تعديل", conditionally_accepted: "مقبول بشروط", accepted: "مقبول", rejected: "مرفوض", withdrawn: "منسحب", revision_expired: "انتهت مهلة التعديل", final_material_received: "استُلمت المواد النهائية" },
 } as const;

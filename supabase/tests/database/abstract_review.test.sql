@@ -72,20 +72,37 @@ insert into msrc_abstracts.screening_settings(edition_key,version,bands,similari
  values('synthetic-abstracts',1,null,pg_temp.internal_similarity_policy(),null,pg_temp.registration_actor(9100),pg_temp.registration_session(9100));
 -- Explicitly distinguish the test corpus before finalization; screening must not waive identical text.
 update msrc_abstracts.submissions set document=jsonb_set(document,'{body}',jsonb_build_object('background','Cyanobacteria','objectives','Geothermal','methods','Cryogenic','results','Basaltic','limitations','Zeolites','conclusion','Bauxite')) where actor_id=pg_temp.registration_actor(9001);
-select is(public.msrc_abstracts_finalize('synthetic-abstracts',pg_temp.registration_claims(9001),(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),1,gen_random_uuid())->>'state','finalized','Policy-ready participant finalizes without evidence upload (ORG-070)');
+insert into abstract_result values('finalized-one',public.msrc_abstracts_finalize('synthetic-abstracts',pg_temp.registration_claims(9001),(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),1,gen_random_uuid()));
+select is((select value->>'state' from abstract_result where key='finalized-one'),'finalized','Policy-ready participant finalizes without evidence upload (ORG-070)');
+select ok((select value->'submission' from abstract_result where key='finalized-one') @>
+ jsonb_build_object('id',(select value#>>'{submission,id}' from abstract_result where key='one'),'version',1,'status','submitted','decision',null)
+ and (select value#>>'{submission,reference}' from abstract_result where key='finalized-one') like 'synthetic-abstracts-ABS-%'
+ and (select jsonb_typeof(value#>'{submission,finalizedAt}') from abstract_result where key='finalized-one')='string',
+ 'Finalization issues a reference and timestamp on the same draft');
+select is(public.msrc_abstracts_me('synthetic-abstracts',pg_temp.registration_claims(9001))->'submissions',
+ jsonb_build_array((select value->'submission' from abstract_result where key='finalized-one')),
+ 'Owner reads the issued receipt from the participant RPC');
 select is((select count(*) from msrc_abstracts.snapshots),1::bigint,'Finalization creates one immutable snapshot');
 select is((select count(*) from msrc_abstracts.authors),2::bigint,'Ordered authors retained with snapshot');
 select throws_ok($$update msrc_abstracts.snapshots set document='{}'::jsonb$$,'55000',null,'Finalized snapshot cannot mutate');
 select throws_ok($$delete from msrc_abstracts.authors$$,'55000',null,'Snapshot author records cannot disappear');
 select is(public.msrc_abstracts_save_draft('synthetic-abstracts',pg_temp.registration_claims(9001),(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),1,pg_temp.abstract_document(),gen_random_uuid())->>'state','submission_used','Finalized text cannot be edited');
 insert into abstract_result values('two',public.msrc_abstracts_save_draft('synthetic-abstracts',pg_temp.registration_claims(9002),null,0,pg_temp.abstract_document('SYNTHETIC-PI@example.invalid'),gen_random_uuid()));
-select is(public.msrc_abstracts_finalize('synthetic-abstracts',pg_temp.registration_claims(9002),(select (value->'submission'->>'id')::uuid from abstract_result where key='two'),1,gen_random_uuid())->>'state','finalized','A separate eligible participant has an independent submission chance');
+insert into abstract_result values('finalized-two',public.msrc_abstracts_finalize('synthetic-abstracts',pg_temp.registration_claims(9002),(select (value->'submission'->>'id')::uuid from abstract_result where key='two'),1,gen_random_uuid()));
+select is((select value->>'state' from abstract_result where key='finalized-two'),'finalized','A separate eligible participant has an independent submission chance');
 insert into abstract_result values('three',public.msrc_abstracts_save_draft('synthetic-abstracts',pg_temp.registration_claims(9003),null,0,pg_temp.abstract_document(),gen_random_uuid()));
 select is(public.msrc_abstracts_finalize('synthetic-abstracts',pg_temp.registration_claims(9003),(select (value->'submission'->>'id')::uuid from abstract_result where key='three'),1,gen_random_uuid())->>'state','finalized','Co-author identity does not limit a different participant');
 select is((select count(*) from msrc_abstracts.submissions where finalized_at is not null),3::bigint,'Each of three distinct participants may finalize once');
 
 select pg_temp.abstract_claims(9101);
 select pg_temp.confirm_screening((select (value->'submission'->>'id')::uuid from abstract_result where key='one'));
+select ok(public.msrc_staff_research_submission('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one')) @>
+ jsonb_build_object('submission',jsonb_build_object('reference',(select value#>>'{submission,reference}' from abstract_result where key='finalized-one')),
+ 'screening','{"status":"passed","current":true}'::jsonb),
+ 'Staff sees current screening for the reference issued to the owner');
+select is(public.msrc_abstracts_me('synthetic-abstracts',pg_temp.registration_claims(9001))->'submissions',
+ jsonb_build_array((select value->'submission' from abstract_result where key='finalized-one')),
+ 'Owner receipt preserves the reference and omits internal screening evidence');
 select ok(public.msrc_staff_research_submission('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one'))::text !~ 'Confidential ethics canary|ethicsExplanation|ethicsStatus','Science projection excludes confidential stage-one evidence');
 select is(public.msrc_staff_research_prepare_packet('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),1,pg_temp.abstract_packet()||'{"title":"Identity Canary Person"}'::jsonb,true)->>'state','invalid','Author identity in title blocks packet');
 select is(public.msrc_staff_research_prepare_packet('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),1,jsonb_set(pg_temp.abstract_packet(),'{body,background}','"Identity Canary Institute"'::jsonb),true)->>'state','invalid','Affiliation in body blocks packet');
@@ -102,6 +119,11 @@ select public.msrc_staff_research_declare_affiliations('synthetic-abstracts',arr
 select pg_temp.abstract_claims(9101);
 select is(public.msrc_staff_research_assign('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),pg_temp.registration_actor(9102))->>'state','coi','Normalized case and punctuation affiliation conflict blocks manual assignment');
 select is(public.msrc_staff_research_auto_assign('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one'))->>'count','2','Balanced auto assignment skips conflict and fills two reviewers');
+insert into abstract_result values('receipt-in-review',
+ (select value->'submission'||'{"status":"scientific_review"}'::jsonb from abstract_result where key='finalized-one'));
+select is(public.msrc_abstracts_me('synthetic-abstracts',pg_temp.registration_claims(9001))->'submissions',
+ jsonb_build_array((select value from abstract_result where key='receipt-in-review')),
+ 'Owner sees the same receipt enter scientific review after assignment');
 select is((select reviewer_id from msrc_abstracts.assignments where reviewer_id=pg_temp.registration_actor(9103) and submission_version=1),pg_temp.registration_actor(9103),'Eligible independent reviewer assigned');
 select is(public.msrc_staff_research_save_settings('synthetic-abstracts',1,pg_temp.screening_configuration()||(select jsonb_build_object('opensAt',configuration->'opensAt','closesAt',configuration->'closesAt') from msrc_abstracts.settings where edition_key='synthetic-abstracts'))->>'state','ready','Later settings receive a new immutable version without changing owner weights');
 select is(public.msrc_staff_research_assign('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),pg_temp.registration_actor(9103))->>'state','duplicate','Existing assignment cannot duplicate after rubric changes');
@@ -121,6 +143,9 @@ select is((select score_total from msrc_abstracts.assignments where reviewer_id=
 select pg_temp.abstract_claims(9105);
 select is(public.msrc_staff_research_scorecard('synthetic-abstracts',(select id from msrc_abstracts.assignments where reviewer_id=pg_temp.registration_actor(9105) and submission_version=1),1,pg_temp.owner_scorecard(3)||'{"recommendation":"reject"}'::jsonb,true)->>'state','updated','Second reviewer independently recommends rejection');
 select pg_temp.abstract_claims(9101);
+select ok(public.msrc_staff_research_submission('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one')) @>
+ '{"reviewSummary":{"requiredReviews":2,"completedReviews":2}}'::jsonb,
+ 'Staff sees two completed eligible reviews for the owner receipt');
 insert into abstract_result values('stale-decision',public.msrc_staff_research_decision('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),1,'accept','Committee reviewed original scorecard','Synthetic acceptance',null));
 select is((select value->>'state' from abstract_result where key='stale-decision'),'prepared','Decision preparation freezes the eligible completed scorecard basis');
 select is((select (select b->>'scorecardVersion' from jsonb_array_elements(review_basis->'completed') b where b->>'assignmentId'=(select id::text from msrc_abstracts.assignments where reviewer_id=pg_temp.registration_actor(9103) and submission_version=1)) from msrc_abstracts.decisions where id=(select (value->>'decisionId')::uuid from abstract_result where key='stale-decision')),'3','Decision stores immutable component version reference');
@@ -146,12 +171,21 @@ insert into msrc_abstracts.batches(id,edition_key,decision_ids,actor_id)
 select is(public.msrc_staff_research_batch('synthetic-abstracts',array['e7900000-0000-4000-8000-000000000099'::uuid],'e7900000-0000-4000-8000-000000000098','publish')->>'state','locked','An existing unpublished revision cannot be released');
 insert into abstract_result values('decision',public.msrc_staff_research_decision('synthetic-abstracts',(select (value->'submission'->>'id')::uuid from abstract_result where key='one'),1,'accept','Committee rationale','Applicant instructions',null));
 select is((select value->>'state' from abstract_result where key='decision'),'prepared','Committee records its unpublished decision directly after two split reviews');
-select is((select msrc_abstracts.projection(s)->'decision' from msrc_abstracts.submissions s where actor_id=pg_temp.registration_actor(9001)),'null'::jsonb,'Prepared decision never appears in participant projection');
 select is((select count(*) from msrc_outbox.messages where template_key='abstract_decision'),0::bigint,'Prepared decision sends no message');
 select is(public.msrc_staff_research_batch('synthetic-abstracts',array[(select (value->>'decisionId')::uuid from abstract_result where key='decision')],'e7900000-0000-4000-8000-000000000010','publish')->>'state','preview_required','Explicit immutable batch preview required before publish');
 select is(public.msrc_staff_research_batch('synthetic-abstracts',array[(select (value->>'decisionId')::uuid from abstract_result where key='decision')],'e7900000-0000-4000-8000-000000000010','prepare')->>'state','prepared','Batch preview prepares affected outcomes');
+select is(public.msrc_abstracts_me('synthetic-abstracts',pg_temp.registration_claims(9001))->'submissions',
+ jsonb_build_array((select value from abstract_result where key='receipt-in-review')),
+ 'After both reviews and batch preview the owner still sees no decision or reviewer details');
 select is(public.msrc_staff_research_batch('synthetic-abstracts',array[(select (value->>'decisionId')::uuid from abstract_result where key='decision')],'e7900000-0000-4000-8000-000000000010','publish')->>'state','published','Explicit publication after two split reviews changes dashboard and held outbox');
 select is(public.msrc_staff_research_batch('synthetic-abstracts',array[(select (value->>'decisionId')::uuid from abstract_result where key='decision')],'e7900000-0000-4000-8000-000000000010','publish')->>'state','published','Published batch retry is idempotent');
+select is(public.msrc_abstracts_me('synthetic-abstracts',pg_temp.registration_claims(9001))->'submissions',
+ jsonb_build_array((select value||'{"status":"accepted","decision":{"outcome":"accept","instructions":"Applicant instructions","revisionDeadline":null,"permittedFields":[]}}'::jsonb
+ from abstract_result where key='receipt-in-review')),
+ 'Published outcome and applicant instructions appear on the same immutable owner receipt');
+select is(public.msrc_abstracts_me('synthetic-abstracts',pg_temp.registration_claims(9002))->'submissions',
+ jsonb_build_array((select value->'submission' from abstract_result where key='finalized-two')),
+ 'Another participant sees only their own receipt and cannot see the published outcome');
 select pg_temp.abstract_claims(9103);
 select is(public.msrc_staff_research_review_response('synthetic-abstracts',(select id from msrc_abstracts.assignments where reviewer_id=pg_temp.registration_actor(9103) and submission_version=1),'decline','Synthetic late response')->>'state','locked','Published outcome prevents a late review decline from changing its valid quorum');
 select pg_temp.abstract_claims(9101);
