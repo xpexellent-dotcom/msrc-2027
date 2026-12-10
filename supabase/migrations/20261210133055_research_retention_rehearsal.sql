@@ -27,6 +27,7 @@ declare
  submissions jsonb;
  certificates jsonb;
  archive jsonb;
+ storage_objects regclass:=to_regclass('storage.objects');
  storage_metadata jsonb;
 begin
  if inventory->>'state'<>'preview' then return inventory;end if;
@@ -94,10 +95,14 @@ begin
   'publicSettingEnabled',exists(select 1 from msrc_research_archive.settings s where s.edition_key=target_edition and s.enabled and s.public_enabled)
  ) into archive from records;
 
- if to_regclass('storage.objects') is not null then
+ if storage_objects is not null and (
+  select count(*)=4 from pg_catalog.pg_attribute a where a.attrelid=storage_objects and not a.attisdropped
+  and ((a.attname='id' and a.atttypid='uuid'::regtype)
+   or (a.attname in('bucket_id','name','version') and a.atttypid in('text'::regtype,'varchar'::regtype)))
+ ) then
   -- Inspect scoped metadata even for reservations without an upload receipt.
   -- The bucket is shared across editions and an unlinked path cannot be attributed to one.
-  execute $storage$
+  execute format($storage$
    with requests as (
     select r.id from msrc_research_event.material_requests r
     join msrc_research_event.allocations a on a.id=r.allocation_id
@@ -107,7 +112,7 @@ begin
     join msrc_research_event.material_files f on f.request_id=r.id
     left join msrc_research_event.material_receipts receipt on receipt.file_id=f.id
    ), paths as (
-    select o.id,o.version::text,o.name from storage.objects o
+    select o.id,o.version::text,o.name from %s o
     where o.bucket_id='msrc-research-final-materials' and (
      exists(select 1 from requests r where r.id::text=split_part(o.name,'/',1))
      or exists(select 1 from files f where f.object_path=o.name)
@@ -121,7 +126,7 @@ begin
      where f.object_id is not null and (o.id,o.version) is distinct from (f.object_id,f.object_version)),
     'knownRequestPathsWithoutReservation',(select count(*) from paths o where not exists(select 1 from files f where f.object_path=o.name))
    )
-  $storage$ into storage_metadata using target_edition;
+  $storage$,storage_objects) into storage_metadata using target_edition;
  end if;
 
  return jsonb_build_object(

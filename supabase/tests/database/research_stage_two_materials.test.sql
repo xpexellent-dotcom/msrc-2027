@@ -22,8 +22,11 @@ insert into msrc_research_event.settings(edition_key,version,configuration,enabl
 insert into msrc_research_event.settings_versions values('msrc-2027',1,msrc_research_event.defaults());
 
 -- PostgreSQL without Supabase Storage uses only the narrow read contract.
+-- An Auth-only runner may already provide the identity columns on objects.
 create table if not exists storage.buckets(id text primary key,name text not null,public boolean not null);
-create table if not exists storage.objects(id uuid primary key,bucket_id text not null,name text not null,version text,metadata jsonb);
+create table if not exists storage.objects(id uuid primary key);
+alter table storage.objects add column if not exists bucket_id text,add column if not exists name text,
+ add column if not exists version text,add column if not exists metadata jsonb;
 insert into storage.buckets(id,name,public)
  values('msrc-research-final-materials','msrc-research-final-materials',false) on conflict(id) do nothing;
 

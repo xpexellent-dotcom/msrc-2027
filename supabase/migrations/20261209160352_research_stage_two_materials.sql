@@ -93,28 +93,34 @@ create function msrc_research_event.material_mime(format text) returns text
 $$;
 create function msrc_research_event.material_ready(edition text) returns boolean
  language plpgsql stable security invoker set search_path='' as $$
-declare bucket_ready boolean;
+declare
+ storage_buckets regclass:=to_regclass('storage.buckets');
+ bucket_ready boolean;
 begin
- if to_regclass('storage.objects') is null or to_regclass('storage.buckets') is null or not exists(
+ if storage_buckets is null or to_regclass('storage.objects') is null or not exists(
   select 1 from msrc_research_event.material_settings m join msrc_research_event.settings s on s.edition_key=m.edition_key
   where m.edition_key=edition and m.files_ready and s.enabled and s.evidence_ready) then return false;end if;
- execute $query$select exists(select 1 from storage.buckets
-  where id='msrc-research-final-materials' and not public)$query$ into bucket_ready;
+ -- Some local stacks omit Storage. Resolve its relation before planning the query.
+ execute format($query$select exists(select 1 from %s
+  where id='msrc-research-final-materials' and not public)$query$,storage_buckets) into bucket_ready;
  return bucket_ready;
 end;
 $$;
 create function msrc_research_event.material_object(f msrc_research_event.material_files) returns jsonb
  language plpgsql stable security invoker set search_path='' as $$
-declare result jsonb;
+declare
+ storage_objects regclass:=to_regclass('storage.objects');
+ storage_buckets regclass:=to_regclass('storage.buckets');
+ result jsonb;
 begin
- if f.id is null or to_regclass('storage.objects') is null or to_regclass('storage.buckets') is null then return null;end if;
+ if f.id is null or storage_objects is null or storage_buckets is null then return null;end if;
  -- Storage metadata is read-only here. A reservation binds a generated object
  -- name, exact MIME and size, and a receipt additionally binds its ID/version.
- execute $query$select jsonb_build_object('id',o.id,'version',o.version::text)
-  from storage.objects o join storage.buckets b on b.id=o.bucket_id
+ execute format($query$select jsonb_build_object('id',o.id,'version',o.version::text)
+  from %s o join %s b on b.id=o.bucket_id
   where o.bucket_id='msrc-research-final-materials' and not b.public and o.name=$1
   and o.id is not null and nullif(o.version::text,'') is not null
-  and o.metadata->>'size'=$2 and o.metadata->>'mimetype'=$3$query$
+  and o.metadata->>'size'=$2 and o.metadata->>'mimetype'=$3$query$,storage_objects,storage_buckets)
  into result using f.object_path,f.byte_size::text,f.mime;
  return result;
 end$$;

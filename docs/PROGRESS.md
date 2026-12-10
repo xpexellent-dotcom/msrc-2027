@@ -24,11 +24,16 @@
   full migration chain in disposable PostgreSQL 17.12 with synthetic Supabase
   service stubs. Dedicated archive and retention suites also passed in
   PGlite. Docker-backed local Supabase was unavailable.
-- All 5,965 unit tests and 110 research browser tests passed. Eight browser
-  cases exercised research certificate corrections across desktop and mobile.
+- All 5,965 unit tests and 114 research browser tests passed. Eight browser
+  cases exercised research certificate corrections and four checked scoped
+  archive access, consent and withdrawal across desktop and mobile.
   A separate Playwright check finalized a sample in the local preview in
   English on desktop and Arabic on mobile, found it in the staff queue and
-  opened screening with zero operational API writes.
+  opened screening with zero operational API writes. The eight decision
+  release and 28 ordinary certificate and survey browser cases also passed.
+- The native database checker found optional Storage references when Storage
+  was disabled. The queries now resolve the relations through the catalog.
+  Additional PostgreSQL runs verified the disabled and legacy Storage cases.
 - PR #169 includes a protected branch preview with open synthetic intake
   and a Scientific Administration view. The demo uses the application form
   and queue, holds the sample in the browser and simulates review outcomes

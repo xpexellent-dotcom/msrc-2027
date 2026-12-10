@@ -210,7 +210,7 @@ begin
 end $$;
 
 create function public.msrc_research_archive_public(edition_key text) returns jsonb
- language plpgsql stable security definer set search_path='' as $$
+ language plpgsql volatile security definer set search_path='' as $$
 #variable_conflict use_variable
 begin
  perform msrc_registration.server_only();
