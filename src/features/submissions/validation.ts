@@ -1,7 +1,8 @@
 import { ABSTRACT_SPECIALTIES, ABSTRACT_STUDY_TYPES } from "@/content/abstract-taxonomy";
 import { isProfilePhone } from "@/features/participant-accounts/profile-contract";
-import { ABSTRACT_BODY_KEYS, type AbstractDocument, type AbstractSettings, type AbstractSubmission, type AbstractStatus } from "./contracts";
+import { ABSTRACT_BODY_KEYS, ABSTRACT_PROGRESS_STAGES, type AbstractDocument, type AbstractProgress, type AbstractProgressStage, type AbstractSettings, type AbstractSubmission, type AbstractStatus } from "./contracts";
 import { ABSTRACT_LETTER_OR_NUMBER, ABSTRACT_WHITESPACE } from "./word-ranges";
+import { isArabicDecisionInstructions } from "./decision-instructions";
 
 export const ABSTRACT_PAYLOAD_BYTES = 256 * 1024;
 export const ABSTRACT_WORD_LIMIT = 350;
@@ -11,6 +12,8 @@ export const abstractRecord = (value: unknown): Record<string, unknown> | null =
 const keys = (value: Record<string, unknown>, expected: string[]) => Object.keys(value).sort().join(",") === [...expected].sort().join(",");
 const text = (value: unknown): value is string => typeof value === "string" && !value.includes("\u0000");
 const date = (value: unknown): value is string | null => value === null || typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value) && Number.isFinite(Date.parse(value));
+const progressDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)
+  && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 const email = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 export function countWords(value: string): number { return value.split(ABSTRACT_WHITESPACE).filter((token) => ABSTRACT_LETTER_OR_NUMBER.test(token)).length; }
 /** ORG-068: all six fixed headings count, including in an otherwise empty draft. */
@@ -118,16 +121,35 @@ export function abstractSettingsProjection(value: unknown): AbstractSettings | n
 export function abstractSubmissionProjection(value: unknown): AbstractSubmission | null {
   const data = abstractRecord(value);
   const statuses: AbstractStatus[] = ["draft", "submitted", "administrative_review", "scientific_review", "revision_requested", "conditionally_accepted", "accepted", "rejected", "withdrawn", "revision_expired", "final_material_received"];
-  if (!data || !keys(data, ["id", "reference", "status", "version", "document", "wordCount", "finalizedAt", "decision"]) || typeof data.id !== "string" || !uuid.test(data.id)
+  if (!data) return null;
+  const hasProgressDate = Object.hasOwn(data, "stageUpdatedAt");
+  const fields = ["id", "reference", "status", "version", "document", "wordCount", "finalizedAt", "decision"];
+  if (hasProgressDate) fields.push("stageUpdatedAt");
+  if (!keys(data, fields) || typeof data.id !== "string" || !uuid.test(data.id)
     || data.reference !== null && !text(data.reference) || !statuses.includes(data.status as AbstractStatus) || !Number.isSafeInteger(data.version) || Number(data.version) < 1
     || !date(data.finalizedAt) || !Number.isSafeInteger(data.wordCount) || Number(data.wordCount) < 0) return null;
+  if (hasProgressDate && (!progressDate(data.stageUpdatedAt) || !data.finalizedAt
+    || Date.parse(data.stageUpdatedAt) < Date.parse(data.finalizedAt) || !ABSTRACT_PROGRESS_STAGES.includes(data.status as AbstractProgressStage))) return null;
   const document = projectAbstractDocument(data.document);
   const legacy = abstractRecord(data.document)?.completionStatus !== undefined;
   if (!document || countAbstractWords(document.body) !== data.wordCount && !(legacy && countAbstractWords(document.body) - 6 === data.wordCount)) return null;
   const decision = abstractRecord(data.decision);
-  if (data.decision !== null && (!decision || !keys(decision, ["outcome", "instructions", "revisionDeadline", "permittedFields"])
+  const decisionFields = ["outcome", "instructions", "revisionDeadline", "permittedFields"];
+  if (decision && Object.hasOwn(decision, "instructionsArabic")) decisionFields.push("instructionsArabic");
+  if (data.decision !== null && (!decision || !keys(decision, decisionFields)
     || !["accept", "reject", "revise"].includes(String(decision.outcome)) || !text(decision.instructions) || !date(decision.revisionDeadline)
+    || decision.instructionsArabic != null && !isArabicDecisionInstructions(decision.instructions, decision.instructionsArabic)
     || !Array.isArray(decision.permittedFields) || !decision.permittedFields.every((field) => ["title", "body", "keywords"].includes(String(field)))
     || decision.outcome === "revise" && decision.revisionDeadline === null)) return null;
+  if (hasProgressDate && (data.status === "accepted" && decision?.outcome !== "accept"
+    || data.status === "rejected" && decision?.outcome !== "reject")) return null;
   return { ...data, document, wordCount: countAbstractWords(document.body) } as AbstractSubmission;
+}
+
+export function abstractSubmissionProgress(row: AbstractSubmission): AbstractProgress | null {
+  const stage = row.status as AbstractProgressStage;
+  if (!row.reference || !row.finalizedAt || !ABSTRACT_PROGRESS_STAGES.includes(stage)
+    || stage === "accepted" && row.decision?.outcome !== "accept"
+    || stage === "rejected" && row.decision?.outcome !== "reject") return null;
+  return { reference: row.reference, stage, at: row.stageUpdatedAt ?? (stage === "submitted" ? new Date(row.finalizedAt).toISOString() : null) };
 }

@@ -30,6 +30,7 @@ function request(body?: Record<string, unknown>, signedIn = true, extraHeaders: 
     ...(body ? { origin, "Content-Type": "application/json" } : {}), ...extraHeaders }, body: body ? JSON.stringify({ operationId, formToken: staffFormToken(config, origin, now), ...body }) : undefined });
 }
 const handle = (input: Request) => createCertificateStaffHandler({ readiness: () => ({ state: "ready", config }), backend: () => backend, now: () => now, generate: generation })(input);
+const research = (input: Request) => createCertificateStaffHandler({ readiness: () => ({ state: "ready", config }), backend: () => backend, now: () => now, generate: generation, research: true })(input);
 beforeEach(() => {
   vi.stubEnv("CERTIFICATES_ENABLED", "true"); roles = ["registrationWorkshopAdministrator"]; satisfied = true;
   generation = vi.fn(async () => ({ state: "updated" as const, issued: 1 }));
@@ -41,6 +42,67 @@ beforeEach(() => {
     if (name === "msrc_staff_profile") return { schemaVersion: 1, actorId, name: "Synthetic Certificate Admin", roles, session: persisted() };
     const result = replies[name]; if (result instanceof Error) throw result; return result ?? null;
   }), identity: vi.fn(async () => actorId), refresh: vi.fn(async () => native), logout: vi.fn(async () => true) } as unknown as StaffBackend;
+});
+
+describe("CRT-03/04 research-role release authority", () => {
+  it("allows Scientific Administrators to record exact presenter evidence but reserves batch release for Super Admins", async () => {
+    roles = ["scientificAdministrator"];
+    replies.msrc_staff_research_certificates = { state: "updated" };
+    const payload = { role: "research_presenter", actorId, expectedSignOffVersion: 0, submissionId: templateId, expectedVersion: 2, allocationId: correctionId, evidence: "Synthetic delivery sign-off" };
+    expect((await research(request({ action: "sign_off", payload }))).status).toBe(200);
+    expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_certificates", { edition_key: config.editionKey, action: "sign_off", payload, operation_id: operationId }, accessToken);
+    expect((await research(request({ action: "sign_off", payload: { ...payload, overrideAttendance: true } }))).status).toBe(400);
+    expect((await research(request({ action: "release_batch", payload: { batchId: operationId } }))).status).toBe(403);
+    expect(generation).not.toHaveBeenCalled();
+  });
+  it("starts durable generation only after a batch commits and keeps stale publication blocked", async () => {
+    roles = ["superAdmin"];
+    const release = { action: "release_batch", payload: { batchId: operationId } };
+    replies.msrc_staff_research_certificates = { state: "conflict" };
+    expect((await research(request(release))).status).toBe(409);
+    expect(generation).not.toHaveBeenCalled();
+    replies.msrc_staff_research_certificates = { state: "released", batchId: operationId, count: 1 };
+    expect((await research(request(release))).status).toBe(200);
+    expect(generation).toHaveBeenCalledOnce();
+  });
+  it("isolates the exact reviewer session from the private candidate list and uses service claims for a download", async () => {
+    roles = ["abstractReviewer"];
+    expect((await research(request())).status).toBe(403);
+    replies.msrc_staff_research_certificate_me = { state: "ready", entries: [{ role: "research_reviewer", eligibility: "issued", reasons: [], certificate: { id: templateId, status: "issued" } }] };
+    expect((await research(request(undefined, true, {}, "?view=me"))).status).toBe(200);
+    expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_certificate_me", { edition_key: config.editionKey }, accessToken);
+    replies.msrc_research_certificate_download = { state: "ready", pdfBase64: Buffer.from("%PDF-1.7\nsynthetic").toString("base64") };
+    expect((await research(request(undefined, true, {}, "?certificateId=" + templateId))).headers.get("content-type")).toBe("application/pdf");
+    expect(backend.rpc).toHaveBeenCalledWith("msrc_research_certificate_download", { edition_key: config.editionKey, session_claims: expect.objectContaining({ sub: actorId, session_id: sessionId }), certificate_id: templateId });
+  });
+  it("lets only authenticated reviewers request their own correction through the dedicated RPC", async () => {
+    const body = { action: "request_correction", payload: { certificateId: templateId, requestedName: "Corrected Reviewer" } };
+    roles = ["facultyJudge"];
+    expect((await research(request(body))).status).toBe(403);
+    roles = ["abstractReviewer"];
+    replies.msrc_staff_research_certificate_request = { state: "saved" };
+    expect((await research(request(body))).status).toBe(200);
+    expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_certificate_request", {
+      edition_key: config.editionKey, certificate_id: templateId, requested_name: "Corrected Reviewer", operation_id: operationId,
+    }, accessToken);
+    expect(generation).not.toHaveBeenCalled();
+  });
+  it("requires Super Admin and starts generation only after approved correction", async () => {
+    const payload = { correctionId, reason: "Verified name evidence" };
+    roles = ["scientificAdministrator"];
+    expect((await research(request({ action: "approve_correction", payload }))).status).toBe(403);
+    expect(backend.rpc).not.toHaveBeenCalledWith("msrc_staff_research_certificate_correction", expect.anything(), expect.anything());
+    roles = ["superAdmin"];
+    replies.msrc_staff_research_certificate_correction = { state: "rejected" };
+    expect((await research(request({ action: "reject_correction", payload }))).status).toBe(200);
+    expect(generation).not.toHaveBeenCalled();
+    replies.msrc_staff_research_certificate_correction = { state: "approved" };
+    expect((await research(request({ action: "approve_correction", payload }))).status).toBe(200);
+    expect(backend.rpc).toHaveBeenCalledWith("msrc_staff_research_certificate_correction", {
+      edition_key: config.editionKey, action: "approve_correction", correction_id: correctionId, reason: payload.reason, operation_id: operationId,
+    }, accessToken);
+    expect(generation).toHaveBeenCalledOnce();
+  });
 });
 
 describe("ENG-075 certificate staff server authority", () => {

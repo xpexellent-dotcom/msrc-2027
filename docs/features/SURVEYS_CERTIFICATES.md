@@ -28,10 +28,11 @@ code and leave the original publicly marked replaced. Managers can prepare
 surveys, view evidence, revoke and reject corrections; Super Admins approve
 template/signature, release and correction reissue.
 
-Presenter, reviewer, speaker, organizer, hackathon and 3MT certificates are an
-explicit extension point, requiring their own approved evidence and release
-rules. They cannot be inserted as a third ordinary kind. There is no hours field,
-one-day ordinary variant, CME wording or accreditation entitlement.
+Research presenter and abstract reviewer certificates use separate role evidence,
+staff sign-off, templates, approval batches and owner access. They reuse private
+PDF generation and verification. Each role starts closed and requires organizer
+approval. Speaker, organizer, hackathon and 3MT certificates require their own
+approved workflows. [Research-role workflow](abstract-workflow-operations.md#research-role-certificates-and-access-closeout)
 
 ## S2 feedback boundary and remaining privacy review
 

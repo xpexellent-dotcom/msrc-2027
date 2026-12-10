@@ -48,15 +48,22 @@ export function createResearchParticipantHandler(dependencies: { readiness?: () 
         if (dependencies.observeOnly) return reply({ state: "invalid_input" }, 405);
         let body: Record<string, unknown> | null;
         try { body = record(await readParticipantJson(request)); } catch { return reply({ state: "invalid_input" }, 400); }
-        if (!body || Object.keys(body).sort().join(",") !== "action,awardId,details,formToken,operationId" || body.action !== "supervisor"
-          || typeof body.awardId !== "string" || !participantUuid.test(body.awardId) || typeof body.operationId !== "string" || !participantUuid.test(body.operationId)
+        if (!body || typeof body.operationId !== "string" || !participantUuid.test(body.operationId)
           || !readResearchParticipantFormToken(config, body.formToken, origin, session.actorId, session.sessionId, now)) return reply({ state: "invalid_input" }, 400);
-        const details = decodeWinnerSupervisor(body.details); if (!details || !details.confirmed) return reply({ state: "invalid_input" }, 400);
         if (!enabled()) return reply({ state: "closed" }, 503);
-        const result = await backend.rpc("msrc_research_event_supervisor", { ...args, award_id: body.awardId, details, operation_id: body.operationId });
+        const fields = Object.keys(body).sort().join(",");
+        let result: unknown;
+        if (body.action === "supervisor" && fields === "action,awardId,details,formToken,operationId" && typeof body.awardId === "string" && participantUuid.test(body.awardId)) {
+          const details = decodeWinnerSupervisor(body.details);
+          if (!details?.confirmed) return reply({ state: "invalid_input" }, 400);
+          result = await backend.rpc("msrc_research_event_supervisor", { ...args, award_id: body.awardId, details, operation_id: body.operationId });
+        } else if (body.action === "presenter_rsvp" && fields === "action,allocationId,formToken,operationId,response" && typeof body.allocationId === "string" && participantUuid.test(body.allocationId)
+          && (body.response === "confirm" || body.response === "decline")) {
+          result = await backend.rpc("msrc_research_event_presenter_response", { ...args, allocation_id: body.allocationId, response: body.response, operation_id: body.operationId });
+        } else return reply({ state: "invalid_input" }, 400);
         const refused = gate(result); if (refused) return refused;
         const state = record(result)?.state;
-        if (!["saved", "conflict", "invalid", "locked", "not_found"].includes(String(state))) return reply({ state: "unavailable" }, 503);
+        if (!["saved", "conflict", "invalid", "locked", "not_found", "expired"].includes(String(state))) return reply({ state: "unavailable" }, 503);
         outcome = state as typeof outcome;
       }
       if (!enabled()) return reply({ state: "closed" }, 503);

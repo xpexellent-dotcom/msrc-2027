@@ -1,4 +1,4 @@
-// SEC-01/06, ENG-045. Only the media document can upload to scoped Storage URLs.
+// SEC-01/06, ENG-045. Private upload origins are scoped to the relevant documents.
 export function privateContentSecurityPolicy(nonce: string, development: boolean, storageOrigin?: string): string {
   const uploadOrigin = ["http://127.0.0.1:3220", "http://127.0.0.1:3218"].includes(storageOrigin ?? "") || /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(storageOrigin ?? "") ? storageOrigin : undefined;
   return [
@@ -35,10 +35,18 @@ export function isPrivatePage(pathname: string): boolean {
 }
 
 export function isCompetitionEntryPage(pathname: string): boolean { return /^\/(en|ar)\/entries\/?$/.test(decodedPagePath(pathname)); }
-export function competitionUploadOrigin(env: Readonly<Record<string, string | undefined>>): string | undefined {
-  if (env.COMPETITIONS_ENABLED !== "true" || env.PARTICIPANT_ACCOUNTS_ENABLED !== "true") return undefined;
+export function isResearchMaterialsPage(pathname: string): boolean { return /^\/(en|ar)\/my-msrc\/research\/?$/.test(decodedPagePath(pathname)); }
+
+function participantUploadOrigin(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  if (env.PARTICIPANT_ACCOUNTS_ENABLED !== "true") return undefined;
   if (env.PARTICIPANT_ACCOUNTS_TEST_MODE === "true") return !env.VERCEL && !env.VERCEL_ENV && env.PARTICIPANT_SUPABASE_URL === "http://127.0.0.1:3218" ? env.PARTICIPANT_SUPABASE_URL : undefined;
   return env.VERCEL === "1" && env.VERCEL_ENV === "production" && env.PARTICIPANT_SUPABASE_URL === "https://ecemjggwlzqpjcwmchrl.supabase.co" ? env.PARTICIPANT_SUPABASE_URL : undefined;
+}
+export function competitionUploadOrigin(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  return env.COMPETITIONS_ENABLED === "true" ? participantUploadOrigin(env) : undefined;
+}
+export function researchMaterialsUploadOrigin(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  return env.RESEARCH_JUDGING_ENABLED === "true" && env.RESEARCH_FINAL_MATERIALS_ENABLED === "true" ? participantUploadOrigin(env) : undefined;
 }
 
 /** Camera policy is document-scoped, so scanner transitions must install a fresh document. */

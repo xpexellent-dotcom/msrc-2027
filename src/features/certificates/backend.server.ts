@@ -9,7 +9,8 @@ export class CertificateRpcMissingError extends Error {
 export type CertificateDatabase = { databaseUrl: string; databaseKey: string };
 /** Service-only transport. No session bearer, response body or request parameters are logged. */
 export async function certificateRpc(config: CertificateDatabase, name: string, args: Record<string, unknown>): Promise<unknown> {
-  if (!/^msrc_certificates_(participant_read|participant_manage|download|verify|generation_claim|generation_finish)$/.test(name)) throw new Error("Unknown certificate operation");
+  if (!/^msrc_certificates_(participant_read|participant_manage|download|verify|generation_claim|generation_finish)$/.test(name)
+    && !["msrc_research_certificate_me", "msrc_research_certificate_download", "msrc_research_certificate_request"].includes(name)) throw new Error("Unknown certificate operation");
   const response = await fetch(config.databaseUrl + "/rest/v1/rpc/" + name, {
     method: "POST", headers: { apikey: config.databaseKey, "Content-Type": "application/json" },
     body: JSON.stringify(args), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6_000),

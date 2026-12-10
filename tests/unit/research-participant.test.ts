@@ -18,6 +18,8 @@ const claims = { sub: actorId, session_id: sessionId, role: "authenticated", aal
 const token = "synthetic." + Buffer.from(JSON.stringify(claims)).toString("base64url") + ".synthetic";
 const details = { name: "Synthetic Supervisor", affiliation: "Synthetic institution", email: "supervisor@example.invalid", confirmed: true };
 const entry = { id: actorId, title: "Synthetic research", reference: "SYNTHETIC-1", presentationFormat: null, award: null, supervisorRequest: null };
+const allocationId = "da000000-0000-4000-8000-000000000009", deadline = "2027-01-01T00:00:00Z";
+const invitation = { allocationId, deadline, state: "pending", respondedAt: null };
 function fixture(options: { context?: unknown; error?: Error; identity?: string | null; outcome?: string; onIdentity?: () => void } = {}) {
   const backend: RegistrationBackend = {
     identity: vi.fn(async () => { options.onIdentity?.(); return Object.hasOwn(options, "identity") ? options.identity! : actorId; }), refresh: vi.fn(async () => null),
@@ -25,7 +27,7 @@ function fixture(options: { context?: unknown; error?: Error; identity?: string 
       if (name === "msrc_participant_status") return { enabled: true, ageEnforcementReady: true, retentionEnforcementReady: true, cleanupEnabled: true, privacyVersion: "synthetic-privacy-ci-v1", emailDailyLimit: 40 };
       if (options.error) throw options.error;
       if (name === "msrc_research_event_me") return options.context ?? { state: "ready", entries: [entry] };
-      if (name === "msrc_research_event_supervisor") return { state: options.outcome ?? "saved" };
+      if (name === "msrc_research_event_supervisor" || name === "msrc_research_event_presenter_response") return { state: options.outcome ?? "saved" };
       throw new Error("Unexpected RPC");
     }),
   };
@@ -36,6 +38,8 @@ function fixture(options: { context?: unknown; error?: Error; identity?: string 
     get: (headers: Record<string, string> = {}, query = "") => handle(new Request(origin + "/api/research-event" + query, { headers: { cookie, ...headers } })),
     post: (change: Record<string, unknown> = {}, headers: Record<string, string> = {}) => handle(new Request(origin + "/api/research-event", { method: "POST", headers: { origin, cookie, "content-type": "application/json", ...headers },
       body: JSON.stringify({ action: "supervisor", awardId, details, operationId, formToken, ...change }) })),
+    postRsvp: (change: Record<string, unknown> = {}) => handle(new Request(origin + "/api/research-event?locale=ar", { method: "POST", headers: { origin, cookie, "content-type": "application/json" },
+      body: JSON.stringify({ action: "presenter_rsvp", allocationId, response: "confirm", operationId, formToken, ...change }) })),
   };
 }
 beforeEach(() => vi.stubEnv("RESEARCH_JUDGING_ENABLED", "true"));
@@ -54,10 +58,40 @@ describe("REV-07/10 participant publication and private supervisor contract", ()
     const row = { ...entry, supervisorRequest: { awardId, deadline: "2026-12-01T00:00:00Z", evidence: "Synthetic evidence request", details } };
     expect(projectResearchParticipantEntries({ state: "ready", entries: [row] })).toEqual([row]);
   });
+  it("keeps a read-only supervisor receipt separate from the published award", () => {
+    const project = (row: unknown) => projectResearchParticipantEntries({ state: "ready", entries: [row] });
+    const reviewed = { ...entry, supervisorRequest: { awardId, deadline: "2026-12-01T00:00:00Z", evidence: "Synthetic evidence request", details, editable: false } };
+    expect(project(reviewed)).toEqual([reviewed]);
+    const award = { categoryId: "synthetic", label: "Synthetic category", publishedAt: "2026-12-02T10:00:00Z" };
+    expect(project({ ...entry, award })).toEqual([{ ...entry, award }]);
+    expect(project({ ...reviewed, supervisorRequest: { ...reviewed.supervisorRequest, verificationNote: "staff only" } })).toBeNull();
+    expect(project({ ...entry, award: { ...award, publishedAt: "invalid" } })).toBeNull();
+    expect(project({ ...entry, award: { ...award, score: 99 } })).toBeNull();
+  });
   it.each(["reviewerScores", "judgeScores", "preparedAward", "internalNotes", "supervisor"])("rejects unexpected private %s", (key) => expect(projectResearchParticipantEntries({ state: "ready", entries: [{ ...entry, [key]: "private" }] })).toBeNull());
   it("rejects unexpected top-level data and duplicate submissions", () => {
     expect(projectResearchParticipantEntries({ state: "ready", entries: [entry], reviews: [] })).toBeNull();
     expect(projectResearchParticipantEntries({ state: "ready", entries: [entry, entry] })).toBeNull();
+  });
+  it("requires a published format and a consistent, exact RSVP projection", () => {
+    const project = (row: unknown) => projectResearchParticipantEntries({ state: "ready", entries: [row] });
+    const published = { ...entry, presentationFormat: "oral", presenterResponse: invitation };
+    expect(project(published)).toEqual([published]);
+    expect(project({ ...entry, presenterResponse: invitation })).toBeNull();
+    expect(project({ ...published, presenterResponse: { ...invitation, registrationId: actorId } })).toBeNull();
+    expect(project({ ...published, presenterResponse: { ...invitation, state: "confirmed", respondedAt: null } })).toBeNull();
+    expect(project({ ...published, presenterResponse: { ...invitation, state: "confirmed", respondedAt: "2027-01-01T00:00:01Z" } })).toBeNull();
+  });
+  it("parses only the published session for an accepted presentation", () => {
+    const project = (row: unknown) => projectResearchParticipantEntries({ state: "ready", entries: [row] });
+    const presentationSchedule = { id: operationId, sessionId, titleEn: "Synthetic session", titleAr: "جلسة تجريبية", roomEn: "Room A", roomAr: "القاعة أ",
+      startsAt: "2027-04-07T06:00:00+00:00", endsAt: "2027-04-07T07:00:00+00:00" };
+    const published = { ...entry, presentationFormat: "oral", presentationSchedule, presenterResponse: invitation };
+    expect(project(published)).toEqual([published]);
+    expect(project({ ...entry, presentationSchedule })).toBeNull();
+    expect(project({ ...published, presentationSchedule: { ...presentationSchedule, capacity: 2 } })).toBeNull();
+    expect(project({ ...published, presentationSchedule: { ...presentationSchedule, draft: { id: operationId } } })).toBeNull();
+    expect(project({ ...published, presentationSchedule: { ...presentationSchedule, endsAt: presentationSchedule.startsAt } })).toBeNull();
   });
   it.each([{ ...details, name: "" }, { ...details, affiliation: "" }, { ...details, email: "invalid" }, { ...details, phone: "unapproved" }, { ...details, confirmed: "true" }])("rejects malformed supervisor details %#", (value) => expect(decodeWinnerSupervisor(value)).toBeNull());
 });
@@ -80,6 +114,29 @@ describe("research participant HTTP boundary", () => {
   it("forwards only validated supervisor details with a stable idempotency key and verified claims", async () => {
     const f = fixture(); expect((await f.post()).status).toBe(200);
     expect(f.backend.rpc).toHaveBeenCalledWith("msrc_research_event_supervisor", { edition_key: config.editionKey, session_claims: claims, award_id: awardId, details, operation_id: operationId });
+  });
+  it.each(["confirm", "decline"] as const)("saves a presenter %s with native owner claims and returns the current receipt", async (choice) => {
+    const presenterResponse = { ...invitation, state: choice === "confirm" ? "confirmed" : "declined", respondedAt: new Date(now).toISOString() };
+    const entries = [{ ...entry, presentationFormat: "oral", presenterResponse }];
+    const f = fixture({ context: { state: "ready", entries } });
+    const response = await f.postRsvp({ response: choice });
+    expect(response.status).toBe(200);
+    expect(f.backend.rpc).toHaveBeenCalledWith("msrc_research_event_presenter_response", { edition_key: config.editionKey, session_claims: claims, allocation_id: allocationId, response: choice, operation_id: operationId });
+    expect(await response.json()).toMatchObject({ state: "ready", entries, outcome: "saved" });
+  });
+  it("refreshes an expired invitation and denies a foreign allocation through the verified owner gate", async () => {
+    const entries = [{ ...entry, presentationFormat: "oral", presenterResponse: { ...invitation, state: "expired" } }];
+    const expired = await fixture({ outcome: "expired", context: { state: "ready", entries } }).postRsvp();
+    expect(expired.status).toBe(409);
+    expect(await expired.json()).toMatchObject({ state: "ready", entries, outcome: "expired" });
+    const f = fixture({ outcome: "denied" });
+    expect((await f.postRsvp()).status).toBe(403);
+    expect(f.backend.rpc).not.toHaveBeenCalledWith("msrc_research_event_me", expect.anything());
+  });
+  it.each([{ response: "maybe" }, { formToken: "forged" }, { registrationId: actorId }, { allocationId: "forged" }])("rejects invalid RSVP input %# before mutation", async (change) => {
+    const f = fixture();
+    expect((await f.postRsvp(change)).status).toBe(400);
+    expect(f.backend.rpc).not.toHaveBeenCalledWith("msrc_research_event_presenter_response", expect.anything());
   });
   it.each([{ details: { ...details, confirmed: false } }, { formToken: "forged" }, { operationId: "bad" }, { extra: "unapproved" }, { action: "publish" }])("rejects invalid mutation %#", async (change) => {
     const f = fixture(); expect((await f.post(change)).status).toBe(400); expect(f.backend.rpc).not.toHaveBeenCalledWith("msrc_research_event_supervisor", expect.anything());

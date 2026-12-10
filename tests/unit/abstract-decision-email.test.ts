@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { abstractDecisionTemplate, renderOutboxMessage, type OutboxMessage } from "@/lib/email/outbox.server";
+import { abstractDecisionTemplate, renderHeldAbstractDecisionPreview, renderOutboxMessage, type OutboxMessage } from "@/lib/email/outbox.server";
 import { participantEmailBanner } from "@/lib/email/participant-message.server";
 import { drainOutbox, type OutboxStore } from "@/lib/jobs/outbox.server";
 
@@ -12,6 +12,68 @@ function message(payload: Record<string, unknown> = {}): OutboxMessage {
 }
 
 describe("DRAFT abstract decision messages", () => {
+  it.each(["accept", "reject"] as const)("previews exact saved %s instructions and renders the same held message", (outcome) => {
+    const decision = {
+      reference: "SYNTHETIC-EXACT-001",
+      outcome,
+      instructions: "Review the next step in your receipt.\n\n---\n\nKeep a copy.",
+      instructionsArabic: "راجع الخطوة التالية في إيصالك.\n\n---\n\nاحتفظ بنسخة.",
+      revisionDeadline: null,
+      internalReason: "PRIVATE REASON",
+      recipient: "private-recipient@example.invalid",
+    };
+    const preview = renderHeldAbstractDecisionPreview(decision);
+    if (preview.state !== "ready") throw new Error("Expected a preview of the bilingual decision");
+    const held = renderOutboxMessage(message({ reference: decision.reference, outcome,
+      instructions: decision.instructions, instructions_ar: decision.instructionsArabic }));
+    expect(preview.subject).toEqual(held.subject);
+    expect(held.text).toEqual(`${preview.englishText}\n\n---\n\n${preview.arabicText}`);
+    expect(preview.englishText).toContain(decision.instructions);
+    expect(preview.arabicText).toContain(decision.instructionsArabic);
+    expect(preview.englishText).toContain("/en/abstracts/submit");
+    expect(preview.arabicText).toContain("/ar/abstracts/submit");
+    expect(JSON.stringify(preview)).not.toMatch(/PRIVATE REASON|private-recipient|applicant@example\.invalid/);
+    expect(held.html).toContain('dir="rtl" lang="ar"');
+    expect(held.html).toContain(`<img src="${participantEmailBanner.src}"`);
+    expect(held.html).toContain(decision.instructionsArabic);
+    expect(held.to).toEqual(["applicant@example.invalid"]);
+  });
+
+  it("reports a missing saved translation without returning an incomplete bilingual draft", () => {
+    const decision = { reference: "SYNTHETIC-LEGACY-001", outcome: "accept" as const,
+      instructions: "Review the status in your receipt.", instructionsArabic: null, revisionDeadline: null };
+    expect(renderHeldAbstractDecisionPreview(decision)).toEqual({ state: "translation-required" });
+    expect(() => renderOutboxMessage(message({ reference: decision.reference, instructions: decision.instructions }))).toThrow();
+  });
+
+  it("prevents preview context from substituting Arabic over the saved pair", () => {
+    const held = message({ instructions: "Review the receipt.", instructions_ar: "راجع الإيصال." });
+    expect(() => renderOutboxMessage(held, {
+      abstractInstructions: { english: "Review the receipt.", arabic: "انتظر رسالة أخرى." },
+    })).toThrow();
+    expect(renderOutboxMessage(held, {
+      abstractInstructions: { english: "Review the receipt.", arabic: "راجع الإيصال." },
+    }).text).toContain("راجع الإيصال.");
+  });
+
+  it.each([null, "", "١٢٣،", "Untranslated", "راجع الإيصال.", "ع".repeat(4_001), "راجع\u0001 الإيصال."])(
+    "rejects invalid stored companion wording %j", (instructions_ar) => {
+      expect(() => renderOutboxMessage(message({ instructions: "راجع الإيصال.", instructions_ar }))).toThrow();
+    },
+  );
+
+  it("uses the database character limit and escapes both languages in HTML", () => {
+    const markup = " <b>Next step</b>";
+    const instructions = "😀".repeat(4_000 - markup.length) + markup;
+    const arabic = 'راجع الإيصال. <img src=x onerror="alert(1)">';
+    const rendered = renderOutboxMessage(message({ instructions, instructions_ar: arabic }));
+    expect(rendered.text).toContain(instructions);
+    expect(rendered.html).toContain("&lt;b&gt;Next step&lt;/b&gt;");
+    expect(rendered.html).toContain('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
+    expect(rendered.html).not.toContain("<img src=x");
+    expect(() => renderOutboxMessage(message({ instructions: "😀".repeat(4_001), instructions_ar: arabic }))).toThrow();
+  });
+
   it.each(["accept", "reject", "revise"])("previews complete %s in English and Arabic without scientific or identity data", (outcome) => {
     const request = renderOutboxMessage(message({ outcome, instructions: outcome === "revise" ? "Clarify the methods." : "",
       revision_deadline: outcome === "revise" ? "2026-11-02T10:00:00Z" : null }), outcome === "revise"
@@ -94,8 +156,8 @@ describe("DRAFT abstract decision messages", () => {
     }
   });
 
-  it("never prepares or sends a DRAFT even when a faulty store claims it", async () => {
-    const store: OutboxStore = { claim: vi.fn().mockResolvedValueOnce([message()]).mockResolvedValue([]),
+  it.each([{}, { instructions: "Review the receipt.", instructions_ar: "راجع الإيصال." }])("never prepares or sends a DRAFT even when a faulty store claims %j", async (payload) => {
+    const store: OutboxStore = { claim: vi.fn().mockResolvedValueOnce([message(payload)]).mockResolvedValue([]),
       prepare: vi.fn(), finish: vi.fn().mockResolvedValue("failed_permanent") };
     const sender = { send: vi.fn() };
     const result = await drainOutbox({ store, sender, dailyCap: 10, now: () => 0 });

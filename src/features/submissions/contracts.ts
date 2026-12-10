@@ -20,10 +20,13 @@ export type AbstractSettings = {
 };
 export type AbstractStatus = "draft" | "submitted" | "administrative_review" | "scientific_review" | "revision_requested"
   | "conditionally_accepted" | "accepted" | "rejected" | "withdrawn" | "revision_expired" | "final_material_received";
+export const ABSTRACT_PROGRESS_STAGES = ["submitted", "administrative_review", "scientific_review", "accepted", "rejected"] as const;
+export type AbstractProgressStage = typeof ABSTRACT_PROGRESS_STAGES[number];
+export type AbstractProgress = { reference: string; stage: AbstractProgressStage; at: string | null };
 export type AbstractSubmission = {
   id: string; reference: string | null; status: AbstractStatus; version: number; document: AbstractDocument;
-  wordCount: number; finalizedAt: string | null;
-  decision: null | { outcome: "accept" | "reject" | "revise"; instructions: string; revisionDeadline: string | null; permittedFields: string[] };
+  wordCount: number; finalizedAt: string | null; stageUpdatedAt?: string;
+  decision: null | { outcome: "accept" | "reject" | "revise"; instructions: string; instructionsArabic?: string | null; revisionDeadline: string | null; permittedFields: string[] };
 };
 export type AbstractOutcome = "saved" | "finalized" | "conflict" | "evidence_gate" | "invalid";
 export type AbstractResponse = { state: "ready"; window?: import("./submission-window").PublicSubmissionWindow; profileComplete?: boolean; presenterEligible?: boolean; presenter?: AbstractPresenter;

@@ -7,10 +7,12 @@ import { contactConfig } from "@/config/contact";
 import { homepageCopy } from "@/content/public-site";
 import { formatConferenceDateRange } from "@/lib/conference-dates";
 import { siteOrigin } from "@/lib/metadata";
+import { isArabicDecisionInstructions, isDecisionInstructions } from "@/features/submissions/decision-instructions";
 import { renderParticipantBody, type ParticipantEmailLayout } from "./participant-message.server";
 import { announcementTemplate, renderAnnouncementEmail, validAnnouncementPayload } from "./announcement.server";
 import { workshopNoticeTemplate, renderWorkshopNotice, validWorkshopNoticePayload } from "./workshop-message.server";
-import { certificateNoticeTemplate, renderCertificateNotice, validCertificateNoticePayload } from "./certificate-message.server";
+import { certificateNoticeTemplate, renderCertificateNotice, renderResearchCertificateNotice, researchCertificateNoticeVersion,
+  validCertificateNoticePayload, validResearchCertificateNoticePayload } from "./certificate-message.server";
 
 export type EmailRequest = Readonly<{
   from: string;
@@ -20,7 +22,7 @@ export type EmailRequest = Readonly<{
   html: string;
 }>;
 
-/** Server-supplied, human-reviewed translation context; never an outbox payload mutation. */
+/** Human-reviewed translation context for a legacy decision payload. */
 export type ParticipantEmailTranslations = Readonly<{
   abstractInstructions?: Readonly<{ english: string; arabic: string }>;
 }>;
@@ -197,9 +199,15 @@ export function renderOutboxMessage(message: OutboxMessage, translations?: Parti
     return renderSupervisorMessage(message.payload, message.recipient_email);
   }
   if (message.template_key === certificateNoticeTemplate.key) {
-    if (message.template_version !== certificateNoticeTemplate.version || message.locale !== "en"
-      || !validOutboxRecipient(message.recipient_email) || !validCertificateNoticePayload(message.payload)) throw new OutboxSendError("template_invalid", false);
-    return renderCertificateNotice(message.payload, message.recipient_email);
+    if (message.locale === "en" && validOutboxRecipient(message.recipient_email)) {
+      if (message.template_version === researchCertificateNoticeVersion && validResearchCertificateNoticePayload(message.payload)) {
+        return renderResearchCertificateNotice(message.payload, message.recipient_email);
+      }
+      if (message.template_version === certificateNoticeTemplate.version && validCertificateNoticePayload(message.payload)) {
+        return renderCertificateNotice(message.payload, message.recipient_email);
+      }
+    }
+    throw new OutboxSendError("template_invalid", false);
   }
   if (message.template_key === workshopNoticeTemplate.key) {
     if (message.template_version !== workshopNoticeTemplate.version || message.locale !== "en"
@@ -236,15 +244,39 @@ export function renderParticipantEmailPreview(message: OutboxMessage, translatio
     : renderRegistrationMessage(message, "brand-preview");
 }
 
+type AbstractDecisionEmailContent = { subject: string; english: string[]; arabic: string[] };
+
+export type HeldAbstractDecisionPreview =
+  | { state: "ready"; subject: string; englishText: string; arabicText: string }
+  | { state: "translation-required" };
+
+/** Preview the exact saved decision. This projection carries no destination. */
+export function renderHeldAbstractDecisionPreview(decision: {
+  reference: string;
+  outcome: "accept" | "reject" | "revise";
+  instructions: string;
+  instructionsArabic: string | null;
+  revisionDeadline: string | null;
+}): HeldAbstractDecisionPreview {
+  const { reference, outcome, instructions, instructionsArabic, revisionDeadline } = decision;
+  const content = abstractDecisionContent({
+    reference, outcome, instructions, revision_deadline: revisionDeadline,
+    ...(instructionsArabic === null ? {} : { instructions_ar: instructionsArabic }),
+  });
+  if (!content) return { state: "translation-required" };
+  return { state: "ready", subject: content.subject,
+    englishText: content.english.join("\n\n"), arabicText: content.arabic.join("\n\n") };
+}
+
 /** Bilingual DRAFT; the payload contains no reviewer identity, score or private note. */
-function renderAbstractDecision(message: OutboxMessage, translations?: ParticipantEmailTranslations, layout?: ParticipantEmailLayout): EmailRequest {
-  const { reference, outcome, instructions, revision_deadline: deadline } = message.payload;
-  const fields = Object.keys(message.payload).sort().join(",");
-  if (message.template_version !== 1 || message.locale !== "en" || !validOutboxRecipient(message.recipient_email)
-    || fields !== "instructions,outcome,reference,revision_deadline"
+function abstractDecisionContent(payload: Record<string, unknown>, translations?: ParticipantEmailTranslations): AbstractDecisionEmailContent | null {
+  const { reference, outcome, instructions, instructions_ar: storedArabic, revision_deadline: deadline } = payload;
+  const hasStoredArabic = Object.hasOwn(payload, "instructions_ar");
+  const fields = Object.keys(payload).sort().join(",");
+  if (fields !== (hasStoredArabic ? "instructions,instructions_ar,outcome,reference,revision_deadline" : "instructions,outcome,reference,revision_deadline")
     || typeof reference !== "string" || !/^[A-Za-z0-9_-]{1,160}$/.test(reference)
-    || !["accept", "reject", "revise"].includes(String(outcome))
-    || typeof instructions !== "string" || instructions.length > 4_000
+    || (outcome !== "accept" && outcome !== "reject" && outcome !== "revise")
+    || !isDecisionInstructions(instructions)
     || (outcome === "revise" ? !instructions.trim() || typeof deadline !== "string"
       || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(deadline)
       || !Number.isFinite(Date.parse(deadline)) : deadline !== null)) {
@@ -254,17 +286,18 @@ function renderAbstractDecision(message: OutboxMessage, translations?: Participa
   const arabicOutcome = outcome === "accept" ? "مقبول" : outcome === "reject" ? "غير مقبول" : "أُعيد للتعديل";
   const paragraphs = [`The scientific committee has recorded the following outcome for abstract ${reference}: ${outcomeText}.`];
   const arabicParagraphs = [`سجّلت اللجنة العلمية النتيجة التالية للملخص ${reference}: ${arabicOutcome}.`];
-  if (instructions.trim()) {
-    const translated = translations?.abstractInstructions;
-    // No runtime machine translation or untranslated copy presented as an Arabic translation.
-    // Collecting/persisting reviewed translations is a separate activation gate for authored decisions.
-    if (!translated || translated.english !== instructions.trim() || typeof translated.arabic !== "string"
-      || !translated.arabic.trim() || translated.arabic.length > 4_000 || !/[\u0600-\u06ff]/.test(translated.arabic)) {
+  const translated = translations?.abstractInstructions;
+  const english = instructions.trim();
+  if (english) {
+    if (!hasStoredArabic && !translated) return null;
+    const arabic = hasStoredArabic ? storedArabic : translated?.arabic;
+    if (!isArabicDecisionInstructions(english, arabic)
+      || (translated && (translated.english !== english || typeof translated.arabic !== "string" || translated.arabic.trim() !== arabic.trim()))) {
       throw new OutboxSendError("template_invalid", false);
     }
-    paragraphs.push(instructions.trim());
-    arabicParagraphs.push(translated.arabic.trim());
-  } else if (translations?.abstractInstructions) {
+    paragraphs.push(english);
+    arabicParagraphs.push(arabic.trim());
+  } else if (hasStoredArabic || translated) {
     throw new OutboxSendError("template_invalid", false);
   }
   if (outcome === "revise") {
@@ -275,11 +308,20 @@ function renderAbstractDecision(message: OutboxMessage, translations?: Participa
   }
   paragraphs.push(`Sign in to view your abstract: ${siteOrigin}/en/abstracts/submit`, `Support: ${contactConfig.recipient}`);
   arabicParagraphs.push(`سجّل الدخول لعرض ملخصك: ${siteOrigin}/ar/abstracts/submit`, `للدعم: ${contactConfig.recipient}`);
-  const body = renderParticipantBody(paragraphs, arabicParagraphs, [`${siteOrigin}/en/abstracts/submit`, `${siteOrigin}/ar/abstracts/submit`], layout);
   // Keep the full reference in both bodies. Bound subject length for the incumbent SQL 200-character limit.
   const subjectReference = reference.length > 100 ? reference.slice(0, 100) + "…" : reference;
+  return { subject: `Abstract ${subjectReference}: ${outcomeText} | الملخص: ${arabicOutcome}`, english: paragraphs, arabic: arabicParagraphs };
+}
+
+function renderAbstractDecision(message: OutboxMessage, translations?: ParticipantEmailTranslations, layout?: ParticipantEmailLayout): EmailRequest {
+  if (message.template_version !== abstractDecisionTemplate.version || message.locale !== "en" || !validOutboxRecipient(message.recipient_email)) {
+    throw new OutboxSendError("template_invalid", false);
+  }
+  const content = abstractDecisionContent(message.payload, translations);
+  if (!content) throw new OutboxSendError("template_invalid", false);
+  const body = renderParticipantBody(content.english, content.arabic, [`${siteOrigin}/en/abstracts/submit`, `${siteOrigin}/ar/abstracts/submit`], layout);
   return Object.freeze({ from: `MSRC ${conferenceConfig.edition} <${contactConfig.sender}>`, to: [message.recipient_email],
-    subject: `Abstract ${subjectReference}: ${outcomeText} | الملخص: ${arabicOutcome}`, ...body });
+    subject: content.subject, ...body });
 }
 
 /** Test provider models a provider idempotency cache, including accepted-but-unacknowledged sends. */

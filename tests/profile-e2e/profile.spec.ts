@@ -7,6 +7,7 @@ import { expectStylesheetsReady } from "../helpers/stylesheets";
 import { participantAnnouncementsCopy } from "../../src/features/announcements/participant-copy";
 import { participantCopy } from "../../src/features/participant-accounts/participant-copy";
 import { profileCopy } from "../../src/features/participant-accounts/profile-copy";
+import { abstractCopy } from "../../src/features/submissions/copy";
 import { SAUDI_UNIVERSITIES } from "../../src/content/saudi-universities";
 import { EMPTY_PARTICIPANT_PROFILE, type OptionalParticipantProfile, type ParticipantProfileResponse } from "../../src/features/participant-accounts/profile-contract";
 import { languageLink } from "../e2e/helpers/header-navigation";
@@ -216,6 +217,10 @@ for (const locale of ["en", "ar"] as const) {
     await fixture(page, account);
     await page.route("**/api/announcements?locale=*", (route) =>
       route.fulfill({ json: { state: "ready", announcements: [], formToken: "synthetic-inbox-token" } }));
+    const receivedAt = "2027-01-14T10:15:00.000Z";
+    let progress: Record<string, unknown> = { reference: "SYN-ABS-0042", stage: "administrative_review", at: receivedAt };
+    await page.route(`**/api/abstracts?locale=${locale}&view=progress`, (route) =>
+      route.fulfill({ json: { state: "ready", progress } }));
 
     await page.goto(`/${locale}/my-msrc`);
     const main = page.getByRole("main");
@@ -244,8 +249,18 @@ for (const locale of ["en", "ar"] as const) {
     for (const [step, open, path] of steps) {
       const item = nextSteps.locator(`[data-step="${step}"]`);
       await expect(item).toHaveAttribute("data-open", open);
-      await expect(item.getByRole("link")).toHaveAttribute("href", `/${locale}${path}`);
+      if (step === "abstract") {
+        await expect(item.getByRole("link")).toHaveCount(2);
+        await expect(item.getByRole("link", { name: abstractCopy[locale].workspace, exact: true })).toHaveAttribute("href", `/${locale}${path}`);
+        await expect(item.getByRole("link", { name: abstractCopy[locale].journey, exact: true })).toHaveAttribute("href", `/${locale}/abstracts#research-journey`);
+      } else {
+        await expect(item.getByRole("link")).toHaveAttribute("href", `/${locale}${path}`);
+      }
     }
+    const abstractStatus = nextSteps.getByTestId("participant-abstract-progress");
+    await expect(abstractStatus).toContainText(abstractCopy[locale].status.administrative_review);
+    await expect(abstractStatus.locator("bdi")).toHaveText("SYN-ABS-0042");
+    await expect(abstractStatus.locator("time")).toHaveAttribute("datetime", receivedAt);
     await expect(main.locator("#my-bookings").getByRole("button")).toHaveCount(0);
 
     await accessible(page, "main");
@@ -253,6 +268,13 @@ for (const locale of ["en", "ar"] as const) {
     const directory = resolve(".tools/profile-review");
     await mkdir(directory, { recursive: true });
     await page.screenshot({ path: resolve(directory, `${locale}-${testInfo.project.name}-dashboard.png`), fullPage: true, scale: "css" });
+
+    progress = { ...progress, stage: "scientific_review", hiddenNotes: "Synthetic restricted reviewer notes" };
+    const invalidSummary = page.waitForResponse((response) => new URL(response.url()).searchParams.get("view") === "progress");
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    await invalidSummary;
+    await expect(abstractStatus).toHaveCount(0);
+    await expect(nextSteps).not.toContainText("Synthetic restricted reviewer notes");
 
     const navigation = main.getByRole("navigation").filter({ has: page.locator('a[href="#participation"]') });
     await expect(navigation).toHaveAccessibleName(/\S/);
