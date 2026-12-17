@@ -1,5 +1,539 @@
 # Progress and session handover
 
+## 10 December 2026 — Research certificate corrections, archive consent and retention
+
+- A presenter or reviewer can request a correction on their issued research
+  certificate. A Super Admin reviews the request against the current issue.
+  The original PDF stays available while the corrected PDF is prepared. A
+  completed replacement becomes the owner's download, and verification of
+  the old code returns **Replaced**. The transaction keeps the original issue
+  evidence and retention deadline. Requirements CRT-03/04, DAT-02.
+- The archive covers a winner's public display name and award label. The
+  owner consents to those exact fields in My MSRC before authorized staff can
+  publish them. Withdrawal removes the public listing immediately. Fresh
+  consent needs a new staff publication. Detailed records and change history
+  stay in their role-scoped views. Requirements ARC-01, PRV-02/05.
+- The retention rehearsal reports due, held and verification-only records,
+  identifies linked object and notification copies, and checks both Riyadh
+  retention boundaries. A rollback test deleted a synthetic draft and
+  cleared an expired synthetic certificate PDF. It preserved held records
+  and the minimum verification record. Finalized-record dependencies, storage
+  bytes, external copies and provider restore still require disposition
+  evidence. Requirements ABS-13/15, DAT-02, PRV-05/06.
+- All 1,802 assertions across 24 database suites passed after replaying the
+  full migration chain in disposable PostgreSQL 17.12 with synthetic Supabase
+  service stubs. Dedicated archive and retention suites also passed in
+  PGlite. Docker-backed local Supabase was unavailable.
+- All 5,965 unit tests and 114 research browser tests passed. Eight browser
+  cases exercised research certificate corrections and four checked scoped
+  archive access, consent and withdrawal across desktop and mobile.
+  A separate Playwright check finalized a sample in the local preview in
+  English on desktop and Arabic on mobile, found it in the staff queue and
+  opened screening with zero operational API writes. The eight decision
+  release and 28 ordinary certificate and survey browser cases also passed.
+- The native database checker found optional Storage references when Storage
+  was disabled. The queries now resolve the relations through the catalog.
+  Additional PostgreSQL runs verified the disabled and legacy Storage cases.
+  The Auth-only GitHub runner creates synthetic research Storage tables
+  through its existing disposable fixture helper and rolls them back.
+- PR #169 includes a protected branch preview with open synthetic intake
+  and a Scientific Administration view. The demo uses the application form
+  and queue, holds the sample in the browser and simulates review outcomes
+  and email previews. The hosted release still requires the approved workflow
+  settings, signed-in staging, mail testing and retention disposition.
+  [Workflow and QA](features/abstract-workflow-operations.md#research-corrections-archive-and-retention)
+
+## 10 December 2026 — Research-role certificates and closeout
+
+- The staff research workspace has independently configured role policies for
+  presenters and abstract reviewers. It counts current ticket attendance on
+  distinct configured days and checks the published presentation or completed
+  review evidence. Scientific Administrators or Super Admins sign off the
+  exact evidence. A Super Admin approves the template and releases the reviewed
+  batch. The generation worker rechecks evidence before issuing the private PDF.
+  Requirements CRT-03/04, REV-04/10 and DAT-02.
+- Presenters see their own eligibility and issued downloads in My MSRC.
+  Reviewers see their own research certificate in the reviewer workspace.
+  Research certificate notices are held drafts, with a bilingual notice for
+  presenters and an English notice for reviewers. Requirements ORG-059 and EML-01.
+- A Scientific Administrator or Super Admin closes research reviewer and
+  judging assignment access for the edition. Closeout records one audit event,
+  stops new assignment reads and writes, and keeps existing staff history and
+  participant receipts available. The closure test in separate PostgreSQL 17.12
+  sessions blocked a waiting reviewer read and judge save after commit.
+- The optimized build `VE-7XTMBNdi4AVZQYoVnk` and TypeScript passed. All 5,953
+  unit tests passed across 150 files.
+- All 102 research browser checks passed on the exact build, including 12 new
+  journeys in English and Arabic on desktop and 360 px mobile. Those journeys
+  exercised release, refused an unrelated download, issued eight synthetic PDFs,
+  and preserved the reviewer's own certificate after access closure.
+  [Browser report and sample PDFs](../test-results/research-certificate-closeout/final-browser/index.html)
+  The 28 ordinary certificate and survey browser checks also passed on the same
+  build. ESLint and `git diff --check` passed. [Ordinary certificate report](../test-results/research-certificate-closeout/ordinary-certificates/index.html)
+- All 1,676 database assertions passed across 22 suites in PostgreSQL 17.12 and
+  both PGlite configurations, including 75 research-role certificate assertions.
+  Separate native transactions confirmed that undoing attendance before a
+  waiting release invalidates the preview. Concurrent release retries wrote one
+  batch and one pending certificate.
+- Hosted rollout awaits the approved role policies, final PDF artwork and
+  signature, retention settings and a signed-in staging rehearsal. Archive
+  consent, research-role correction/reissue and data disposition have their own
+  closeout checks. [Workflow and QA cases](features/abstract-workflow-operations.md#research-role-certificates-and-access-closeout)
+
+## 10 December 2026 — Research award approval and publication
+
+- The staff research workspace reconciles the exact recorded rubric total for
+  every eligible entry in a category. Staff see complete counts, incomparable
+  criteria and equal totals. Selection binds the category evidence, records a
+  committee rationale, and requires a resolution for a selected tie or tie for
+  first place. Requirements ABS-08, REV-10, ADM-05 and DAT-02.
+- The selected presenter submits supervisor details in a private request.
+  Super Admins and Scientific Administrators verify the exact timely receipt
+  and approve the award. Explicit publication rechecks the current judging
+  basis and the verified receipt. The winner sees the label and publication
+  time in **My MSRC → Research** after release. A stale unpublished approval
+  can be withdrawn by an authorized administrator with its history intact.
+- The production build `AE6-HEtgG1H_3o0iLQsCy`, TypeScript and ESLint passed.
+  All 5,943 unit tests passed across 150 files.
+- All 90 browser checks passed on the exact build, including eight award
+  journeys in English and Arabic on desktop and 360 px mobile. They covered
+  blocked incomplete scoring, tie resolution, replacement supervisor receipts,
+  authorization, the winner's before-and-after views, and refresh and recovery
+  after a recusal. [Browser report and screenshots](../test-results/research-award-release/final-browser/index.html)
+- All 1,307 database assertions passed across 18 suites in disposable PostgreSQL
+  17.12 and in both PGlite configurations. The new award suite passed 70
+  assertions. Concurrent PostgreSQL sessions covered a replaced supervisor
+  receipt arriving before approval, two publication attempts and a replay.
+  One publication and one audit record persisted. The owner first saw the
+  award after publication committed.
+- Hosted operation awaits approved categories, rubric, judge count, tie rule,
+  supervisor evidence and deadlines, plus a signed-in staging rehearsal and
+  the full Supabase gate. The local Docker engine was unavailable. Next is
+  research-role certificate eligibility and closeout with attendance and sign-off.
+  [Award workflow](features/abstract-workflow-operations.md#research-award-approval-and-publication) · [QA cases](runbooks/ABSTRACT_WORKFLOW_QA.md#6-accepted-presenters-onsite-judging-and-closeout)
+
+## 9 December 2026 — Onsite judging
+
+- The research workspace records private PI verification against an accepted
+  snapshot. A named faculty PI is excluded from their own oral presentation.
+  An attested no-match uses the current eligible roster and expires when that
+  roster changes. Identifying evidence stays in restricted records. Requirements
+  ABS-15, REV-06/07/10, ORG-099 and ROL-06.
+- Staff explicitly share the current clean file version for the published
+  allocation. Faculty downloads verify the exact staff session, current eligible
+  assignment, allocation and file approval before returning bytes. The same URL
+  is denied after recusal, approval revocation or replacement. A new clean file
+  needs a fresh approval. Retention counts include PI verification, material
+  grants and assignment replacements.
+- Judge packets, scorecards and the award basis use current eligible assignments.
+  Each scorecard uses the rubric and cutoff captured at assignment. An edit at
+  the cutoff is blocked. Recusal remains available after lock. Replacing a
+  conflicted or outdated assignment before cutoff preserves the prior record
+  and creates a fresh scorecard for the new judge.
+- The production build `2yXO2mz96_qUT7NQS_120`, TypeScript and ESLint passed.
+  All 5,941 unit tests passed across 150 files. Download tests checked access
+  before and after opening Storage, missing and inconsistent metadata, large
+  streaming responses and truncated bodies.
+- All 82 browser checks passed on the exact build, including eight onsite
+  journeys with English and Arabic organizers and an English judge workspace
+  on desktop and 360 px mobile. The tests verified stream access with exact
+  attachment bytes, oral PI exclusion, revocation, recusal and replacement,
+  draft versus submitted scores and the exact deadline. [Browser report and screenshots](../test-results/onsite-judging/browser/index.html)
+- All 1,237 assertions passed across 17 suites in disposable PostgreSQL 17.12
+  and both PGlite configurations. The onsite suite passed 84 assertions.
+  Independent PostgreSQL sessions confirmed that recusal blocked a competing
+  save, concurrent reassignment created one replacement, and a queued save
+  crossing the frozen cutoff was denied. The abstract and account-cleanup
+  regression suite passed all 106 assertions.
+- Production operation awaits the approved faculty roster and private PI
+  evidence procedure, hosted authentication and Storage rehearsal with the
+  approved file sizes, and the event rubric and cutoff. The full local Supabase
+  stack requires the unavailable Docker engine. Next is award approval and
+  publication rehearsal. [Onsite QA cases](runbooks/ABSTRACT_WORKFLOW_QA.md#6-accepted-presenters-onsite-judging-and-closeout)
+
+## 9 December 2026 — Stage-two final materials
+
+- Scientific Administrators and Super Admins can prepare and preview private
+  bilingual requests for a published allocation, then explicitly publish them.
+  Each request configures the Riyadh deadline, instructions, deliverables, file
+  types and per-file size limits. The presenting author uploads in **My MSRC →
+  Research**. Requirements ABS-14/15, REV-06/07, SEC-03/04, API-02/03 and AT-08.
+- Storage uses a private bucket and generated immutable keys. Finalization
+  checks the stored object's identity, version, content type, size, and cutoff.
+  The durable job checks content signatures and the trusted scanner's SHA-256
+  verdict for the exact bytes. Failures retry and stay private. The previous
+  clean file stays active until a replacement clears. Owner and scientific
+  administrator or Super Admin reads use a 60-second signed download link.
+- All 1,152 database assertions passed across 16 suites in portable PostgreSQL
+  17.12 and both PGlite configurations. The 98 stage-two assertions included
+  timely finalization with later scanning, private reads, replacement history,
+  retry exhaustion and out-of-order scans. Independent PostgreSQL sessions
+  confirmed one reservation per version, one scanner lease, and no receipt when
+  a blocked request crosses the cutoff. Under synthetic Storage metadata, the
+  private bucket policies denied direct anonymous and authenticated reads and
+  writes even with an unrelated permissive policy.
+- The local production build `jmIid3T-Azf7HaX4SoDQ2`, TypeScript and ESLint passed.
+  All 5,934 Vitest tests passed across 150 files. File-type checks exercised PDF,
+  DOCX and PPTX and rejected macro metadata, an embedded archive and malformed
+  files. The test scanner exercised clean, infected, unavailable and wrong-digest
+  responses with harmless fixtures.
+- All 74 browser checks passed on the final build, including 12 English and
+  Arabic stage-two journeys on desktop and 360 px mobile. They verified role
+  and owner isolation, upload and signed download, the exact cutoff, failed
+  transfer and scan, replacement, and recovery after losing a response to a
+  completed transfer. [Browser report and screenshots](../test-results/stage-two-materials/browser/index.html)
+- Hosted Supabase Storage and the approved malware scanner still need a
+  signed-in rehearsal. The full local Supabase stack requires the unavailable
+  Docker engine. The approved scanner endpoint, scheduler, deliverable/deadline
+  policy, throughput and cleanup checks remain release work. The next workflow
+  is approved judge-material access and verified PI conflicts. [Event QA](runbooks/ABSTRACT_WORKFLOW_QA.md#6-accepted-presenters-onsite-judging-and-closeout)
+
+## 9 December 2026 — Oral and poster sessions
+
+- Scientific Administrators and Super Admins can configure separate oral and
+  poster sessions with English and Arabic labels, a Riyadh start and end, a room,
+  and a capacity. The research judging workspace shows published and available
+  places. It rejects overlapping sessions in the same room and accepts adjacent
+  intervals. A judging committee member can read the sessions. Requirements
+  REV-05/06/07, PRG-01, LOC-01/03 and ORG-099.
+- A private draft allocates no place. Explicit publication checks format, current
+  session and abstract versions, and remaining capacity, then gives the presenting
+  author the published session in My MSRC. A move preserves the previous visible
+  schedule until publication, then releases the old place atomically. Attaching
+  a session to an existing allocation preserves its RSVP, including when staff
+  have prepared a replacement format. Once an edition has sessions, publishing
+  a new format also requires a scheduled place.
+- Current assignments protect the session details already issued to presenters.
+  Staff can revise an unoccupied session, and a stale draft must be prepared
+  against the new version. A decline stays on its allocation until staff act
+  on an approved reassignment. The retention inventory counts session versions,
+  placements and publications.
+- Next.js optimized build `vrByuxSeXWfjt920FP_w-`, TypeScript and ESLint passed
+  using Node 24.21.0. All 5,922 Vitest tests across 149 files passed. All eight decision
+  release regression checks passed on the preceding build `MFZ0Fi7uaCoPgw9CAX8UH`.
+- All 62 browser checks passed on the final build. Eight scheduling journeys
+  covered English and Arabic on desktop and 360 px mobile. They verified role
+  and owner isolation, draft privacy, room conflicts, capacity, Riyadh times
+  and preservation of RSVP when the published allocation has a replacement draft.
+  The checked views passed axe and horizontal overflow checks. The report and
+  screenshots are at `test-results/presentation-schedule-build/final-browser/index.html`.
+- All 1,054 database assertions passed across 15 suites in portable PostgreSQL
+  17.12 with synthetic authorization and in both PGlite configurations. The
+  scheduling suite passed 90 assertions. Separate PostgreSQL transactions
+  confirmed that two overlapping saves allow one session, two last place
+  requests allow one publication, and an uncommitted place stays private.
+- Actual slot counts, rooms and times, overflow and tie rules, and the presenter
+  attendance policy remain organizer decisions. Hosted sign-in rehearsal is
+  pending, and the full local Supabase stack was blocked by the unavailable
+  Docker engine. Stage-two requests and secure final-material uploads are next.
+  [Event QA cases](runbooks/ABSTRACT_WORKFLOW_QA.md#6-accepted-presenters-onsite-judging-and-closeout)
+
+## 8 December 2026 — Presenter RSVP
+
+- Scientific Administrators and Super Admins can open a response window for a
+  published oral or poster allocation by entering the approved Riyadh-time
+  deadline. The presenting author can confirm or decline once under **My MSRC
+  → Research**. The account shows the saved response and time. Authorized staff
+  see pending, confirmed, declined or expired and the recorded response time.
+  Requirements ABS-14, REV-06/07/10, REG-08 and PRV-05/06.
+- The database controls the cutoff. It stores one deadline and one immutable
+  answer per allocation. The same request can be retried without a duplicate
+  receipt. A replacement draft preserves the active response. Publishing the
+  replacement supersedes the response and leaves its records in the private
+  retention inventory.
+- Production build and ESLint passed using Node 24.21.0. All 5,901 Vitest tests
+  passed across 149 files, including 112 participant and staff research tests.
+- All 54 event browser checks passed against build `DY7ABtyfeLBMolNPfN-r-`,
+  including eight RSVP journeys in English and Arabic on desktop and 360 px
+  mobile. Synthetic staff and participant sessions tested opening, owner
+  isolation, confirmation, decline, repeat attempts, the cutoff and persisted
+  receipts. The checked views passed axe and horizontal overflow checks.
+  The same build passed all eight committee decision release regressions.
+  Reports are under `test-results/presenter-rsvp-build/`.
+- Migration replay passed all 964 assertions across 14 suites in disposable
+  PostgreSQL 17.12 with synthetic authorization and in both PGlite scorer
+  configurations. The RSVP suite contains 59 assertions. Separate PostgreSQL
+  sessions verified opposing simultaneous responses, replacement publication
+  during a pending write, and a response delayed across its cutoff.
+- Registration linkage is pending the approved attendance policy. Live dates
+  and hosted sign-in rehearsal are pending. The full local Supabase stack was
+  blocked by the unavailable Docker engine. Next development step is allocation
+  capacity and scheduling using synthetic values. [RSVP QA case](runbooks/ABSTRACT_WORKFLOW_QA.md#6-accepted-presenters-onsite-judging-and-closeout)
+
+## 6 December 2026 — Committee decision release and email preview
+
+- The committee records acceptance or rejection, its private reason and the
+  applicant instructions in English and Arabic. The publication queue previews
+  the exact selected decisions and their held emails. The applicant sees the
+  outcome and Riyadh publication time in My MSRC after explicit publication,
+  with instructions in the selected language on the private receipt. A legacy
+  English-only draft has an explicit translation-needed email preview state.
+  Requirements REV-05/07, ORG-059/099 and EML-03/04.
+- Batch publication revalidates the evidence, latest decision and verified
+  destination captured by the preview. A committed publication is idempotent
+  and creates one held email per decision. Previews above the hosted response
+  limit ask staff to reduce the selection. [Hosted response limits](https://vercel.com/docs/errors/function_response_payload_too_large).
+- Production build, ESLint, `git diff --check` and all 5,890 unit tests passed
+  with Node 24.21.0. The targeted email suites passed 166 checks including
+  bilingual text and escaped HTML, legacy translation handling and the worker
+  declining a draft even when a test store offers the held job.
+- Eight browser release cases passed on desktop and mobile in English and
+  Arabic. The real local staff and participant routes shared a synthetic
+  provider. Cases verified paired email previews, both owners’ post-publication
+  receipts, unrelated-owner isolation after the deadline, stale-preview recovery
+  and idempotent publication. The same build passed 106 staff regressions, eight
+  closed-receipt checks, and 56 profile checks. Reports and screenshots are under
+  `test-results/abstract-decision-release/`.
+- Migration replay passed 905 assertions across 13 suites in disposable
+  PostgreSQL 17.12 with synthetic authorization and in both PGlite scorer
+  configurations. The release suite added 54 assertions, including publication
+  for 301 recipients across batches of 200 and 101. Separate database sessions
+  verified recipient-change invalidation and idempotent concurrent confirms.
+- Hosted signed-in verification and delivery are pending. The local full
+  Supabase stack requires the Docker engine, which was unavailable. A separate
+  PGlite outbox diagnostic passed 86 of 87 assertions and could not verify
+  the actual cron schedule with the local `pg_cron` substitute. [Decision QA](runbooks/ABSTRACT_WORKFLOW_QA.md#5-decision-publication-and-applicant-view).
+
+## 6 December 2026 — Blinded review and committee routing
+
+- Added a private assignment history with reviewer coverage, recorded conflict
+  or decline reasons and a filtered replacement roster. Balanced allocation
+  uses the same eligibility rules and reports when no eligible reviewer can
+  fill a vacancy. Recused reviewers see their own response status. Their packet
+  access and contribution to the review count end with recusal. REV-01–04,
+  ADM-02/04 and BL-REV-02–04.
+- The Decision queue sends two split recommendations at the initial quorum to
+  committee leads with both blinded scorecards and a required reason. The
+  server rejects an attempt to raise the quorum on a routed split and checks
+  the existing quorum before any separate additional-review request. A stale
+  draft cannot be published against different review evidence. ORG-099,
+  REV-05/07 and BL-REV-05.
+- Production build, ESLint, `git diff --check` and Vitest (5,866 tests) passed
+  under Node 24.21.0. Full migration replay passed 851 assertions across 12
+  suites in disposable PostgreSQL 17.12 with synthetic Supabase authorization
+  fixtures. PGlite passed the same assertions with each similarity scorer.
+  The new blinded review suite accounts for 67 assertions.
+- Playwright passed 102 existing staff, research and advisory cases and four
+  new blinded review journeys on the same production build. The new cases
+  use English and Arabic staff views and run on desktop and mobile. They cover
+  recusal after a submitted score, replacement, both valid scorecards, refusal
+  of a third review on a split and explicit publication. The report and
+  screenshots are in `test-results/abstract-review-build/blinded/`.
+- Separate PostgreSQL sessions verified contention for the last review seat,
+  a conflict preventing publication after preview, revocation of the old
+  packet and allocation of an eligible replacement. The full Supabase stack
+  was BLOCKED locally by the unavailable Docker engine. Hosted signed-in QA
+  and migration application were NOT TESTED. [QA cases](runbooks/ABSTRACT_WORKFLOW_QA.md#4-manual-corrections-conflicts-and-additional-reviews).
+
+## 6 December 2026 — Staff abstract screening queue
+
+- Scientific Administration searches only finalized submissions within the
+  signed-in staff member's edition. Search matches reference or title, each
+  stage displays its count for the search, and the server returns up to 12 rows
+  ordered by finalization time and ID. Decision choices carry across pages and
+  filters. The existing preview and publication checks validate each choice.
+  Requirements ABS-09/11/12/15, ADM-01/02/04 and REV-05/07.
+- A database index speeds up rechecks of previously saved below-50 passes. The
+  comparison still uses the latest immutable snapshots of finalized peers in
+  the same edition. Checks at 50, updated peer snapshots and updated manual
+  evidence agree with full scoring. The detail view retains the exact match
+  list and score. Requirements ORG-099, ABS-11 and NFR-02.
+- ESLint, route type generation, TypeScript, Vitest (5,856 tests), production
+  build and `git diff --check` passed under Node 24.21.0. Playwright passed 102
+  staff and advisory cases plus 46 research judging cases. The staff run
+  covered EN/AR on desktop and mobile, including the application endpoint with
+  5,013 synthetic provider records. Reports are under
+  `test-results/abstract-screening-build/`.
+- Migration replay passed 784 assertions across 11 suites in disposable
+  PostgreSQL 17.12 with synthetic authorization fixtures. The same assertions
+  passed in PGlite with `pg_trgm` and with the fallback scorer.
+- At 400 synthetic snapshots and 40 saved below-50 passes, one queue query
+  improved from 11.59–11.81 seconds to 0.57–1.55 seconds across two runs in
+  disposable PostgreSQL 17.12. With all 400 passes, three reads took
+  5.54–5.64 seconds. A separate read with 35 newly stale passes and five current
+  manual confirmations took 3.32 seconds and returned the expected counts.
+  Dense screening and concurrent staff load still need verification against
+  the performance target before release. These are loopback database timings.
+- Full native Supabase locally was BLOCKED by the unavailable Docker engine.
+  Hosted signed-in QA and migration application were NOT TESTED. The public
+  window returned closed. [Staff workflow](features/abstract-workflow-operations.md#staff-dashboard-by-stage)
+  and [QA cases](runbooks/ABSTRACT_WORKFLOW_QA.md#2-receive-and-screen-the-abstract).
+
+## 5 December 2026 — Abstract intake, progress and retention preview
+
+- Added owner-only progress to the abstract receipt and My MSRC. Screening
+  starts at the first saved screening round. Scientific review uses the first
+  recorded assignment, and final outcomes follow publication. Riyadh times
+  accompany stages with recorded timestamps. Existing owner, edition, deadline
+  and closed-route behavior remain in force. ABS-04/12/15, PRV-02 and REV-07.
+- Added the private [abstract retention inventory and dry run](features/ABSTRACT_RETENTION.md)
+  for BL-SEC-07, PRV-05/06, DAT-04 and AT-17. The preview reports aggregate
+  counts and unresolved dependencies for the fixed Riyadh deadline. The data
+  disposition, cleanup job and restore proof under BL-SEC-08 remain open.
+- `eslint . --max-warnings=0`, `next typegen`, `tsc --noEmit`, `vitest run
+  --maxWorkers 4` (5,824 tests) and `next build` passed under Node 24.21.0.
+  Playwright passed 114 intake, 60 My MSRC/profile, 8 closed-route, 90 staff
+  and advisory, and 46 judging cases. Two viewport cases were intentionally
+  skipped. Reports are under `test-results/abstract-intake-build/`.
+- Full migration replay in disposable PostgreSQL passed 721 assertions across
+  nine affected suites with each similarity scorer. The `abstract_review`
+  suite follows one persisted reference from receipt to screening, two split
+  reviews and explicit publication, with checks for another applicant and held
+  mail. Native Supabase was BLOCKED locally by the unavailable Docker engine.
+  Hosted signed-in QA and deletion were NOT TESTED. The public window returned
+  closed. These changes are local on the reviewed base of draft PR #169.
+
+## 5 December 2026 — Abstract workflow QA runbook
+
+- Added the [abstract QA runbook](runbooks/ABSTRACT_WORKFLOW_QA.md) and linked it
+  from the workflow guide and timeline. It tracks synthetic references from
+  intake through screening, AI advice, staff corrections, conflicts, split
+  reviews, decisions, judging and closeout. It records held email, presenter
+  materials and hosted rehearsal separately. Requirements ABS-01–15, AI-01–06,
+  REV-01–10, PRV-02/05/06, EML-01–05 and REL-03/05/06.
+- Built `005689b` locally and replayed the four Playwright lanes documented in
+  the runbook. Intake passed 110 cases with two expected viewport skips, the
+  closed receipt lane passed 8, Scientific Administration and advisory passed
+  90, and research judging passed 46. Reports are in `test-results/abstract-qa/`.
+- Disposable PostgreSQL passed 653 assertions across the intake window, v2 form,
+  screening, advisory, supervisor email, review and judging suites. The mock AI
+  evaluator generated a report for 29 synthetic cases. PR #169 showed 23/23
+  checks at the same commit. Hosted signed-in rehearsal, live AI, inbox delivery
+  and incomplete presenter features NOT TESTED.
+
+## 4 December 2026 — Approved similarity rules for PR 169
+
+- Recorded and enforced the approved Gate 7 policy. An unrounded score below
+  50 passes, 50 to below 75 goes to staff review, and 75 or above fails at
+  screening. Comparison uses the immutable snapshots of other finalized
+  submissions in the same edition. A Super Admin saves the approved preset
+  through existing readiness settings. Requirements ABS-09/11/12/15, CFG-03,
+  REV-05/07 and REL-03. [Decision record](DECISIONS.md#similarity-and-screening).
+- Replayed all migrations in disposable PostgreSQL and passed 644 assertions
+  across seven suites. Confirmed exact and fractional boundary scores, exclusion
+  of drafts and other editions, and validation of the fixed policy. The local
+  Docker engine was unavailable for native Supabase checks.
+- Full ESLint, `next typegen`, `tsc --noEmit`, `vitest run --maxWorkers 4`
+  (5,818 tests) and `next build` passed under Node 24.21.0.
+
+## 4 December 2026 — Abstract decision ownership follow-up
+
+- Recorded the approved rule for scientific committee leaders to decide after
+  two split blinded reviews and for physicians to judge presentations onsite.
+  Updated EN/AR staff guidance and the workflow timeline. The existing scoped
+  decision action accepts two eligible reviews with different recommendations
+  and keeps publication explicit. Requirements REV-02/05/07/10.
+  [Decision record](DECISIONS.md#4-december-decision-on-review-disagreements).
+- `next build`, targeted ESLint and `git diff --check` passed. Playwright
+  passed 56 scientific workspace cases and 10 faculty judging cases. Disposable
+  PostgreSQL replay passed 339 assertions across `abstract_review.test.sql`,
+  `abstract_screening_scoring.test.sql` and `research_judging_awards.test.sql`.
+  Hosted checks NOT TESTED for this local change.
+
+## 2 December 2026 — Abstract intake and screening PR preparation
+
+- Reconciled the existing intake and screening work with remote `main`
+  `074b7dc`. GitHub showed zero overlapping open PRs. The draft scope includes
+  participant intake, internal screening, scientific staff tools, their tests
+  and the related handoff. The wider staff dashboard audit stays outside it.
+- Checked the database capability before staff window, screening, assignment
+  and decision writes. Routed stale failures and drafts back through screening
+  instead of making them available for publication. Updated native fixtures
+  to use the internal policy, distinct synthetic abstracts, a valid rejection
+  outcome for the publication race and restored staff claims after the corpus
+  fixtures.
+- Replayed the full migration chain in disposable PGlite and passed 538
+  assertions across six affected database suites. Native local Supabase was
+  blocked by the unavailable Docker engine. The draft’s GitHub Staff and
+  Participant native jobs cover that evidence on its exact head. The database
+  migration and research intake still require separate release authorization.
+- Development owns remediation and PR verification. The scientific lead owns
+  the approved research calendar, similarity settings and review rules. The
+  organizer retains go/no-go authority. Requirements ABS-11/12/15, REV-01–09,
+  ADM-01/02/04, SEC-02 and REL-03/06.
+
+## 2 December 2026 — Abstract workflow development timeline
+
+- Recorded nine workstreams from the local ORG-099 work through intake,
+  screening, review, decision release, presenter materials, event judging and
+  closeout. The eight-week estimate assumes parallel work from kickoff. Public
+  workflow dates remain pending and the event stays anchored to 7–8 April 2027.
+- Verified remote `main` at `074b7dc`, zero open PRs and a closed public abstract
+  window with dates unset. Identified retention remediation, native migration and
+  role testing, approved Gate 7 settings and signed-in staging as intake dependencies.
+- Rendered the timeline and verified all nine ranges, mouse and keyboard
+  expansion, restored selection and layout at six widths down to 320 px.
+  Planning and documentation only. [Development timeline and exit checks](features/abstract-development-timeline.md).
+
+## 30 November 2026 — Abstract submission, screening and Scientific Administration
+
+- Connected the EN/AR preparation, draft, preview and final submission flow to
+  My MSRC and the research roadmap. The elapsed submission window blocks writes
+  and still allows the signed-in participant to read their own saved abstract
+  and published decision. Kept the nine rules above the form and the conflict
+  declaration immediately after the abstract body.
+- Replaced single-cutoff screening in source and the reviewed migration
+  `20261130163656` with the ORG-099 internal bands. Super Admins enter the approved
+  exact boundaries, corpus and precision. Staff record grey-band reasons against
+  the current evidence. Prior rounds remain in history. New failed screening
+  outcomes have no correction route. Staff still prepare and explicitly publish
+  decisions, with emails held.
+- Added role-scoped research stage filters, title/reference search, client-side
+  pagination and Overview deep links. Queue and settings errors recover
+  independently. Superseded detail reads cannot replace another selection or
+  reopen a closed record. Packet, assignment and decision actions show their
+  prerequisites. Versioned setup sections preserve the unsaved window draft
+  when switching tabs.
+- `eslint . --max-warnings=0`, `next typegen`, `tsc --noEmit`, `next build`,
+  `vitest run --maxWorkers 4` (5,808 tests), the staff component detector and
+  `git diff --check` passed under Node 24.21.0. The synthetic participant
+  Playwright run passed 110 abstract cases with two expected width-matrix skips,
+  plus eight closed My MSRC cases. The final synthetic desktop and mobile
+  staff run passed all 56 cases using `playwright.staff.config.ts`,
+  `research-workspace.spec.ts` and `science-queue.spec.ts`.
+- A disposable PostgreSQL 18.3 run of `msrc-org099-sql-smoke.mjs` passed 44
+  assertions on the migration, boundaries, evidence changes, permissions,
+  screening, publication and retries. Native Supabase pgTAP was BLOCKED by no
+  local database connection. Signed-in hosted acceptance and real mail delivery
+  were NOT TESTED. The migration is local and intake remains closed.
+- Next release inputs include the calendar, approved similarity settings,
+  decisive third-review rule, reviewer pilot and roster, private PI verification
+  and presentation capacity. Staff queue pagination currently uses the full
+  scoped payload. Large-cohort performance is NOT TESTED. See the
+  [stage-by-stage workflow guide](features/abstract-workflow-operations.md).
+  Requirements ABS-01/02/04/09/11/12/15, REV-01–10, ADM-01/02/04, LOC-01–03 and REL-03.
+
+## 30 November 2026 — Staff dashboard workflow audit
+
+- Audited work areas and their role-scoped workflows on current main
+  `074b7dc`. Prioritized readiness policy drift, workshop settings safety,
+  event-day check-in scope, queue paging and scientific work routing.
+  [Findings and sequence](reviews/staff-workflow-audit-2026-11-30.md).
+- Read-only hosted database inspection confirmed the saved Privacy v1.2
+  and a v1.0 comparison in the active readiness function. Workshop booking
+  remains closed in the database.
+- Playwright passed 20 synthetic EN/AR desktop and mobile cases on the
+  identical source tree. Staff source detector returned zero matches.
+  Signed-in hosted UI, physical scanners and native database mutations
+  NOT TESTED. Requirements ADM-01–05, ROL-05–10, REG-03/04/07,
+  CHK-02–05, ABS-01/11/12, REV-01–10, WKS-03–06, CRT-01–05 and REL-06.
+
+## 30 November 2026 — Scientific screening and reviewer decisions
+
+- Recorded ORG-099 from the organizer's eleven answers and checked the linked
+  Word rubric against current main. Captured the three similarity bands, internal
+  screening without an outside checker, the no-correction rule, reviewer
+  staffing, third-review adjudication, oral judging conflicts and pilot owners.
+- Compared the policy with the existing form, screening SQL, review aggregation
+  and judging conflict checks. Open implementation inputs are exact similarity
+  boundaries, the comparison corpus, the definition and handling of a
+  disagreement, and private PI verification. Presentation capacities and the
+  revised research calendar remain pending.
+- Documentation verification: reviewed wording and cross-links against the
+  source and ran `git diff --check`. Application and hosted workflows were
+  outside this documentation pass. Runtime and database suites NOT TESTED.
+  Requirements ABS-02/09/11/12/15, REV-01–10, CFG-03/04, AT-08 and REL-03.
+
 ## 30 November 2026 — Staff account reporting and workflow refresh
 
 - Read-only production checks confirmed the deployed Overview used the

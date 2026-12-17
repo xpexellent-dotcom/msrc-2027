@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/staff-portal/media": ["./public/media/editions/**/*.webp", "./public/media/team/*-v4.jpg"],
     "/api/staff-portal/certificates": ["./node_modules/@fontsource/inter/files/inter-latin-400-normal.woff", "./node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff"],
+    "/api/staff-portal/research-certificates": ["./node_modules/@fontsource/inter/files/inter-latin-400-normal.woff", "./node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff"],
     "/api/jobs/outbox/drain": ["./node_modules/@fontsource/inter/files/inter-latin-400-normal.woff", "./node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff"],
   },
   // Content e2e only: one prerendered build per synthetic provider state (scripts/build-content-e2e.ts).

@@ -60,13 +60,24 @@ function fixtureBody(token: string): string {
   return `
 declare marker ${schema}.marker%rowtype; relation oid; canonical boolean;
 begin
- if operation is null or operation not in ('create','drop_owner','drop') then
+ if operation is null or operation not in ('create','drop_owner','drop','create_research') then
   raise exception using errcode='22023',message='Unknown synthetic fixture operation.';end if;
  if current_user<>'supabase_admin' or session_user<>'postgres' or current_database()<>'postgres' then
   raise exception using errcode='42501',message='Disposable fixture operator required.';end if;
  select m.* into marker from ${schema}.marker m where m.singleton for update;
  if not found or marker.token<>'${token}'::uuid then raise exception using errcode='55000',message='Fixture lifecycle mismatch.';end if;
  relation:=to_regclass('storage.objects');
+ if operation='create_research' then
+  if relation is not null or to_regclass('storage.buckets') is not null or marker.relation is not null or marker.owner_dropped then
+   raise exception using errcode='55000',message='Existing Storage relations are unavailable.';end if;
+  -- The calling pgTAP transaction owns the lifecycle of these synthetic relations.
+  create table storage.buckets(id text primary key,name text not null,public boolean not null);
+  create table storage.objects(id uuid primary key,bucket_id text not null,name text not null,version text,metadata jsonb);
+  revoke all on table storage.buckets,storage.objects from public,anon,authenticated,service_role,supabase_auth_admin,postgres;
+  grant usage on schema storage to postgres;
+  grant select,insert,update,delete on table storage.buckets,storage.objects to postgres;
+  return;
+ end if;
  if operation='create' then
   if relation is not null or marker.relation is not null then raise exception using errcode='55000',message='Existing Storage relation is unavailable.';end if;
   create table storage.objects(id uuid primary key,owner uuid,owner_id text);
@@ -101,7 +112,7 @@ function sql(mode: "install" | "cleanup", token: string, body: string): string {
   if (mode === "install") return `begin;set local statement_timeout='20s';set local lock_timeout='5s';
 do $$begin ${nativeGuard}
  if exists(select 1 from auth.users) then raise exception using errcode='55000',message='Fresh empty native fixtures required.';end if;
- if to_regclass('storage.objects') is not null or to_regnamespace('${schema}') is not null then
+ if to_regclass('storage.objects') is not null or to_regclass('storage.buckets') is not null or to_regnamespace('${schema}') is not null then
   raise exception using errcode='55000',message='Fixture requires absent disposable objects.';end if;
  if not exists(select 1 from pg_namespace where nspname='storage' and nspowner='supabase_admin'::regrole) then
   raise exception using errcode='55000',message='Native Storage namespace mismatch.';end if;
@@ -119,12 +130,14 @@ commit;`;
   return `begin;set local statement_timeout='20s';set local lock_timeout='5s';
 do $$begin ${nativeGuard}
  if to_regnamespace('${schema}') is null then
-  if to_regclass('storage.objects') is not null then raise exception using errcode='55000',message='Unexpected Storage relation.';end if;
+  if to_regclass('storage.objects') is not null or to_regclass('storage.buckets') is not null then
+   raise exception using errcode='55000',message='Unexpected Storage relation.';end if;
   return;
  end if;
  if not exists(select 1 from pg_namespace where nspname='${schema}' and nspowner='supabase_admin'::regrole)
   or not exists(select 1 from ${schema}.marker where singleton and token='${token}' and relation is null and not owner_dropped)
-  or (select count(*) from ${schema}.marker)<>1 or to_regclass('storage.objects') is not null
+  or (select count(*) from ${schema}.marker)<>1
+  or to_regclass('storage.objects') is not null or to_regclass('storage.buckets') is not null
   or not exists(select 1 from pg_proc where oid='${schema}.fixture(text)'::regprocedure and proowner='supabase_admin'::regrole
    and prosecdef and md5(prosrc)='${digest}') then raise exception using errcode='55000',message='Owned fixture cleanup mismatch.';end if;
  execute 'drop function ${schema}.fixture(text)';
@@ -176,7 +189,8 @@ async function run(): Promise<void> {
     if (!existsSync(state)) {
       const absent = await execute(psqlCommand, process.env,
       `begin read only;set local statement_timeout='20s';select current_user='supabase_admin' and session_user='supabase_admin'
-        and current_database()='postgres' and to_regnamespace('${schema}') is null and to_regclass('storage.objects') is null;commit;`);
+        and current_database()='postgres' and to_regnamespace('${schema}') is null
+        and to_regclass('storage.objects') is null and to_regclass('storage.buckets') is null;commit;`);
       if (absent !== "t") throw new Error("Unowned disposable Storage helper is unavailable.");
       process.stdout.write("Verified disposable Storage helper and synthetic relation are absent.\n");return;
     }

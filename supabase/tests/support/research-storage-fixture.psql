@@ -1,0 +1,20 @@
+-- Files using this fixture must run inside their disposable pgTAP transaction.
+create function pg_temp.research_storage_fixture() returns void language plpgsql as $$
+begin
+ if to_regclass('storage.buckets') is not null and (
+  select count(*)=5 from pg_catalog.pg_attribute a where a.attrelid=to_regclass('storage.objects')
+  and not a.attisdropped and a.attname in('id','bucket_id','name','version','metadata')
+ ) then return;end if;
+
+ -- The Auth-only native stack gives its CI fixture owner the Storage DDL privileges.
+ if to_regprocedure('msrc_ci_storage.fixture(text)') is not null then
+  perform msrc_ci_storage.fixture('create_research');
+  return;
+ end if;
+
+ -- Standalone disposable PostgreSQL can supply the same metadata contract locally.
+ create table if not exists storage.buckets(id text primary key,name text not null,public boolean not null);
+ create table if not exists storage.objects(id uuid primary key);
+ alter table storage.objects add column if not exists bucket_id text,add column if not exists name text,
+  add column if not exists version text,add column if not exists metadata jsonb;
+end$$;

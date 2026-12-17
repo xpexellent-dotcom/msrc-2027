@@ -15,6 +15,10 @@ export function createAbstractBackend(config: ParticipantConfig): AbstractBacken
   const participant = createParticipantBackend(config);
   return { identity: participant.identity, refresh: participant.refresh, async rpc(name, args = {}) {
     if (name === "msrc_participant_status") return participant.rpc(name, args);
+    if (name === "msrc_abstracts_me") {
+      try { return await abstractRpc(config, "msrc_abstracts_me_with_progress", args); }
+      catch (error) { if (!(error instanceof AbstractRpcMissingError)) throw error; }
+    }
     if (!["msrc_participant_profile_complete", "msrc_abstracts_status", "msrc_abstracts_me", "msrc_abstracts_save_draft", "msrc_abstracts_finalize"].includes(name)) throw new Error("Unknown private abstract RPC");
     return abstractRpc(config, name, args);
   } };

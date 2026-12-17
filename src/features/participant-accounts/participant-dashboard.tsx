@@ -16,6 +16,7 @@ import type { WorkshopParticipantResponse } from "@/features/workshops/participa
 import { workshopParticipantCopy } from "@/features/workshops/participant-copy";
 import type { Locale } from "@/lib/i18n";
 import type { ParticipantProfile } from "./contracts";
+import { ParticipantAbstractProgress } from "./abstract-progress";
 import { DashboardIcon } from "./dashboard-icon";
 import { participantCopy } from "./participant-copy";
 import { ParticipantProfileCard } from "./profile-card";
@@ -57,11 +58,11 @@ function MemberSince({ value, locale }: { value: string; locale: Locale }) {
   return <time dateTime={value}>{display}</time>;
 }
 
-function Participation({ locale, registrationAvailable, abstractsAvailable, workshopsAvailable, competitionsAvailable }: ParticipationAvailability & { locale: Locale }) {
+function Participation({ locale, registrationAvailable, abstractsAvailable, workshopsAvailable, competitionsAvailable, progressAccount }: ParticipationAvailability & { locale: Locale; progressAccount: ParticipantProfile | null }) {
   const copy = participantCopy[locale];
   const items = [
     { key: "attend", open: registrationAvailable, action: myRegistrationCopy[locale].title, href: "/registration", info: "/registration" },
-    { key: "abstract", open: abstractsAvailable, action: abstractCopy[locale].title, href: "/abstracts/submit", info: "/abstracts" },
+    { key: "abstract", open: abstractsAvailable, action: abstractCopy[locale].workspace, href: "/abstracts/submit", info: "/abstracts#research-journey" },
     { key: "workshops", open: workshopsAvailable, action: copy.stepActions.workshops, href: "/workshops", info: "/workshops" },
     { key: "hackathon", open: competitionsAvailable, action: copy.stepActions.hackathon, href: "/entries", info: "/hackathon" },
     { key: "three-minute-thesis", open: competitionsAvailable, action: copy.stepActions.threeMinuteThesis, href: "/entries?kind=three_minute_thesis", info: "/3mt" },
@@ -83,13 +84,15 @@ function Participation({ locale, registrationAvailable, abstractsAvailable, work
               <div className="participant-dashboard-path-copy">
                 <h3>{step.title}</h3>
                 <p>{step.body}</p>
+                {item.key === "abstract" && item.open && progressAccount ? <ParticipantAbstractProgress locale={locale} account={progressAccount} /> : null}
               </div>
               <div className="participant-dashboard-path-action">
                 {!item.open ? <span className="participant-dashboard-closed" data-testid={item.key === "attend" ? "participant-registration-closed" : undefined}>{closed}</span> : null}
                 <Link href={"/" + locale + (item.open ? item.href : item.info)} className="participant-dashboard-path-link">
-                  {item.open ? item.action : <>{copy.learnMore}<span className="sr-only"> {copy.aboutStep} {step.title}</span></>}
+                  {item.open ? item.action : item.key === "abstract" ? abstractCopy[locale].journey : <>{copy.learnMore}<span className="sr-only"> {copy.aboutStep} {step.title}</span></>}
                   <Arrow />
                 </Link>
+                {item.key === "abstract" && item.open ? <Link href={`/${locale}${item.info}`} className="participant-dashboard-path-link">{abstractCopy[locale].journey}<Arrow /></Link> : null}
               </div>
             </li>
           );
@@ -146,7 +149,7 @@ export function ParticipantDashboard({
         <div className="participant-dashboard-main">
           {profileEnabled && !pending ? <ParticipantProfileCard locale={locale} name={profile.name} identity={profile.email ?? profile.name} /> : null}
           <Participation locale={locale} registrationAvailable={registrationAvailable} abstractsAvailable={abstractsAvailable}
-            workshopsAvailable={workshopsAvailable} competitionsAvailable={competitionsAvailable} />
+            workshopsAvailable={workshopsAvailable} competitionsAvailable={competitionsAvailable} progressAccount={pending ? null : profile} />
           {certificatesAvailable ? <ButtonLink href={"/" + locale + "/my-msrc/certificates"} variant="secondary">{copy.myCertificates}</ButtonLink> : null}
           {!pending && researchJudgingAvailable ? <ResearchParticipantWorkspace locale={locale} /> : null}
           {!pending && workshopsAvailable ? <div id="my-bookings" tabIndex={-1} className="participant-dashboard-surface participant-dashboard-bookings"><MyWorkshopBookings locale={locale} initialState={workshopBookings} /></div> : null}

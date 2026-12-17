@@ -3,7 +3,7 @@ create function pg_temp.screening_configuration() returns jsonb language sql sta
  select pg_temp.abstract_settings()||jsonb_build_object('rubric',msrc_abstracts.rubric_2027(),'reviewersPerAbstract',2);
 $$;
 create function pg_temp.screening_input() returns jsonb language sql immutable as $$
- select '{"ethics":{"passed":true,"note":"Synthetic ethics confirmation"},"relevance":{"passed":true,"note":"Synthetic medicine relevance"},"externalChecked":true,"externalReference":"SYNTHETIC-REPORT","similarityNote":"Synthetic comparison checked","failureDisposition":null,"note":"Synthetic screening","investigation":false,"investigationNote":""}'::jsonb;
+ select '{"ethics":{"passed":true,"note":"Synthetic ethics confirmation"},"relevance":{"passed":true,"note":"Synthetic medicine relevance"},"similarityDecision":null,"similarityReviewKey":null,"similarityNote":"Synthetic comparison checked","note":"Synthetic screening","investigation":false,"investigationNote":""}'::jsonb;
 $$;
 create function pg_temp.owner_scorecard(score integer) returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('scores',(select jsonb_agg(jsonb_build_object('criterionId',r->>'id','value',score)) from jsonb_array_elements(msrc_abstracts.rubric_2027()) r),'comments','Synthetic independent review','recommendation','accept');

@@ -15,7 +15,7 @@ export async function readPublicSubmissionWindow(): Promise<PublicSubmissionWind
     const data = abstractRecord(await readAbstractStatus(reader)), readiness = getParticipantConfig();
     const deploymentReady = process.env.ABSTRACT_SUBMISSIONS_ENABLED === "true" && readiness.state === "ready" && readiness.config.editionKey === reader.editionKey;
     const window = decodeSubmissionWindow({ ...abstractRecord(data?.window), deploymentReady });
-    if (data?.documentVersion !== 2 || !window) return { ...closed, state: "area-not-ready" };
+    if (data?.documentVersion !== 2 || abstractRecord(data.window)?.similarityPolicyVersion !== 1 || !window) return { ...closed, state: "area-not-ready" };
     if (deploymentReady && readiness.state === "ready" && !await participantReady(readiness.config, createAbstractBackend(readiness.config))) window.deploymentReady = false;
     return publicWindowState(window);
   } catch (error) { return { ...closed, state: error instanceof AbstractRpcMissingError ? "area-not-ready" : "closed" }; }

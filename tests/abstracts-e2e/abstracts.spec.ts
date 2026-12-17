@@ -22,6 +22,9 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
     await page.getByRole("button", { name: copy.create, exact: true }).click();
+    await expect(page.getByTestId("abstract-editor").getByRole("heading", { level: 2 })).toBeFocused();
+    await expect(page.getByRole("link", { name: copy.journey })).toHaveAttribute("href", `/${locale}/abstracts#research-journey`);
+    await expect(page.locator("#abstract-conclusion").locator("xpath=ancestor::fieldset/following-sibling::fieldset[1]").getByLabel(copy.fields.conflicts)).toBeVisible();
     await page.locator("#abstract-title").fill(abstractDocument.title);
     await page.locator("#abstract-specialty").selectOption("internal_medicine"); await page.locator("#abstract-study-type").selectOption("retrospective_cohort");
     await page.getByRole("checkbox", { name: copy.completion, exact: true }).check();
@@ -52,6 +55,7 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.locator(".abstract-save-status")).toHaveText(copy.finalized);
     await expect(page.getByText(copy.locked, { exact: true })).toBeVisible();
     await expect(page.locator('.research-roadmap [aria-current="step"]')).toHaveCount(1);
+    await expect(page.locator(".research-roadmap time")).toHaveCount(0);
     const current = page.locator('.research-roadmap [aria-current="step"]');
     await expect(current.locator(".research-current-step")).toHaveText(researchCompetitionCopy[locale].current);
     await expect(current.locator(".research-step-number")).toHaveCSS("color", "rgb(59, 30, 109)");
@@ -61,8 +65,25 @@ for (const locale of ["en", "ar"] as const) {
     await accessible(page);
     mkdirSync("output/abs4", { recursive: true });
     await page.locator(".abstract-workspace .research-roadmap").screenshot({ path: `output/abs4/${locale}-${testInfo.project.name}-receipt.png`, animations: "disabled", style: ".site-header { visibility: hidden !important; }" });
-    await page.reload(); await page.getByRole("button", { name: copy.edit, exact: true }).click();
+    await page.reload(); await page.getByRole("button", { name: copy.viewSubmitted, exact: true }).click();
     await expect(page.getByTestId("abstract-preview")).toBeVisible(); await expect(page.getByRole("button", { name: copy.finalize, exact: true })).toHaveCount(0);
+  });
+  test(`${locale} a deadline reached during editing keeps unsaved text visible and removes write actions`, async ({ page, context }) => {
+    await fixture(context, "ready", [abstractSubmission]);
+    await page.route("**/api/abstracts?locale=*", async (route) => {
+      if (route.request().method() === "POST") {
+        await route.fulfill({ status: 503, json: { state: "closed" } });
+      } else {
+        await route.continue();
+      }
+    });
+    await page.goto(`/${locale}/abstracts/submit`);
+    await page.getByRole("button", { name: copy.edit, exact: true }).click();
+    await page.locator("#abstract-title").fill("Unsaved title at the deadline");
+    await expect(page.getByTestId("abstract-preview")).toContainText("Unsaved title at the deadline");
+    await expect(page.getByText(copy.changesAfterClose, { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: copy.finalize, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: copy.save, exact: true })).toHaveCount(0);
   });
   test(`${locale} missing database function preserves session`, async ({ page, context }) => {
     await fixture(context, "missing"); const before = (await context.cookies()).find((value) => value.name === "msrc-participant-test")?.value;
@@ -90,8 +111,31 @@ for (const locale of ["en", "ar"] as const) {
     await fixture(context, "ready", [{ ...abstractSubmission, status: "withdrawn", finalizedAt: "2026-10-27T12:00:00Z", reference: "SYNTHETIC-USED" }]);
     await page.goto(`/${locale}/abstracts/submit`); await expect(page.getByText(copy.submission_used, { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: copy.create, exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: copy.edit, exact: true }).click(); await expect(page.getByTestId("abstract-preview")).toBeVisible();
+    await page.getByRole("button", { name: copy.viewSubmitted, exact: true }).click(); await expect(page.getByTestId("abstract-preview")).toBeVisible();
     await expect(page.locator("#abstract-title")).toHaveCount(0); await accessible(page);
+  });
+  test(`${locale} receipt shows the current research stage and Riyadh timestamp`, async ({ page, context }) => {
+    const reference = "SYNTHETIC-STAGE", finalizedAt = "2026-10-27T12:00:00.000Z";
+    const stages = [
+      { status: "submitted", at: finalizedAt, decision: null, step: 0 },
+      { status: "administrative_review", at: "2026-10-28T12:00:00.000Z", decision: null, step: 1 },
+      { status: "scientific_review", at: "2026-10-29T12:00:00.000Z", decision: null, step: 2 },
+      { status: "accepted", at: "2026-10-30T12:00:00.000Z", decision: { outcome: "accept", instructions: "Synthetic published instructions", revisionDeadline: null, permittedFields: [] }, step: 3 },
+    ] as const;
+    for (const { status, at, decision, step } of stages) {
+      await fixture(context, "ready", [{ ...abstractSubmission, status, reference, finalizedAt, stageUpdatedAt: at, decision }]);
+      await page.goto(`/${locale}/abstracts/submit`);
+      await page.getByRole("button", { name: copy.viewSubmitted, exact: true }).click();
+      const receipt = page.getByTestId("abstract-editor");
+      await expect(receipt.getByRole("heading", { name: copy.status[status], exact: true })).toBeVisible();
+      await expect(receipt.locator(`time[datetime="${at}"]`)).toContainText(locale === "ar" ? "توقيت الرياض" : "Riyadh time");
+      await expect(receipt.locator(".research-roadmap li").nth(step)).toHaveAttribute("aria-current", "step");
+      await expect(receipt.getByText("Synthetic published instructions")).toHaveCount(decision ? 1 : 0);
+      await expect(receipt.getByRole("button", { name: copy.finalize, exact: true })).toHaveCount(0);
+      const summary = await context.request.get(`/api/abstracts?locale=${locale}&view=progress`);
+      expect(await summary.json()).toEqual({ state: "ready", progress: { reference, stage: status, at } });
+    }
+    await accessible(page);
   });
   test(`${locale} headings count toward 350 and title has its own 20-word limit`, async ({ page, context }) => {
     await fixture(context, "ready", [abstractSubmission]); await page.goto(`/${locale}/abstracts/submit`); await page.getByRole("button", { name: copy.edit, exact: true }).click();

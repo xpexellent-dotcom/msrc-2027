@@ -2,10 +2,17 @@
  * This is deliberately not proof of database, Auth or email enforcement. */
 import http from "node:http";
 import { SESSION_POLICY } from "../src/config/session-policy.ts";
+import { fixtureQueuePage, scienceRows } from "../tests/staff-e2e/helpers/science-queue.ts";
+import { createBlindedReviewFixture } from "../tests/staff-e2e/helpers/blinded-review.ts";
+import { createDecisionReleaseFixture } from "../tests/decision-release-e2e/helpers/release-fixture.ts";
+import { startDecisionReleaseParticipants } from "./decision-release-participant-provider.mjs";
 
 // ENG-079 fixtures are loopback-only and synthetic. They exercise the real app
 // handlers; they do not simulate PostgreSQL authorization or real Auth assurance.
 const fixtures = new Map();
+const reviewWorkflows = new Map();
+const releaseWorkflows = new Map();
+const releaseEnabled = process.env.DECISION_RELEASE_UI_PROVIDER_ENABLED === "true";
 const consumedNonces = new Set();
 const send = (response, body, status = 200) => response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify(body));
 
@@ -21,8 +28,21 @@ const server = http.createServer(async (request, response) => {
   if (request.method !== "POST") return send(response, {}, 404);
   let size = 0, raw = ""; for await (const chunk of request) { size += chunk.length; if (size > 65536) return send(response, {}, 413); raw += chunk; }
   let input; try { input = JSON.parse(raw); } catch { return send(response, {}, 400); }
-  if (url.pathname === "/__synthetic/organizer-fixture" && request.headers.apikey === "sb_secret_staff_mock_only" && input.actorId) { fixtures.set(input.actorId, { ...input, actions: [] }); return send(response, { synthetic: true }); }
+  if (url.pathname === "/__synthetic/organizer-fixture" && request.headers.apikey === "sb_secret_staff_mock_only" && input.actorId) {
+    if (input.blindedReview && !reviewWorkflows.has(input.blindedReview.key)) {
+      reviewWorkflows.set(input.blindedReview.key, createBlindedReviewFixture(input.blindedReview.ids));
+    }
+    if (releaseEnabled && input.decisionRelease && !releaseWorkflows.has(input.decisionRelease.key)) {
+      releaseWorkflows.set(input.decisionRelease.key, createDecisionReleaseFixture(input.decisionRelease));
+    }
+    fixtures.set(input.actorId, { ...input, actions: [] });
+    return send(response, { synthetic: true });
+  }
   if (url.pathname === "/__synthetic/organizer-actions" && request.headers.apikey === "sb_secret_staff_mock_only") return send(response, { actions: fixtures.get(input.actorId)?.actions ?? [] });
+  if (releaseEnabled && url.pathname === "/__synthetic/decision-release-state" && request.headers.apikey === "sb_secret_staff_mock_only") {
+    const workflow = releaseWorkflows.get(input.key);
+    return send(response, workflow?.status() ?? {}, workflow ? 200 : 404);
+  }
   if (url.pathname === "/__synthetic/organizer-dashboard" && request.headers.apikey === "sb_secret_staff_mock_only") {
     const fixture = fixtures.get(input.actorId);
     if (!fixture) return send(response, {}, 404);
@@ -57,6 +77,24 @@ const server = http.createServer(async (request, response) => {
         status: "unverified", createdAt: new Date(current.now).toISOString(), identityMasked: null },
     ] });
   }
+  if (url.pathname === "/rest/v1/rpc/msrc_staff_research_list_page" && current.scienceQueue) {
+    const name = "msrc_staff_research_list_page";
+    current.actions.push({ name, ...input });
+    if (!current.roles.includes("scientificAdministrator") || input.edition_key !== "synthetic-staff-2027") return send(response, { state: "denied" });
+    return send(response, fixtureQueuePage(scienceRows, input.work_stage, input.search_query, input.after_submission_id, input.page_size));
+  }
+  if (url.pathname.startsWith("/rest/v1/rpc/msrc_staff_research_") && current.blindedReview) {
+    const name = url.pathname.slice("/rest/v1/rpc/".length);
+    current.actions.push({ name, ...input });
+    const reply = reviewWorkflows.get(current.blindedReview.key);
+    return send(response, reply(claims.sub, current.roles, name.slice("msrc_staff_research_".length), input));
+  }
+  if (releaseEnabled && url.pathname.startsWith("/rest/v1/rpc/msrc_staff_research_") && current.decisionRelease) {
+    if (!current.roles.some((role) => ["scientificAdministrator", "superAdmin"].includes(role))) return send(response, { state: "denied" });
+    const name = url.pathname.slice("/rest/v1/rpc/".length);
+    current.actions.push({ name, ...input });
+    return send(response, releaseWorkflows.get(current.decisionRelease.key).staff(name.slice("msrc_staff_research_".length), input));
+  }
   if (!url.pathname.startsWith("/rest/v1/rpc/msrc_staff_dashboard")) return send(response, {}, 404);
   if (current.missing) return send(response, { code: "PGRST202" }, 404);
   const name = url.pathname.slice("/rest/v1/rpc/".length);
@@ -82,4 +120,11 @@ const server = http.createServer(async (request, response) => {
   return send(response, {}, 404);
 });
 server.listen(3220, "127.0.0.1");
-for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => server.close());
+const participantServer = releaseEnabled ? startDecisionReleaseParticipants((actorId) => {
+  for (const workflow of releaseWorkflows.values()) {
+    const applicant = workflow.participant(actorId);
+    if (applicant) return applicant;
+  }
+  return null;
+}) : null;
+for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => { server.close(); participantServer?.close(); });

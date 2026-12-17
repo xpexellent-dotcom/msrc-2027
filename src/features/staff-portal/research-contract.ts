@@ -14,12 +14,29 @@ export type ResearchSettings = {
 export type ResearchPacket = Pick<AbstractDocument, "title" | "body" | "specialtyId" | "studyTypeId" | "studyTypeOther" | "analysisComplete">;
 export type ResearchScorecard = { scores: { criterionId: string; value: number }[]; comments: string; recommendation: "accept" | "reject" | "revise" | null };
 export type ResearchDecision = { id: string; outcome: "accept" | "reject" | "revise"; reason: string; instructions: string; revisionDeadline: string | null; state: string };
-export type ResearchSubmission = { id: string; reference: string; status: string; version: number; title: string; wordCount: number; packetReady: boolean; assignedCount: number; completedCount: number; decision: ResearchDecision | null; screeningStatus?: ScreeningStatus; recommendedBand?: RecommendedBand };
+export type DecisionEmailPreview = { state: "ready"; subject: string; englishText: string; arabicText: string } | { state: "translation-required" };
+export type ResearchBatchDecision = Pick<ResearchDecision, "id" | "outcome" | "instructions" | "revisionDeadline"> & {
+  reference: string;
+  instructionsArabic: string | null;
+  emailPreview: DecisionEmailPreview;
+};
+export const SCIENCE_STAGES = ["all", "screening", "packet", "reviews", "decision", "publication", "closed"] as const;
+export const SCIENCE_PAGE_SIZE = 12;
+export const SCIENCE_QUERY_LIMIT = 160;
+export type ScientificQueueStage = typeof SCIENCE_STAGES[number];
+export const SCIENCE_ACTION_STAGES = { screening: "screening", investigation: "screening", packet: "packet", additional: "reviews", assign: "reviews", reviews: "reviews", decision: "decision", committee: "decision", publication: "publication", closed: "closed" } as const;
+export type ScientificQueueAction = keyof typeof SCIENCE_ACTION_STAGES;
+export type ScientificQueueCursor = { finalizedAt: string; submissionId: string };
+export type ResearchSubmission = { id: string; reference: string; status: string; version: number; title: string; wordCount: number; packetReady: boolean; assignedCount: number; completedCount: number; requiredReviews?: number; decision: ResearchDecision | null; screeningStatus?: ScreeningStatus; recommendedBand?: RecommendedBand; workStage?: Exclude<ScientificQueueStage, "all">; nextAction?: ScientificQueueAction };
+export type ScientificQueueSubmission = ResearchSubmission & Required<Pick<ResearchSubmission, "workStage" | "nextAction">>;
+export type ScientificQueuePage = { submissions: ScientificQueueSubmission[]; stageCounts: Record<ScientificQueueStage, number>; total: number; nextCursor: ScientificQueueCursor | null };
 export type ResearchAssignment = { id: string; reference: string; status: string; version: number; title: string };
+export const SCIENCE_ASSIGNMENT_STATUSES = ["assigned", "draft", "completed", "declined", "conflict", "withdrawn", "ineligible"] as const;
+export type ScientificReviewAssignment = { reviewerId: string; name: string | null; status: typeof SCIENCE_ASSIGNMENT_STATUSES[number]; reason: string | null };
 export type ResearchReviewer = { id: string; name: string; affiliations: string[]; activeAssignments: number };
 export type ResearchReviewSummary = { requiredReviews: number | null; completedReviews: number; meanScore: number | null; reviews: { assignmentId: string; submissionVersion: number; rubricVersion: number; total: number; scorecard: ResearchScorecard & { recommendation: "accept" | "reject" | "revise" }; rubric: ResearchCriterion[] }[] };
 export type ResearchDetail = { id: string; reference: string; version: number; status: string; wordCount: number; document: ResearchPacket; supervisor?: AbstractDocument["supervisor"] };
-export type ResearchResponse = {
+export type ResearchResponse = Partial<Omit<ScientificQueuePage, "submissions">> & {
   window?: SubmissionWindow;
   state: string; formToken?: string; version?: number; settings?: ResearchSettings; evidenceReady?: boolean; enabled?: boolean; complete?: boolean;
   submissions?: ResearchSubmission[]; reviewers?: ResearchReviewer[]; assignments?: ResearchAssignment[]; oversight?: boolean; ownAffiliations?: string[];
@@ -29,8 +46,11 @@ export type ResearchResponse = {
   studyTemplate?: "research" | "case_report";
   reviewPolicy?: { deadline: string; ongoingPolicy: string; requiredReviews: number; aggregationPolicy: string; notApplicablePolicy: string };
   reviewSummary?: ResearchReviewSummary;
+  committeeReviewRequired?: boolean;
+  reviewAssignments?: ScientificReviewAssignment[];
+  eligibleReviewerIds?: string[];
   screening?: ScreeningReview; screeningSettings?: ScreeningSettings; recommendedBand?: RecommendedBand;
-  batchId?: string; count?: number; emailState?: "draft_held"; decisions?: { id: string; reference: string; outcome: "accept" | "reject" | "revise"; instructions: string; revisionDeadline: string | null }[];
+  batchId?: string; count?: number; emailState?: "draft_held"; decisions?: ResearchBatchDecision[];
 };
 export type ResearchPayload = (
   | { action: "save-window"; version: number; opensAt: string | null; closesAt: string | null; enabled: boolean }
@@ -44,7 +64,7 @@ export type ResearchPayload = (
   | { action: "scorecard"; assignmentId: string; version: number; scorecard: ResearchScorecard; submit: boolean }
   | { action: "review-response"; assignmentId: string; response: "decline" | "conflict"; reason: string }
   | { action: "declare-affiliations"; affiliations: string[] }
-  | { action: "decision"; submissionId: string; version: number; outcome: "accept" | "reject" | "revise"; reason: string; instructions: string; revisionDeadline: string | null }
+  | { action: "decision"; submissionId: string; version: number; outcome: "accept" | "reject" | "revise"; reason: string; instructions: string; instructionsArabic?: string; revisionDeadline: string | null }
   | { action: "batch"; decisionIds: string[]; operationId: string; stage: "prepare" | "publish"; confirmed: true }
 ) & { formToken?: string };
 export const researchRecord = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;

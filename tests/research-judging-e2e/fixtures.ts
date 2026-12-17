@@ -11,7 +11,16 @@ export const staffEntry = { id: submissionId, version: 1, reference: "SYNTHETIC-
 export const judgeAssignment = { id: assignmentId, submissionId, title, version: 1, status: "assigned", categoryId: "synthetic", lockAt: settings.lockAt, rubric, packet: { title, body: "Synthetic English background. Synthetic aim. Synthetic methods. Synthetic results. Synthetic conclusion." }, scorecard: null };
 export const participantEntry = { id: submissionId, reference: "SYNTHETIC-001", title, presentationFormat: null, award: null, supervisorRequest: null };
 
-type FixtureData = { roles?: Role[]; missing?: boolean; entries?: unknown[]; assignments?: unknown[]; settings?: unknown };
+type OnsiteFileSeed = { id: string; submissionId: string; name: string; state: "pending" | "clean"; pdfBase64: string };
+type CloseoutSeed = { reviewerId: string; reviewerAssignmentId: string; reviewerQueue: unknown; reviewerPacket: unknown };
+type ResearchCertificateSeed = { role: "research_presenter" | "research_reviewer"; actorId: string; recipientName: string; submissionId: string | null;
+  expectedVersion: number | null; allocationId: string | null; completedReviews: number; attendanceDays: number;
+};
+type FixtureData = { roles?: Role[]; name?: string; missing?: boolean; entries?: unknown[]; assignments?: unknown[]; settings?: unknown; awardReconciliation?: unknown[];
+  archiveScenario?: { key: string; award?: { awardId: string; ownerId: string; displayName: string; awardLabel: string } }; presenterScenario?: {
+  key: string; ownerSubmissionId?: string; withSchedule?: boolean; withMaterials?: boolean; withAwards?: boolean; onsite?: { files: OnsiteFileSeed[] }; closeout?: CloseoutSeed;
+  certificates?: ResearchCertificateSeed[];
+} };
 async function install(context: BrowserContext, kind: "staff" | "participant", data: FixtureData) {
   const suffix = randomBytes(6).toString("hex"), actorId = "fb000000-0000-4000-8000-" + suffix, sessionId = "fc000000-0000-4000-8000-" + suffix;
   const now = Date.now(), origin = "http://127.0.0.1:" + (kind === "staff" ? 3219 : 3216), deadline = now + (kind === "staff" ? 8 : 72) * 3600000;
@@ -28,6 +37,30 @@ async function install(context: BrowserContext, kind: "staff" | "participant", d
 }
 export const staffFixture = (context: BrowserContext, roles: Role[], data: FixtureData = {}) => install(context, "staff", { ...data, roles });
 export const participantFixture = (context: BrowserContext, data: FixtureData = {}) => install(context, "participant", data);
+
+export async function setPresenterFixtureClock(context: BrowserContext, key: string, time: string) {
+  const response = await context.request.post("http://127.0.0.1:3220/__synthetic/presenter-clock", {
+    headers: { apikey: "sb_secret_staff_mock_only" }, data: { key, time },
+  });
+  expect(response.ok()).toBe(true);
+}
+
+export async function releaseMaterialFixtureScan(context: BrowserContext, key: string, fileId: string) {
+  const response = await context.request.post("http://127.0.0.1:3220/__synthetic/material-scan-ready", {
+    headers: { apikey: "sb_secret_staff_mock_only" }, data: { key, fileId },
+  });
+  expect(response.ok()).toBe(true);
+  const { attempts } = await response.json() as { attempts: number };
+  return async () => {
+    await expect.poll(async () => {
+      const query = await context.request.post("http://127.0.0.1:3220/__synthetic/material-scan-status", {
+        headers: { apikey: "sb_secret_staff_mock_only" }, data: { key, fileId },
+      });
+      return query.json();
+    }).toEqual({ attempts: attempts + 1, busy: false });
+  };
+}
+
 export async function accessible(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);

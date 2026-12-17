@@ -1,5 +1,12 @@
 # Abstract submission and scientific review — closed implementation
 
+**4 December organizer update.** [ORG-099](../DECISIONS.md#org-099--scientific-screening-reviewers-and-presentation-capacity-30-november-2026)
+records the unrounded similarity bands and the finalized same-edition corpus,
+no correction after failed screening, direct committee decisions when two
+reviewers disagree, and separate onsite judging by physicians. See the current
+workflow and pending policy details in the [abstract workflow guide](abstract-workflow-operations.md).
+The sections below document earlier screening and review behavior.
+
 **ENG-088 / ORG-068 update:** The participant rules and route descriptions below
 record the ENG-065 baseline. Current six-section, 350-word, completed-research,
 presenter-eligibility, supervisor and one-chance rules are in
@@ -171,6 +178,20 @@ still requires the reviewer role and that reviewer's current assignment.
 UI visibility is not authorization: the server and each RPC recheck the current
 edition-scoped role and session.
 
+The Scientific Administration queue reads up to 12 finalized submissions at a
+time. It searches the edition by reference or title and counts the resulting
+records by their current work stage. Oral-capacity recommendations still use the
+whole edition, including records outside the search. A cursor based on
+finalization time and submission ID avoids shifting the next page when new
+submissions arrive. The existing review and publication checks run again when a
+staff member acts on a record.
+
+With `pg_trgm` available, the database can check a recorded below-50 pass
+against the current finalized peers without building the full comparison list.
+Scores at 50 still enter manual screening. Manual judgments and detail evidence
+still use the full comparison, including its ordered matches and evidence key.
+Environments without the index use the full comparison for every check.
+
 Reviewer responses use a strict field projection. No authors, emails, author
 affiliations, declarations, confidential evidence or peer scorecards are returned.
 Staff explicitly prepare and attest a sanitized packet for the finalized
@@ -179,6 +200,14 @@ so a human disclosure check is a release responsibility. Both assignment paths
 require declared reviewer affiliations and reject matching author affiliations,
 self-review and ineligible reviewers. Normalized text matching cannot infer
 institution aliases or undisclosed relationships; reviewers can flag conflicts.
+
+The authorized Science detail lists the current-version assignment states and
+their recorded response reasons. It offers only eligible reviewers who have not
+already been assigned to that version. Balanced assignment uses the same
+candidate rules and reports when an open position has no eligible reviewer.
+Assignment history and scorecard results use separate projections. Reviewers
+can still see the status of their own recused assignment and can only open an
+eligible packet.
 
 Each assignment freezes its submission and rubric version. Missing or declined
 reviews are not zero scores. Independent component scores and calculated totals
@@ -195,6 +224,14 @@ Each decision also freezes its exact completed scorecard versions. If a score
 or comment changes after preparation, publication refuses the stale decision;
 the committee must prepare a new decision against the current review basis.
 
+Under ORG-099, two eligible completed cards with different recommendations at
+the initial two-review quorum route to the Decision stage for committee leads.
+The route takes priority over provisional borderline or capacity bands. Both
+blinded cards are available when recording the committee reason. New requests
+for an additional review require a complete current quorum and are refused on
+a routed split. Previously recorded higher requirements remain in force for
+the separate case in which they were approved.
+
 ## DRAFT bilingual decision template
 
 Registry: `abstract_decision`, version 1, **DRAFT — owner approval pending**.
@@ -207,36 +244,33 @@ previews](REGISTRATION_EMAILS.md#staff-email-previews-eng-057066-org-087). The
 existing delivery layout uses the ORG-062 placeholder. Both layouts use local
 font stacks and a site-hosted image.
 
-Publication still queues held jobs in the existing transactional outbox. The
-SQL claim path excludes held jobs, and the worker independently refuses this
-DRAFT template. The existing `locale: "en"`, template version and database/RPC
-contracts are retained; bilingual rendering needs no migration. No real message
-was sent. ORG-057's original approved English registration wording is preserved,
-while its new bilingual compositions also await owner approval.
+The selected batch preview renders the subject and both language blocks from
+the saved committee decision. Publication inserts the held email in the same
+transaction as the applicant outcome. The SQL claim path excludes held jobs,
+and the worker independently refuses this DRAFT template. Both use the existing
+template version and `locale: "en"`.
 
 Allowed variables: stable abstract `reference`, `outcome` (`accept`, `reject`,
-`revise`), applicant-facing `instructions`, and `revision_deadline` for revisions.
-No author details, reviewer identity, criterion scores, confidential reason or
-caller-controlled URL is accepted. The renderer escapes all text.
+`revise` for historical records), applicant-facing `instructions`, optional
+`instructions_ar` for saved Arabic instructions, and `revision_deadline` for
+historical revisions. The batch preview projects only the bilingual subject and
+message text for this email. The renderer escapes both languages in HTML.
 
-The persisted four-field payload is unchanged. When `instructions` is nonempty,
-the server-only renderer additionally requires a reviewed translation pair via
-`renderOutboxMessage(message, { abstractInstructions: { english, arabic } })`.
-The supplied English must match the stored instructions; missing, empty or
-mismatched companion text fails closed. The synthetic preview supplies a fixed
-English/Arabic pair. No automatic translation, inferred policy or repeated
-English is presented as an Arabic translation. A reviewed collection/persistence
-path for real committee-authored Arabic instructions remains a release gate;
-this task adds no database column, payload field or RPC for that future work.
+Authorized committee staff supply English and Arabic applicant instructions
+when preparing a new decision. The published decision and held job carry that
+saved pair. Historical jobs still use their original four-field payload. A
+legacy draft with saved English instructions and a missing Arabic companion
+shows that a translation is required in the batch preview. Historical rendering
+can use a server-supplied reviewed pair whose English matches the stored text.
 
 Bilingual abstract subjects abbreviate a reference longer than 100 characters
-to respect the existing subject limit; the body retains the full reference.
+to respect the existing subject limit. The body retains the full reference.
 
 - English subject: `Abstract {reference}: accepted`, `not accepted`, or `returned for revision`, followed by its Arabic subject.
 - Opening: `The scientific committee has recorded the following outcome for abstract {reference}: {outcome}.`
-- Optional applicant-facing instructions, separately entered by authorized staff.
+- English and Arabic applicant-facing instructions recorded with the decision.
 - Revision only: `Submit the revised abstract in your account by {deadline} (Asia/Riyadh). An email reply does not submit a revision.` The Arabic block uses the same stored deadline with Arabic month names and Riyadh time.
-- Corresponding `/en/abstracts` and `/ar/abstracts` sign-in destinations and the configured support address in each language block.
+- The signed-in receipt routes `/en/abstracts/submit` and `/ar/abstracts/submit` and the configured support address in each language block.
 
 The draft is previewable but cannot be activated merely by opening the existing
 outbox switches. Owner wording approval, a reviewed change releasing template
@@ -247,20 +281,18 @@ screens retain their English/LTR policy.
 
 ## Synthetic bilingual decision previews
 
-These October 2026 draft excerpts use `SYNTHETIC-ABSTRACT-001` and
-`sample@example.invalid`. The revision deadline and paired instructions are
-fixed synthetic examples. The staff catalogue has the current rendered drafts.
+These draft excerpts use `SYNTHETIC-ABSTRACT-001` and
+`sample@example.invalid`. The revision example illustrates a historical
+decision. The staff catalogue shows rendered draft templates.
 
 ### DRAFT — Accepted
 
 Subject (DRAFT): **Abstract SYNTHETIC-ABSTRACT-001: accepted | الملخص: مقبول**
 
 ```text
-MSRC 2026 conference audience — previous edition: https://www.msrc2027.com/brand/email-banner.png
-
 The scientific committee has recorded the following outcome for abstract SYNTHETIC-ABSTRACT-001: accepted.
 
-Sign in to view your abstract: https://www.msrc2027.com/en/abstracts
+Sign in to view your abstract: https://www.msrc2027.com/en/abstracts/submit
 
 Support: contact@msrc2027.com
 
@@ -268,7 +300,7 @@ Support: contact@msrc2027.com
 
 سجّلت اللجنة العلمية النتيجة التالية للملخص SYNTHETIC-ABSTRACT-001: مقبول.
 
-سجّل الدخول لعرض ملخصك: https://www.msrc2027.com/ar/abstracts
+سجّل الدخول لعرض ملخصك: https://www.msrc2027.com/ar/abstracts/submit
 
 للدعم: contact@msrc2027.com
 ```
@@ -278,11 +310,9 @@ Support: contact@msrc2027.com
 Subject (DRAFT): **Abstract SYNTHETIC-ABSTRACT-001: not accepted | الملخص: غير مقبول**
 
 ```text
-MSRC 2026 conference audience — previous edition: https://www.msrc2027.com/brand/email-banner.png
-
 The scientific committee has recorded the following outcome for abstract SYNTHETIC-ABSTRACT-001: not accepted.
 
-Sign in to view your abstract: https://www.msrc2027.com/en/abstracts
+Sign in to view your abstract: https://www.msrc2027.com/en/abstracts/submit
 
 Support: contact@msrc2027.com
 
@@ -290,7 +320,7 @@ Support: contact@msrc2027.com
 
 سجّلت اللجنة العلمية النتيجة التالية للملخص SYNTHETIC-ABSTRACT-001: غير مقبول.
 
-سجّل الدخول لعرض ملخصك: https://www.msrc2027.com/ar/abstracts
+سجّل الدخول لعرض ملخصك: https://www.msrc2027.com/ar/abstracts/submit
 
 للدعم: contact@msrc2027.com
 ```
@@ -300,15 +330,13 @@ Support: contact@msrc2027.com
 Subject (DRAFT): **Abstract SYNTHETIC-ABSTRACT-001: returned for revision | الملخص: أُعيد للتعديل**
 
 ```text
-MSRC 2026 conference audience — previous edition: https://www.msrc2027.com/brand/email-banner.png
-
 The scientific committee has recorded the following outcome for abstract SYNTHETIC-ABSTRACT-001: returned for revision.
 
 Please clarify the methods in the abstract.
 
 Submit the revised abstract in your account by 19 November 2026 at 20:00 (Asia/Riyadh). An email reply does not submit a revision.
 
-Sign in to view your abstract: https://www.msrc2027.com/en/abstracts
+Sign in to view your abstract: https://www.msrc2027.com/en/abstracts/submit
 
 Support: contact@msrc2027.com
 
@@ -320,7 +348,7 @@ Support: contact@msrc2027.com
 
 قدّم الملخص المعدّل من حسابك بحلول ١٩ نوفمبر ٢٠٢٦ في ٢٠:٠٠ (بتوقيت الرياض). الرد على هذه الرسالة لا يُعد تقديمًا للتعديل.
 
-سجّل الدخول لعرض ملخصك: https://www.msrc2027.com/ar/abstracts
+سجّل الدخول لعرض ملخصك: https://www.msrc2027.com/ar/abstracts/submit
 
 للدعم: contact@msrc2027.com
 ```

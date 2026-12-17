@@ -24,7 +24,7 @@ export function SubmissionWindowPanel({ locale, initial, admin, busy, act, onSav
     {!initial ? <p role="status">{text.missing}</p> : <>
       <form onSubmit={(event) => { event.preventDefault(); if (!valid) return; void act({ action: "save-window", version: initial.version, opensAt, closesAt, enabled }, text.saved).then((response) => { if (response.state === "ready") onSaved(); }); }}>
         <fieldset disabled={busy || !admin} className="staff-research-fields"><legend className="sr-only">{text.title}</legend>
-          <div className="staff-research-grid">{([["window-opens", text.opens, opens, setOpens], ["window-closes", text.closes, closes, setCloses]] as const).map(([id, label, value, change]) => <div className="field" key={id}><label className="field-label" htmlFor={id}>{label}</label><input className="field-input" id={id} type="datetime-local" dir="ltr" value={value} onChange={(event) => change(event.target.value)} /></div>)}</div>
+          <div className="staff-research-grid">{([["window-opens", text.opens, opens, setOpens], ["window-closes", text.closes, closes, setCloses]] as const).map(([id, label, value, change]) => <div className="field" key={id}><label className="field-label" htmlFor={id}>{label}</label><input className="field-input" id={id} type="datetime-local" dir="ltr" value={value} onInput={(event) => change(event.currentTarget.value)} /></div>)}</div>
           <label><input type="checkbox" role="switch" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> {text.enabled}</label>
           <div className="staff-actions"><Button type="submit" disabled={!valid}>{text.save}</Button></div>
         </fieldset>

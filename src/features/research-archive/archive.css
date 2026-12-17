@@ -1,0 +1,11 @@
+.research-archive-workspace, .research-archive-page { display:grid;gap:1rem;min-inline-size:0;overflow-wrap:anywhere; }
+.research-archive-page { padding-block:var(--space-7) var(--space-9); }
+.research-archive-workspace { margin-block:var(--space-6); }
+.archive-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem;margin-block:.75rem; }
+.archive-card { display:grid;align-content:start;gap:.75rem;min-inline-size:0;padding:1rem;border:1px solid var(--staff-border,var(--color-line));border-radius:.8rem; }
+.archive-card .button, .research-archive-workspace > .button { justify-self:start;white-space:normal;text-align:start; }
+.archive-card fieldset { border:0;min-inline-size:0;padding:0;margin:0; }
+.archive-fields { display:grid;gap:.55rem; }
+.archive-fields dt { font-weight:600; }
+.archive-fields dd { margin-inline-start:0; }
+.research-archive-workspace .archive-feedback:empty { display:none; }

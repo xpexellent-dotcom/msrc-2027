@@ -43,7 +43,7 @@ export function ResearchCompetitionPage({ locale }: { locale: Locale }) {
         </ul>
       </Container>
     </nav>
-    <section className="research-section research-journey" aria-labelledby="research-journey"><Container><SectionHeading id="research-journey" title={copy.journey} /><AbstractRoadmap locale={locale} variant="public" /></Container></section>
+    <section className="research-section research-journey" aria-labelledby="research-journey"><Container><SectionHeading id="research-journey" title={copy.journey} description={copy.calendarPending} /><AbstractRoadmap locale={locale} variant="public" /></Container></section>
     <section className="research-section research-presentations" aria-labelledby="research-presentations">
       <Container>
         <SectionHeading id="research-presentations" title={copy.presentations} />
