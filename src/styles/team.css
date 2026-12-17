@@ -73,13 +73,12 @@
   outline: 1px solid var(--color-gold);
   outline-offset: 4px;
 }
-/* Both use cover. Match the wider shot to the close-up with a uniform crop. */
-.team-chairs li:first-child img {
-  object-position: center 45%;
-  transform: scale(1.42);
-  transform-origin: center top;
+/* Align the vice chair's wider portrait with the chair's eye line. */
+.team-chairs li:last-child img {
+  object-position: center 21%;
+  transform: scale(1.8);
+  transform-origin: 56% top;
 }
-.team-chairs li:last-child img { object-position: center 58%; }
 .team-chairs h3 { margin-block: .35rem; }
 .team-chair-role, .team-club-leadership dt { font-weight: 650; color: #805911; }
 .team-chairs p:last-child { color: var(--color-slate); }

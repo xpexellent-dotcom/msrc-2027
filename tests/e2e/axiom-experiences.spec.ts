@@ -124,7 +124,7 @@ for (const locale of ["en", "ar"] as const) {
         await expect(viceChair.locator("h3 + p")).toHaveText(ar
           ? "وكيل الكلية للدراسات العليا والبحث العلمي"
           : "Vice Dean of the College for Graduate Studies and Scientific Research");
-        await expect(viceChair.locator("img")).toHaveAttribute("src", /sultan-hassan-alamri-v1\.jpg/);
+        await expect(viceChair.locator("img")).toHaveAttribute("src", /sultan-hassan-alamri-v2\.png/);
         const chairFrames = main.locator(".team-chairs .team-faculty-portrait");
         await expect(chairFrames).toHaveCount(2);
         const [chair, vice] = await chairFrames.evaluateAll(frames =>

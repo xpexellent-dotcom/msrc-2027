@@ -2,9 +2,10 @@
 
 ## 18 December 2026 — Circular chair portraits (ORG-103, MED-02, DSN-02)
 
-- Restored the organizer's requested round frames at the existing compact
-  widths. Both original photos use proportional cover sizing with one
-  circular edge. Aligned the eye lines without changing either source file.
+- Replaced Dr. Sultan Hassan Alamri's close-up with the new 617 × 874 PNG.
+  `Get-FileHash` confirmed that the file matches the organizer's upload.
+  Restored compact round frames and aligned both portraits at eye level
+  using proportional CSS sizing.
 - Scoped ESLint, `pnpm exec vitest run tests/unit/image-sizes.test.ts`,
   `pnpm build` and `git diff --check` passed. All four Team cases passed
   with `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts --grep "team is accessible" --reporter=list`.
