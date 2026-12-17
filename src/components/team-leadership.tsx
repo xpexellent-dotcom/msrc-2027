@@ -77,7 +77,7 @@ function FacultyChairs({ locale }: { locale: Locale }) {
           {chairs.map(person => (
             <li key={person.image}>
               <div className="team-faculty-portrait">
-                <Image src={`/media/team/${person.image}-v1.jpg`} alt="" fill sizes="(max-width: 640px) 80px, 120px" />
+                <Image src={`/media/team/${person.image}-v1.jpg`} alt="" fill sizes="(max-width: 640px) 96px, 160px" />
               </div>
               <div>
                 <p className="team-chair-role">{person.role}</p>
