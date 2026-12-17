@@ -1,5 +1,23 @@
 # Progress and session handover
 
+## 17 December 2026 — Dependency security updates (SEC-06)
+
+- Reproduced Dependabot alerts 15 through 19 with `pnpm audit` on
+  `80cacba`. Updated the lockfile resolutions for ESLint's `cross-spawn`
+  (7.0.6 to 7.1.2), TypeScript ESLint's `minimatch` (11.0.9 to 11.0.13)
+  and sharp's `semver` (7.8.5 to the existing 7.8.6). The parent ranges,
+  direct dependencies and release-age policy are unchanged.
+- On Node 24.21.0 and pnpm 11.19.0, `pnpm install --lockfile-only` verified
+  the final lockfile without changes. `pnpm install --frozen-lockfile` passed.
+  `pnpm audit`, `pnpm audit --prod` and `pnpm audit --dev` each reported zero
+  known vulnerabilities. The three integrity hashes matched the npm registry.
+- `pnpm check` passed lint, TypeScript, 5,967 tests across 152 files and
+  the production build. Windows command launch, glob matching, version
+  parsing and a WebP resize and decode passed using the resolved packages.
+  `pnpm exec playwright test tests/e2e/public-media.spec.ts tests/e2e/premium-media-framing.spec.ts --reporter=list`
+  passed all 30 desktop and mobile Chromium cases. Verify the alert states
+  on GitHub after the default branch updates.
+
 ## 17 December 2026 — Integrating research workflows and public updates
 
 - PRs #169 and #170 each passed 23 checks at `84ae143` and `ad0302b`.
