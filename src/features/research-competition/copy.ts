@@ -1,4 +1,4 @@
-/** ORG-069: Arabic and ethics/registration helpers are owner-approved. */
+/** ORG-069 covers the original Arabic copy and ethics/registration helpers. */
 export const researchCompetitionCopy = {
   en: {
     title: "Research competition", kicker: "MSRC’27 · Research", home: "Home",
@@ -7,6 +7,18 @@ export const researchCompetitionCopy = {
     journey: "Your abstract’s journey", calendarPending: "Milestone dates will be announced.", current: "Current step",
     steps: ["Submit", "Initial screening", "Scientific review", "Decision", "Confirm attendance and receive instructions", "Present"],
     stepDetails: ["Save a draft, check the preview, then submit before the deadline.", "Submitted abstracts undergo eligibility and similarity screening. There is no correction window.", "Abstracts that pass screening go to blinded scientific review.", "View the decision in your account once published. Accepted abstracts may be assigned an oral or poster presentation.", "Confirm attendance and follow the published instructions for your presentation.", "Share your research through an oral or poster presentation."],
+    beforeSubmission: {
+      title: "Before you submit",
+      rule: "Any error in your abstract or failure to follow the required format results in automatic disqualification.",
+      example: "This includes submitting your abstract in Arabic instead of English.",
+    },
+    afterAcceptance: {
+      title: "After acceptance",
+      deadline: "You have 10–14 days to confirm attendance after you receive your acceptance email.",
+      uncertain: "If you’re unsure you can attend,",
+      contact: "contact the organizers",
+      consequence: "within the same period. If you do neither, you’ll be disqualified.",
+    },
     presentations: "Presentation formats",
     formats: ["Format I", "Format II"], distinction: "Research distinction",
     oral: "Oral Presentation", poster: "Poster Presentation",
@@ -65,6 +77,18 @@ export const researchCompetitionCopy = {
     journey: "رحلة ملخصك البحثي", calendarPending: "سيُعلن عن مواعيد المراحل لاحقًا.", current: "الخطوة الحالية",
     steps: ["التقديم", "الفرز الأولي", "التحكيم العلمي", "القرار", "تأكيد الحضور واستلام التعليمات", "العرض"],
     stepDetails: ["احفظ مسودة وراجع المعاينة، ثم قدّم ملخصك قبل الموعد النهائي.", "تخضع الملخصات المقدّمة لفحص الأهلية والتشابه، ولا توجد فترة للتعديل بعد الفرز.", "تنتقل الملخصات التي تجتاز الفرز إلى تحكيم علمي دون كشف هوية المؤلفين.", "اطّلع على القرار في حسابك بعد نشره. قد يُخصّص للملخص المقبول عرض شفهي أو ملصق علمي.", "أكّد حضورك واتّبع التعليمات المنشورة لعرضك.", "شارك بحثك من خلال عرض شفهي أو ملصق علمي."],
+    beforeSubmission: {
+      title: "قبل التقديم",
+      rule: "يُستبعد ملخصك تلقائيًا إذا احتوى على أي خطأ أو خالف التنسيق المطلوب.",
+      example: "ويشمل ذلك تقديم الملخص باللغة العربية بدلًا من الإنجليزية.",
+    },
+    afterAcceptance: {
+      title: "بعد القبول",
+      deadline: "لديك مهلة من ١٠ إلى ١٤ يومًا من تاريخ استلام رسالة القبول عبر البريد الإلكتروني لتأكيد حضورك.",
+      uncertain: "إذا لم تكن متأكدًا من قدرتك على الحضور،",
+      contact: "تواصل مع المنظمين",
+      consequence: "خلال المهلة نفسها. إذا انتهت المهلة دون تأكيد الحضور أو التواصل معنا، فستُستبعد من المسابقة.",
+    },
     presentations: "صيغ العرض", oral: "العرض الشفهي", poster: "عرض الملصق العلمي",
     formats: ["الصيغة الأولى", "الصيغة الثانية"], distinction: "التميّز البحثي",
     oralText: "سيعرض المشاركون الذين تُختار ملخصاتهم للعرض الشفهي أبحاثهم شفهيًا أمام الجمهور ولجنة التحكيم. وينبغي أن يوضح العرض خلفية البحث وأهدافه ومنهجيته ونتائجه واستنتاجاته. وستتاح للمقدمين أيضًا فرصة الإجابة عن أسئلة المحكّمين ومناقشة نتائجهم.",

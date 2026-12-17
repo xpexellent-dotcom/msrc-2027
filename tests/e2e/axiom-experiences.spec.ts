@@ -114,9 +114,31 @@ for (const locale of ["en", "ar"] as const) {
         await expect(main.locator("a.team-photo--linked")).toHaveCount(await main.locator(".team-profile").count());
         for (const photo of await main.locator("a.team-photo--linked").all()) await expect(photo).toHaveAttribute("tabindex", "-1");
         await expect(main.locator('.people-next a')).toHaveAttribute("href", `/${locale}/participate`);
-        // Program-style header with the founders panel; Design members listed under Hanadi Orayf.
+        // ORG-101: university, faculty, club, then the existing student directory.
         await expect(main.locator(".experience-intro--team .premium-hero-image img")).toHaveCount(1);
-        await expect(main.locator(".team-founders")).toBeVisible();
+        const ar = locale === "ar";
+        await expect(main.locator(".team-president h2, .team-chairs h3, #team-club h2, #team-club dd, #team-leaders h2")).toHaveText(ar
+          ? ["د. طريف بن يوسف الأعمى", "د. وليد الغامدي", "د. محمود المتدارس", "نادي مبادئ البحث العلمي", "د. عماد خوجة", "فهد الغامدي وأرين يوسف", "قيادة المؤتمر"]
+          : ["Dr. Tareef Alaama", "Dr. Waleed Alghamdi", "Dr. Mahmoud Almutadares", "Research Principles Club", "Dr. Emad Khoja", "Fahad Alghamdi and Areen Youssef", "Conference leaders"]);
+        await expect(main.locator(".team-president p")).toHaveText(ar ? "رئيس جامعة الملك عبدالعزيز" : "President of King Abdulaziz University");
+        await expect(main.locator(".team-chair-role")).toHaveText(ar ? ["رئيس المؤتمر", "نائب رئيس المؤتمر"] : ["Conference Chair", "Conference Vice Chair"]);
+        await expect(main.locator("#team-club a")).toHaveAttribute("href", "https://x.com/Research__PC");
+        await expect(main.locator("#team-club")).toContainText(ar ? "المدرسة البحثية الصيفية" : "Research Summer School");
+        await expect(main.locator("#team-club")).toContainText(ar ? "نادي المجلة العلمية" : "Journal Club");
+        for (const id of ["team-club", "team-directory", "team-scientific", "team-organization"]) {
+          await main.locator(`a[href="#${id}"]`).click();
+          await expect(main.locator(`#${id}`)).toBeFocused();
+        }
+        const images = main.locator(".team-faculty-portrait img, #team-club img");
+        await expect(images).toHaveCount(5);
+        for (const portrait of await main.locator(".team-faculty-portrait").all()) {
+          const bounds = await portrait.boundingBox();
+          expect(bounds!.width).toBeCloseTo(bounds!.height, 0);
+        }
+        for (const image of await images.all()) {
+          await image.scrollIntoViewIfNeeded();
+          await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+        }
         // Leads with a photo come first; the rest follow (owner request).
         for (const committee of ["scientific", "organization"]) {
           const hasPhoto = await main.locator(`.team-committee--${committee} .team-row`).evaluateAll((rows) => rows.map((row) => !!row.querySelector(".team-row-lead > .team-person:first-child .team-photo img")));

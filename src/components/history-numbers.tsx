@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { conferenceExpectations, totalHistoricalAttendance } from "@/content/conference-expectations";
+import {
+  conferenceExpectations,
+  totalHistoricalAbstracts,
+  totalHistoricalAttendance,
+  totalHistoricalAwardsSAR,
+} from "@/content/conference-expectations";
 import type { Locale } from "@/lib/i18n";
 import { BrandIcon } from "@/components/brand/brand-icon";
 
@@ -65,16 +70,16 @@ export function HistoryNumbers({ locale }: { locale: Locale }) {
   const copy = conferenceExpectations[locale];
   return <dl className="history-numbers history-numbers--glass">
     <div className="history-total">
-      <dt><BrandIcon className="history-icon" name="16-global" size={40} />{copy.attendance}<span>{copy.editions}</span></dt>
+      <dt><BrandIcon className="history-icon" name="16-global" size={40} />{copy.attendance}</dt>
       <dd><CountUp value={totalHistoricalAttendance} suffix="+" locale={locale} /></dd>
     </div>
-    <div className="history-visitors">
-      <dt><BrandIcon className="history-icon" name="13-collaboration" size={40} />{copy.lastEdition}<span><bdi dir="ltr" lang={locale === "en" ? "en" : undefined}>{copy.historyEdition}</bdi></span></dt>
-      <dd><CountUp value={2257} locale={locale} /></dd>
-    </div>
     <div className="history-research">
-      <dt><BrandIcon className="history-icon" name="01-research" size={40} />{copy.research}<span><bdi dir="ltr" lang={locale === "en" ? "en" : undefined}>{copy.historyEdition}</bdi></span></dt>
-      <dd><CountUp value={83} locale={locale} /></dd>
+      <dt><BrandIcon className="history-icon" name="01-research" size={40} />{copy.abstracts}</dt>
+      <dd><CountUp value={totalHistoricalAbstracts} locale={locale} /></dd>
+    </div>
+    <div className="history-awards">
+      <dt><BrandIcon className="history-icon" name="14-awards" size={40} />{copy.awards}</dt>
+      <dd><CountUp value={totalHistoricalAwardsSAR} locale={locale} /> <span className="history-currency">{copy.currency}</span></dd>
     </div>
   </dl>;
 }

@@ -90,7 +90,9 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.locator(".team-role")).toHaveText(orderedPeople.map((person) => person.role[locale]));
     await expect(page.locator(".team-description")).toHaveText(orderedPeople.filter((person) => person.description).map((person) => person.description![locale]));
     await expect(page.locator(".team-leader")).toHaveCount(teamCommittees.length);
-    await expect(page.locator(".team-founders")).toBeVisible();
+    await expect(page.locator(".team-president")).toBeVisible();
+    await expect(page.locator(".team-chairs li")).toHaveCount(2);
+    await expect(page.locator("#team-club")).toContainText(locale === "ar" ? "نادي مبادئ البحث العلمي" : "Research Principles Club");
     await expect(page.locator(".team-row")).toHaveCount(teamCommittees.reduce((count, committee) => count + committee.leads.length, 0));
     await expect(page.locator(".team-members li")).toHaveText(teamCommittees.flatMap((committee) => committee.leads.flatMap((person) => (person.members ?? []).map((member) => member[locale]))));
     const portraits = page.locator(".team-photo img");

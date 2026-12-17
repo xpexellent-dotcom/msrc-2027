@@ -111,3 +111,12 @@ ORG-089 places awards and cash prizes first, followed by certificates, hands-on
 workshops, networking with experts, research exposure and CME hours. The
 homepage renders this order in both languages. Each card retains its approved
 copy and artwork, including the pending accreditation qualifier on CME hours.
+
+## All-time totals, 17 December 2026
+
+ORG-102 scopes all three Home counters to the four previous editions.
+The attendance sum retains its lower-bound suffix. Abstracts and total award
+value are organizer-supplied aggregates. The accessible amount includes the
+currency while the animated digits stay hidden from screen readers. On phones
+the award total spans the full row so both localized currencies have room.
+See the [related public page changes](public-conference-updates.md).

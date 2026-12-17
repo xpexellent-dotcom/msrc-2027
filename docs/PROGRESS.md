@@ -1,5 +1,72 @@
 # Progress and session handover
 
+## 17 December 2026 — Integrating research workflows and public updates
+
+- PRs #169 and #170 each passed 23 checks at `84ae143` and `ad0302b`.
+  The #169 merge on main (`724b78e`) has the same tree as its tested head.
+  Merged that result into #170, retaining both logs and ORG-099 through
+  ORG-102. Both locales show the revised six stages, the pending calendar,
+  both disqualification notices and the Contact link. The browser test
+  now checks the pending calendar alongside the notices.
+- Compared the staged tree against both branches from `074b7dc`. All 238
+  changed paths remain. Of 233 paths changed on only one branch, 231
+  match exactly and two have additions only (the test and the presenter
+  response note). Reviewed the five shared files, including the automatically
+  merged unit tests.
+- `pnpm install --frozen-lockfile`, `pnpm exec vitest run tests/unit/research-competition.test.ts`
+  (14 passed) and scoped ESLint passed. Combined CI and production checks
+  were pending at integration. No hosted migration or workflow activation
+  was performed. Before activating responses, reconcile the configured
+  deadline with email receipt and any timely organizer contact (ORG-100).
+
+## 17 December 2026 — Home, Abstracts and Our Team
+
+- [Public page notes](features/public-conference-updates.md) cover ORG-100
+  through ORG-102. The Home totals cover all four past editions. Abstracts
+  shows the disqualification and attendance rules in both languages. Team
+  introduces the KAU president, conference chairs and Research Principles Club
+  above the existing committee directory.
+- Built from `074b7dc` in a separate worktree. Node 24.21.0 and pnpm 11.19.0.
+  `pnpm install --frozen-lockfile` passed with the existing lockfile after
+  the offline cache proved incomplete. The first lint run flagged two local
+  QA helpers. Removed the download helper and converted the probe to ESM.
+  `pnpm check` then passed ESLint, route generation, TypeScript, 5,802 unit
+  tests across 149 files and the production build (144 static pages).
+- `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts tests/e2e/public-copy-dates.spec.ts tests/e2e/home-v2.spec.ts tests/e2e/editorial-motion.spec.ts --grep "team is accessible|abstracts public copy|lower sections|review fixes|Arabic history grouping|historical attendance|reflow at 280px|reduced motion starts with final history|v2 is accessible" --reporter=list`
+  passed 29 Chromium tests. Five duplicate mobile cases were intentionally
+  skipped by the existing desktop-only viewport matrices. Covered EN/AR
+  content, RTL, order, anchor focus, portraits, count-up, reduced motion,
+  reflow and automated accessibility.
+- `node scripts/build-content-e2e.ts` built the three synthetic states.
+  `pnpm exec playwright test --config playwright.content.config.ts --grep "public partners and team" --reporter=list`
+  passed 12 desktop and mobile cases with published, empty and unavailable
+  providers. No hosted content was modified.
+- Local Playwright probes against the production build inspected the changed
+  regions at normal and 200% text across 42 page/locale/viewport cases
+  (Chromium 320, 390, 768, 1024, 1366 px and WebKit 390, 768 px). No horizontal
+  page or text overflow, broken images or page errors detected. Eight keyboard
+  runs covered the directory and localized Contact links with and without
+  JavaScript. Reviewed desktop and mobile screenshots in the ignored `output/`
+  directory. `git diff --check` passed.
+- NOT TESTED on physical phones or hosted environments. No deployment,
+  workflow changes or participant messages. Confirm external portrait reuse
+  before publication.
+  See [media sources](MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026).
+  Requirements SCP-02, DSN-01/02, LOC-01–03, ACC-01, CMS-03/04, MED-01/02,
+  ABS-01–04/12, REG-08, REV-05/07/08, TIM-01 and SUP-01.
+- ORG-101 follow-up. The organizer confirmed Areen Youssef / أرين يوسف as
+  a club leader. Her Media Production Lead entry is unchanged. Scoped ESLint,
+  `pnpm build` and `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts
+  --grep "team is accessible"` passed (four desktop/mobile cases). Fourteen
+  local Chromium and WebKit checks verified the club and committee names in
+  EN/AR and reflow at normal and 200% text. Refreshed the local screenshots.
+  Hosted environments were not changed.
+- PR preparation. Reserved ORG-099 for the separate research workflow in
+  #169 and assigned ORG-102 to the Home totals. A local `git merge-tree`
+  check against `84ae143` found overlap in the decision and progress logs
+  and the public abstract journey. Preserve both sets of changes when
+  integrating the second PR.
+
 ## 10 December 2026 — Research certificate corrections, archive consent and retention
 
 - A presenter or reviewer can request a correction on their issued research

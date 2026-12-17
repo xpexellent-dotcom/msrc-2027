@@ -91,6 +91,13 @@ receipt available. Publishing the replacement gives staff a new allocation on
 which to open a response window. The previous receipt stays in the private
 audit history.
 
+The public attendance rule (ORG-100) gives authors 10–14 days from receipt of
+the acceptance email to confirm attendance or contact the organizers if they
+are unsure. The allocation deadline does not track email receipt or Contact
+messages. Before acting on an expired response, verify the applicable deadline,
+when the author received the email and whether they contacted the organizers
+in time. Expiry alone does not establish disqualification.
+
 Scientific acceptance, RSVP, conference registration and onsite attendance
 have separate records. Organizer approval of the attendance rules is needed for
 registration linkage (REG-08).
