@@ -28,7 +28,9 @@ deadlines, registration, outbound messages or workflow flags.
 ## Our Team
 
 The page opens with the president, then pairs the dean and vice dean with
-their conference roles. The club's profile explains what students do, names
+their conference roles. Under ORG-103 the conference vice chair is
+Dr. Sultan Hassan Alamri, Vice Dean of the College for Graduate Studies
+and Scientific Research. The club's profile explains what students do, names
 its three initiatives, and lists the supervisor and club leaders. The
 [media register](../MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026)
 records image origins. Confirm external portrait reuse before publication.

@@ -412,6 +412,6 @@ to be confirmed before release. No subject's likeness was generated.
 | --- | --- | --- |
 | [tareef-alaama-v1.jpg](https://kau.edu.sa/web/static?path=uploads/2025/Sep/sections/ljQeBSUePTPQctu2.jpeg) | [KAU President](https://kau.edu.sa/ar/administration?code=6f51eb0e-a02b-41d1-a944-cc40b79bf238) | University President, 1280 × 808 |
 | [waleed-alghamdi-v1.jpg](https://kau.edu.sa/web/static?path=uploads/2026/11/mediacenter/sections/a49ad0fd6fdf4d0bbc727b12cae4a76e.jpeg) | [KAU Faculty of Medicine](https://kau.edu.sa/faculty/ar/medicine/page/college-administration) | Conference chair, 825 × 1024 |
-| [mahmoud-almutadares-v1.jpg](https://cdn.prod.website-files.com/6303b6d32a466a16cfdcf17c/6964cd9ca2315f594808bd7a_%D8%A7%D9%84%D9%85%D8%AA%D8%AF%D8%A7%D8%B1%D8%B3.jpg) | [Dr. Soliman Fakeeh Hospital profile](https://en.dsfhjeddah.fakeeh.care/doctor/dr-mahmoud-n-almutadares) | Conference vice chair, 599 × 900 |
+| sultan-hassan-alamri-v1.jpg | Organizer-supplied portrait of Dr. Sultan Hassan Alamri (ORG-103), embedded metadata removed | Conference vice chair, 377 × 509 |
 | [research-principles-club-v1.jpg](https://pbs.twimg.com/profile_images/2103900116646051840/oh5YxFWd_400x400.jpg) | [Research Principles Club](https://x.com/Research__PC) | Club logo, 379 × 379 |
 | [journal-club-v1.jpg](https://pbs.twimg.com/media/HW2RgQ8WYAAt5Y6.jpg) | [Journal Club session](https://x.com/Research__PC/status/2120510993726079358) | Critical appraisal session, 1200 × 675 |

@@ -1,5 +1,14 @@
 # Progress and session handover
 
+## 17 December 2026 — Team vice chair correction (ORG-103)
+
+- Replaced the vice chair's name, title and portrait on both Team pages.
+  Removed the previous public asset and zoom. Kept the CMS roster unchanged.
+- The frozen install and `git diff --check` passed. Sharp confirmed identical
+  decoded pixels after removal of embedded metadata from the supplied JPEG.
+  The bilingual Team test now checks the full title and portrait source.
+  Verify both locales and the deployed image after publication.
+
 ## 17 December 2026 — Dependency security updates (SEC-06)
 
 - Reproduced Dependabot alerts 15 through 19 with `pnpm audit` on

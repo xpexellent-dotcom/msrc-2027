@@ -67,7 +67,7 @@ function FacultyChairs({ locale }: { locale: Locale }) {
   const copy = teamLeadership[locale];
   const chairs = [
     { ...copy.chair, image: "waleed-alghamdi" },
-    { ...copy.viceChair, image: "mahmoud-almutadares" },
+    { ...copy.viceChair, image: "sultan-hassan-alamri" },
   ];
   return (
     <section className="team-chairs" aria-labelledby="team-chairs-title">
