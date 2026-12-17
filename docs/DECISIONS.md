@@ -6262,3 +6262,12 @@ across 2023–2026. Individual people may have visited more than one edition.
 The award total is historical. ORG-079's 2027 amounts remain pending.
 The edition archive, photographs and film retain their original dates.
 Requirements SCP-02, DSN-01/02, LOC-01/03, CMS-04 and ACC-01.
+
+## ORG-103 — Conference vice chair correction, 17 December 2026
+
+The organizer replaced the ORG-101 vice chair with Dr. Sultan Hassan Alamri
+(د. سلطان حسن العمري) and supplied his portrait for immediate publication.
+His title is Vice Dean of the College for Graduate Studies and Scientific
+Research (وكيل الكلية للدراسات العليا والبحث العلمي). Keep the conference
+vice chair role and the rest of the hierarchy unchanged.
+Requirements SCP-02, LOC-01/03, MED-01/02 and ACC-01.

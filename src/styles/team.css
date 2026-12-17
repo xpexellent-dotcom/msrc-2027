@@ -70,8 +70,7 @@
 .team-chairs ul { margin-block-start: clamp(2rem, 3vw, 3rem); }
 .team-chairs li { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
 .team-chairs .team-faculty-portrait { overflow: hidden; }
-/* The vice chair's source is a half-length portrait. Match the dean's headroom. */
-.team-chairs li:last-child img { transform: scale(1.45); transform-origin: 56% 18%; }
+.team-chairs li:last-child img { object-position: center 55%; }
 .team-chairs h3 { margin-block: .35rem; }
 .team-chair-role, .team-club-leadership dt { font-weight: 650; color: #805911; }
 .team-chairs p:last-child { color: var(--color-slate); }
