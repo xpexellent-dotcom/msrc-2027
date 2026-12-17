@@ -1,5 +1,19 @@
 # Progress and session handover
 
+## 17 December 2026 — Conference chair portrait framing (ORG-103, DSN-02, MED-02)
+
+- Reduced both chair frames to a shared maximum of 120 CSS pixels on desktop
+  and 80 on mobile. Fitted the closer portrait inside the frame and aligned
+  the eye lines without changing the JPEGs, president or committee gallery.
+- Scrolling the first image into view initially moved it within its frame.
+  Clipping the overflow fixed this. Added bilingual checks for matching
+  diameters, size limits, close-up fit and scroll stability.
+- Scoped ESLint, `pnpm exec vitest run tests/unit/image-sizes.test.ts`,
+  `pnpm build` and `git diff --check` passed. All four cases passed with
+  `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts --grep "team is accessible" --reporter=list`.
+  Checked six local Chromium and WebKit layouts in English and Arabic at
+  widths from 280 to 1366 px with reduced motion. The frames matched throughout.
+
 ## 17 December 2026 — Team vice chair correction (ORG-103)
 
 - Replaced the vice chair's name, title and portrait on both Team pages.
