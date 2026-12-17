@@ -1,5 +1,17 @@
 # Progress and session handover
 
+## 18 December 2026 — Circular chair portraits (ORG-103, MED-02, DSN-02)
+
+- Restored the organizer's requested round frames at the existing compact
+  widths. Both original photos use proportional cover sizing with one
+  circular edge. Aligned the eye lines without changing either source file.
+- Scoped ESLint, `pnpm exec vitest run tests/unit/image-sizes.test.ts`,
+  `pnpm build` and `git diff --check` passed. All four Team cases passed
+  with `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts --grep "team is accessible" --reporter=list`.
+  Verified equal frame diameters, proportional scaling on both axes, image
+  loading and stable crops in six Chromium and WebKit layouts from 280 to
+  1366 px across English and Arabic.
+
 ## 18 December 2026 — Natural framing for the conference chairs (ORG-103, MED-02)
 
 - Removed the faded oval that cut through the vice chair's shoulders. Both
