@@ -6077,8 +6077,9 @@ patronage is inferred from the chart.
 
 Replace the empty founders panel. Introduce the Research Principles Club,
 its president and supervisor Dr. Emad Khoja and its leaders Fahad Alghamdi
-and Areen. The organizer will confirm Areen's surname later. Keep her first
-name only and do not associate her with another entry. Preserve ORG-050's
+and Areen Youssef (أرين يوسف). The organizer confirmed her full name in a
+follow-up. Her separate committee role as Media Production Lead
+(قيادة الإنتاج الإعلامي) remains unchanged. Preserve ORG-050's
 conference leaders, committees, member lists and published content precedence.
 See [Team media](MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026).
 Requirements SCP-02, CMS-03/04, DSN-01/02, LOC-01/03, MED-01/02 and ACC-01.

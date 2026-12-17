@@ -31,10 +31,17 @@
   directory. `git diff --check` passed.
 - NOT TESTED on physical phones or hosted environments. No deployment,
   workflow changes or participant messages. Confirm external portrait reuse
-  before publication. Areen's surname remains pending per organizer direction.
+  before publication.
   See [media sources](MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026).
   Requirements SCP-02, DSN-01/02, LOC-01–03, ACC-01, CMS-03/04, MED-01/02,
   ABS-01–04/12, REG-08, REV-05/07/08, TIM-01 and SUP-01.
+- ORG-101 follow-up. The organizer confirmed Areen Youssef / أرين يوسف as
+  a club leader. Her Media Production Lead entry is unchanged. Scoped ESLint,
+  `pnpm build` and `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts
+  --grep "team is accessible"` passed (four desktop/mobile cases). Fourteen
+  local Chromium and WebKit checks verified the club and committee names in
+  EN/AR and reflow at normal and 200% text. Refreshed the local screenshots.
+  Hosted environments were not changed.
 
 ## 30 November 2026 — Staff account reporting and workflow refresh
 

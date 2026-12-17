@@ -99,8 +99,7 @@ export const teamCopy = {
   ar: { leadersTitle: "قيادة المؤتمر", leadsLabel: "قادة", members: "الأعضاء", membersPending: "سيُعلن عن الأعضاء لاحقًا", profile: "لينكدإن" },
 } as const;
 
-/** ORG-101. Leadership sits above the separately published committee roster.
- * The club leader's surname is pending. Do not infer it from a roster entry. */
+/** ORG-101. Leadership sits above the separately published committee roster. */
 export const teamLeadership = {
   en: {
     president: "Dr. Tareef Alaama",
@@ -118,7 +117,7 @@ export const teamLeadership = {
     supervisorRole: "Club president and supervisor",
     supervisor: "Dr. Emad Khoja",
     leadersRole: "Club leaders",
-    leaders: "Fahad Alghamdi and Areen",
+    leaders: "Fahad Alghamdi and Areen Youssef",
   },
   ar: {
     president: "د. طريف بن يوسف الأعمى",
@@ -136,7 +135,7 @@ export const teamLeadership = {
     supervisorRole: "رئيس النادي والمشرف عليه",
     supervisor: "د. عماد خوجة",
     leadersRole: "قادة النادي",
-    leaders: "فهد الغامدي وأرين",
+    leaders: "فهد الغامدي وأرين يوسف",
   },
 } as const;
 

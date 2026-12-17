@@ -118,8 +118,8 @@ for (const locale of ["en", "ar"] as const) {
         await expect(main.locator(".experience-intro--team .premium-hero-image img")).toHaveCount(1);
         const ar = locale === "ar";
         await expect(main.locator(".team-president h2, .team-chairs h3, #team-club h2, #team-club dd, #team-leaders h2")).toHaveText(ar
-          ? ["د. طريف بن يوسف الأعمى", "د. وليد الغامدي", "د. محمود المتدارس", "نادي مبادئ البحث العلمي", "د. عماد خوجة", "فهد الغامدي وأرين", "قيادة المؤتمر"]
-          : ["Dr. Tareef Alaama", "Dr. Waleed Alghamdi", "Dr. Mahmoud Almutadares", "Research Principles Club", "Dr. Emad Khoja", "Fahad Alghamdi and Areen", "Conference leaders"]);
+          ? ["د. طريف بن يوسف الأعمى", "د. وليد الغامدي", "د. محمود المتدارس", "نادي مبادئ البحث العلمي", "د. عماد خوجة", "فهد الغامدي وأرين يوسف", "قيادة المؤتمر"]
+          : ["Dr. Tareef Alaama", "Dr. Waleed Alghamdi", "Dr. Mahmoud Almutadares", "Research Principles Club", "Dr. Emad Khoja", "Fahad Alghamdi and Areen Youssef", "Conference leaders"]);
         await expect(main.locator(".team-president p")).toHaveText(ar ? "رئيس جامعة الملك عبدالعزيز" : "President of King Abdulaziz University");
         await expect(main.locator(".team-chair-role")).toHaveText(ar ? ["رئيس المؤتمر", "نائب رئيس المؤتمر"] : ["Conference Chair", "Conference Vice Chair"]);
         await expect(main.locator("#team-club a")).toHaveAttribute("href", "https://x.com/Research__PC");

@@ -32,7 +32,8 @@ their conference roles. The club's profile explains what students do, names
 its three initiatives, and lists the supervisor and club leaders. The
 [media register](../MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026)
 records image origins. Confirm external portrait reuse before publication.
-The organizer will supply Areen's surname separately.
+The club lists Fahad Alghamdi and Areen Youssef (أرين يوسف) as its leaders.
+Areen's separate committee entry remains Media Production Lead (قيادة الإنتاج الإعلامي).
 
 The introduction uses `src/content/team.ts`. It renders before every roster
 variant. The two existing committees still use published content when
