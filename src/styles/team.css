@@ -20,18 +20,15 @@
 .team-president { text-align: center; }
 .team-faculty-portrait {
   position: relative;
-  aspect-ratio: 1;
   flex: none;
-  border-radius: 50%;
-  outline: 1px solid var(--color-gold);
-  outline-offset: 5px;
 }
-.team-faculty-portrait img { object-fit: cover; object-position: center top; border-radius: inherit; }
+.team-faculty-portrait img { object-fit: cover; object-position: center top; }
 .team-president .team-faculty-portrait {
   inline-size: clamp(10rem, 16vw, 13.75rem);
+  aspect-ratio: 1;
   margin: 1.25rem auto 2rem;
-  outline: none;
 }
+.team-president .team-faculty-portrait img { border-radius: 50%; }
 .team-president-frame { position: absolute; inset: -15%; width: 130%; height: 130%; color: var(--color-champagne); }
 .team-president h2, .team-chairs h3, .team-club-leadership dd {
   font-family: var(--font-display);
@@ -69,20 +66,20 @@
 .team-chairs ul { margin-block-start: clamp(2rem, 3vw, 3rem); }
 .team-chairs li { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
 .team-chairs .team-faculty-portrait {
-  inline-size: clamp(6rem, 9vw, 7.5rem);
+  /* Use the vice chair's full source proportions for both portraits. */
+  inline-size: clamp(4rem, 6vw, 4.75rem);
+  aspect-ratio: 377 / 509;
   overflow: clip;
-  background: #fafafa;
+  border-radius: .625rem;
+  outline: 1px solid var(--color-gold);
+  outline-offset: 3px;
 }
-/* Align the eye lines while leaving the original portraits intact. */
-.team-chairs li:first-child img { transform: translateY(5%); }
-.team-chairs li:last-child img {
-  object-fit: contain;
-  object-position: center;
-  transform: translateY(-2%) scale(.84);
-  /* Soften the vertical edges of the vice chair's tightly cropped 377 × 509 photo. */
-  clip-path: inset(0 13% round 50% / 36%);
-  mask-image: radial-gradient(ellipse 37% 80% at 50% 55%, black 86%, transparent);
+/* Align the wider portrait with the close-up, keeping the top edge fixed. */
+.team-chairs li:first-child img {
+  transform: scale(1.42);
+  transform-origin: center top;
 }
+.team-chairs li:last-child img { object-fit: contain; object-position: center; }
 .team-chairs h3 { margin-block: .35rem; }
 .team-chair-role, .team-club-leadership dt { font-weight: 650; color: #805911; }
 .team-chairs p:last-child { color: var(--color-slate); }
@@ -126,7 +123,7 @@
   .team-chairs ul, .team-club-leadership { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
   .team-chairs li { flex-direction: row; flex-wrap: wrap; padding-inline: .375rem; text-align: start; }
   .team-chairs li > div:last-child { flex: 1 1 10rem; min-inline-size: 0; }
-  .team-chairs .team-faculty-portrait { inline-size: clamp(4rem, 18vw, 5rem); }
+  .team-chairs .team-faculty-portrait { inline-size: clamp(3rem, 12vw, 3.5rem); }
   .team-club-heading img { inline-size: 4.5rem; }
   .team-club-heading h2 { font-size: 1.875rem; }
 }

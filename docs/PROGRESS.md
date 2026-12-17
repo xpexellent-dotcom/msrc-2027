@@ -1,5 +1,17 @@
 # Progress and session handover
 
+## 18 December 2026 — Natural framing for the conference chairs (ORG-103, MED-02)
+
+- Removed the faded oval that cut through the vice chair's shoulders. Both
+  frames now follow the proportions of the supplied close-up, with one gold
+  outline and rounded corners. The president's portrait stays circular.
+  No source photographs or roster entries changed.
+- Scoped ESLint, `pnpm exec vitest run tests/unit/image-sizes.test.ts`,
+  `pnpm build` and `git diff --check` passed. The four English and Arabic cases
+  in `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts --grep "team is accessible" --reporter=list`
+  passed. Checked the pair in Chromium and WebKit at six widths from 280 to
+  1366 px, including RTL, reduced motion, stable framing and full image loading.
+
 ## 17 December 2026 — Conference chair portrait framing (ORG-103, DSN-02, MED-02)
 
 - Reduced both chair frames to a shared maximum of 120 CSS pixels on desktop
