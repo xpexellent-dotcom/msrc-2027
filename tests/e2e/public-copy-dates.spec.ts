@@ -18,6 +18,7 @@ for (const locale of ["en", "ar"] as const) {
       if (route === "abstracts") {
         const copy = researchCompetitionCopy[locale];
         const timeline = page.getByRole("region", { name: copy.journey });
+        await expect(timeline.getByText(copy.calendarPending)).toBeVisible();
         await expect(timeline.getByRole("list")).toHaveCount(1);
         await expect(timeline.getByRole("listitem")).toHaveCount(6);
         await expect(timeline.getByRole("listitem").getByRole("heading")).toHaveText(copy.steps);

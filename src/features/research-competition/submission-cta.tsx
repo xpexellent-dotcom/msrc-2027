@@ -11,7 +11,7 @@ import { researchCtaState, type ResearchCtaState } from "./cta-state";
 
 export function AbstractSubmissionCta({ locale }: { locale: Locale }) {
   // Keep the public server render independent of cookies and private data.
-  const [state, setState] = useState<ResearchCtaState>("signIn");
+  const [state, setState] = useState<ResearchCtaState | "rehearsal">("signIn");
   const [checked, setChecked] = useState<boolean[]>([]);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -26,6 +26,10 @@ export function AbstractSubmissionCta({ locale }: { locale: Locale }) {
         const response = await fetch("/api/abstracts/window", { cache: "no-store", signal: controller.signal });
         const data = await response.json() as PublicSubmissionWindow;
         if (!["opening", "open", "closed", "area-not-ready"].includes(data.state) || data.state === "opening" && (!data.opensAt || !Number.isFinite(Date.parse(data.opensAt)))) throw new Error("Invalid window");
+        if (data.state === "open" && response.headers.get("X-MSRC-Research-Preview") === "1") {
+          if (!controller.signal.aborted && current === generation) setState("rehearsal");
+          return;
+        }
         window = data;
       } catch { if (!controller.signal.aborted && current === generation) setState("closed"); return; }
       if (controller.signal.aborted || current !== generation) return;
@@ -84,6 +88,9 @@ export function AbstractSubmissionCta({ locale }: { locale: Locale }) {
     // Crossing into the private workspace requires a new document and its CSP.
     window.location.assign(new URL(formHref, window.location.origin).href);
   }
+  if (state === "rehearsal") return <ButtonLink href={formHref} variant="gold" className="research-submission-cta">
+    {locale === "ar" ? "فتح نموذج تقديم الملخص التجريبي" : "Open abstract submission preview"}
+  </ButtonLink>;
   return <>
     <ButtonLink href={href} variant="gold" disabled={state === "opening" || state === "closed"} className="research-submission-cta" data-testid="research-submission-cta" onClick={acknowledge} aria-haspopup={state === "submit" || state === "draft" ? "dialog" : undefined}>
       {copy.cta[state]}

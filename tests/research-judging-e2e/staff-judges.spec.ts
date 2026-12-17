@@ -41,11 +41,14 @@ for (const locale of ["en", "ar"] as const) {
     await expect.poll(async () => (await f.actions()).length).toBe(3); expect((await f.actions())[2].payload.judgeId).toBe(judgeId); await page.reload(); await page.locator(".research-entry > summary").click(); await expect(page.getByText(judgeId, { exact: false }).first()).toBeVisible(); await accessible(page);
   });
   test(`${locale} prepared awards require supervisor evidence before confirmation and separate publication`, async ({ page, context }) => {
-    const f = await staffFixture(context, ["superAdmin"], { settings, entries: [{ ...staffEntry, categoryId: "synthetic", assignments: [{ id: assignmentId, judgeId, version: 2, status: "completed" }] }] }); await page.goto(`/${locale}/staff/research-judging`); await page.locator(".research-entry > summary").click();
-    const prepare = page.getByRole("form", { name: copy.prepareAward, exact: true }); await prepare.getByLabel(copy.category, { exact: true }).selectOption("synthetic"); await prepare.getByLabel(copy.reason, { exact: true }).fill("Synthetic completed scorecards reviewed"); await prepare.getByLabel(copy.tieResolution, { exact: true }).fill("Synthetic configured tie rule applied"); await prepare.getByRole("button", { name: copy.prepareAward, exact: true }).click();
+    const awardReconciliation = [{ categoryId: "synthetic", state: "ready", basisDigest: "a".repeat(64), entries: [{ submissionId, completed: 1, required: 1, total: "5", rank: 1, tied: false }] }];
+    const f = await staffFixture(context, ["superAdmin"], { settings, awardReconciliation, entries: [{ ...staffEntry, categoryId: "synthetic", assignments: [{ id: assignmentId, judgeId, version: 2, status: "completed" }] }] }); await page.goto(`/${locale}/staff/research-judging`); await page.locator(".research-entry > summary").click();
+    const prepare = page.getByRole("form", { name: copy.prepareAward, exact: true }); await prepare.getByLabel(copy.category, { exact: true }).selectOption("synthetic"); await prepare.getByLabel(copy.reason, { exact: true }).fill("Synthetic completed scorecards reviewed"); await prepare.getByRole("button", { name: copy.prepareAward, exact: true }).click();
     await expect.poll(async () => (await f.actions()).length).toBe(1); await page.reload(); await page.locator(".research-entry > summary").click(); await expect(page.getByText(copy.supervisorPending, { exact: true })).toBeVisible(); await expect(page.getByRole("button", { name: copy.confirmAward, exact: true })).toBeDisabled(); await expect(page.getByRole("button", { name: copy.publishAward, exact: true })).toHaveCount(0); expect((await f.actions()).map((row) => row.action)).toEqual(["prepare_award"]);
     // A later server response reflects separately supplied participant confirmation.
-    await f.replace({ settings, entries: [{ ...staffEntry, version: 3, award: { id: awardId, categoryId: "synthetic", label: "Synthetic award category", status: "winner_pending_supervisor", reason: "Synthetic committee rationale", tieResolution: "Synthetic tie record", supervisorReady: true } }] }); await page.reload(); await page.locator(".research-entry > summary").click();
+    await f.replace({ settings, entries: [{ ...staffEntry, categoryId: "synthetic", version: 3, award: { id: awardId, categoryId: "synthetic", label: "Synthetic award category", status: "winner_pending_supervisor", reason: "Synthetic committee rationale", tieResolution: "", supervisorReady: true, basisCurrent: true,
+      supervisor: { id: "fa000000-0000-4000-8000-000000000005", name: "Synthetic Supervisor", affiliation: "Synthetic Institution", email: "synthetic-supervisor@example.invalid", confirmed: true },
+    } }] }); await page.reload(); await page.locator(".research-entry > summary").click();
     await page.getByLabel(copy.validationReason, { exact: true }).fill("Synthetic supervisor validation completed"); await page.getByRole("button", { name: copy.confirmAward, exact: true }).click(); await expect.poll(async () => (await f.actions()).length).toBe(1); await page.reload(); await page.locator(".research-entry > summary").click(); await expect(page.getByRole("button", { name: copy.publishAward, exact: true })).toBeEnabled(); expect((await f.actions()).map((row) => row.action)).toEqual(["confirm_award"]);
     await page.getByRole("button", { name: copy.publishAward, exact: true }).click(); await expect.poll(async () => (await f.actions()).length).toBe(2); expect((await f.actions()).map((row) => row.action)).toEqual(["confirm_award", "publish_award"]); await accessible(page);
   });
@@ -101,4 +104,11 @@ test("Faculty judge cannot read the staff list or prepare allocations", async ({
 });
 test("Default-off staff and participant APIs remain closed", async ({ request }) => {
   for (const path of ["/api/staff-portal/research-event?view=settings", "/api/research-event?locale=en"]) { const response = await request.get("http://127.0.0.1:3188" + path); expect(response.status()).toBe(503); expect(await response.json()).toEqual({ state: "closed" }); }
+  // This app instance uses the normal trusted staff host with the runtime feature flag cleared.
+  const staffCertificate = await request.get("http://127.0.0.1:3188/api/staff-portal/research-certificates", { headers: { host: "127.0.0.1:3219" } });
+  expect(staffCertificate.status()).toBe(503);
+  expect(await staffCertificate.json()).toMatchObject({ state: "closed" });
+  const participantCertificate = await request.get("http://127.0.0.1:3188/api/research-certificates");
+  expect(participantCertificate.status()).toBe(503);
+  expect(await participantCertificate.json()).toMatchObject({ state: "closed" });
 });

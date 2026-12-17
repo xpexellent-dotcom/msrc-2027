@@ -7,6 +7,7 @@ import { emptyAdvisorySettings, type AdvisoryPayload, type AdvisoryRecord, type 
 import { emptyResearchSettings } from "../../src/features/staff-portal/research-contract";
 import { reviewCopy } from "../../src/features/staff-portal/research-copy";
 import { summarizeCalibration } from "../../src/lib/ai-assessment/calibration";
+import { fixtureQueuePage } from "./helpers/science-queue";
 
 const actorId = "79000000-0000-4000-8000-000000000001", submissionId = "79000000-0000-4000-8000-000000000002", runId = "79000000-0000-4000-8000-000000000003", assignmentId = "79000000-0000-4000-8000-000000000004";
 const rubric = [{ id: "synthetic-criterion", label: "Synthetic scientific merit", weight: 1, min: 0, max: 10 }];
@@ -22,6 +23,7 @@ async function fixture(page: Page, roles: Role[], options: { empty?: boolean; ru
   await page.route("**/api/staff-portal**", async route => {
     const request = route.request(), url = new URL(request.url()), formToken = "synthetic-advisory-form";
     if (url.pathname === "/api/staff-portal/research") {
+      if (url.searchParams.get("area") === "list-page") return route.fulfill({ json: { ...fixtureQueuePage([], "all", ""), formToken } });
       if (url.searchParams.get("area") === "queue") return route.fulfill({ json: { state: "ready", oversight: false, ownAffiliations: [], assignments: [{ id: assignmentId, reference: record.reference, title: "Synthetic finalized study", status: "completed", version: 1 }], formToken } });
       if (url.searchParams.get("area") === "packet") return route.fulfill({ json: { state: "ready", assignment: { id: assignmentId, version: 1, status: "completed", submissionVersion: 1, rubricVersion: 1 }, packet: { title: "Synthetic finalized study", body: { background: "Synthetic background", objectives: "Synthetic aim", methods: "Synthetic methods", results: "Synthetic results", limitations: "Synthetic limitations.", conclusion: "Synthetic conclusion" }, specialtyId: "synthetic", studyTypeId: "synthetic", analysisComplete: true, studyTypeOther: "",  }, rubric, scorecard: null, formToken } });
       return route.fulfill({ json: { state: "ready", settings: emptyResearchSettings(), version: 0, submissions: [], reviewers: [], formToken } });

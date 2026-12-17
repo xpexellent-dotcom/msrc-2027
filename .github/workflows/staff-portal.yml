@@ -58,6 +58,8 @@ jobs:
         run: pnpm exec playwright test tests/e2e/staff-portal-closed.spec.ts --project=chromium-desktop --project=chromium-mobile
       - name: Verify synthetic flag-on forms, keyboard, locale preservation and axe
         run: pnpm exec playwright test --config playwright.staff.config.ts
+      - name: Verify synthetic committee decision release and applicant receipts
+        run: pnpm exec playwright test --config playwright.decision-release.config.ts
       - name: Verify closed competition policies and assigned English review and judging
         run: pnpm exec playwright test --config playwright.competitions-staff.config.ts
       - name: Verify research allocation, independent judging and award publication in EN/AR

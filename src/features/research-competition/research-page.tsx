@@ -45,7 +45,7 @@ export function ResearchCompetitionPage({ locale }: { locale: Locale }) {
     </nav>
     <section className="research-section research-journey" aria-labelledby="research-journey">
       <Container>
-        <SectionHeading id="research-journey" title={copy.journey} />
+        <SectionHeading id="research-journey" title={copy.journey} description={copy.calendarPending} />
         <AbstractRoadmap locale={locale} variant="public" />
         <div className="research-journey-notices">
           <div>

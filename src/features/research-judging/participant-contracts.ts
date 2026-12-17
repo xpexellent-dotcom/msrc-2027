@@ -1,10 +1,15 @@
+import { decodePublishedPresentationSchedule, type PublishedPresentationSchedule } from "./presentation-schedule";
+import { decodePresenterResponse, type PresenterResponse } from "./presenter-response";
+
 export type WinnerSupervisor = { name: string; affiliation: string; email: string; confirmed: boolean };
 export type ResearchParticipantEntry = {
   id: string; title: string; reference: string | null; presentationFormat: "oral" | "poster" | null;
-  award: null | { label: string; categoryId: string };
-  supervisorRequest: null | { awardId: string; deadline: string; evidence: string; details: WinnerSupervisor | null };
+  award: null | { label: string; categoryId: string; publishedAt?: string };
+  supervisorRequest: null | { awardId: string; deadline: string; evidence: string; details: WinnerSupervisor | null; editable?: boolean };
+  presenterResponse?: PresenterResponse | null;
+  presentationSchedule?: PublishedPresentationSchedule | null;
 };
-export type ResearchParticipantResponse = { state: "ready"; entries: ResearchParticipantEntry[]; formToken: string; outcome?: "saved" | "conflict" | "invalid" | "locked" | "not_found" }
+export type ResearchParticipantResponse = { state: "ready"; entries: ResearchParticipantEntry[]; formToken: string; outcome?: "saved" | "conflict" | "invalid" | "locked" | "not_found" | "expired" }
   | { state: "closed" | "denied" | "area-not-ready" | "unavailable" | "invalid_input" | "limited" };
 
 const record = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -25,24 +30,40 @@ export function projectResearchParticipantEntries(value: unknown): ResearchParti
   const entries: ResearchParticipantEntry[] = [];
   for (const raw of root.entries) {
     const row = record(raw);
-    if (!row || !exact(row, ["id", "title", "reference", "presentationFormat", "award", "supervisorRequest"]) || !uuid(row.id)
+    const fields = ["id", "title", "reference", "presentationFormat", "award", "supervisorRequest"];
+    if (row && Object.hasOwn(row, "presenterResponse")) fields.push("presenterResponse");
+    if (row && Object.hasOwn(row, "presentationSchedule")) fields.push("presentationSchedule");
+    if (!row || !exact(row, fields) || !uuid(row.id)
       || !safeText(row.title, 6000) || row.reference !== null && !safeText(row.reference, 200)
       || ![null, "oral", "poster"].includes(row.presentationFormat as null | string)) return null;
+    const presenterResponse = decodePresenterResponse(row.presenterResponse);
+    if (row.presenterResponse != null && (!presenterResponse || row.presentationFormat === null)) return null;
+    const presentationSchedule = decodePublishedPresentationSchedule(row.presentationSchedule);
+    if (row.presentationSchedule != null && (!presentationSchedule || row.presentationFormat === null)) return null;
     let award: ResearchParticipantEntry["award"] = null, supervisorRequest: ResearchParticipantEntry["supervisorRequest"] = null;
     if (row.award !== null) {
       const item = record(row.award);
-      if (!item || !exact(item, ["label", "categoryId"]) || !safeText(item.label, 500) || !item.label.trim() || !safeText(item.categoryId, 100) || !item.categoryId.trim()) return null;
-      award = { label: item.label, categoryId: item.categoryId };
+      const hasPublishedAt = item && Object.hasOwn(item, "publishedAt");
+      if (!item || !exact(item, hasPublishedAt ? ["label", "categoryId", "publishedAt"] : ["label", "categoryId"])
+        || !safeText(item.label, 500) || !item.label.trim() || !safeText(item.categoryId, 100) || !item.categoryId.trim()
+        || hasPublishedAt && (!safeText(item.publishedAt, 100) || !Number.isFinite(Date.parse(item.publishedAt)))) return null;
+      award = { label: item.label, categoryId: item.categoryId,
+        ...(typeof item.publishedAt === "string" ? { publishedAt: item.publishedAt } : {}) };
     }
     if (row.supervisorRequest !== null) {
       const item = record(row.supervisorRequest);
-      if (!item || !exact(item, ["awardId", "deadline", "evidence", "details"]) || !uuid(item.awardId) || !safeText(item.deadline, 100)
-        || !Number.isFinite(Date.parse(item.deadline)) || !safeText(item.evidence, 12000) || !item.evidence.trim()) return null;
+      const fields = ["awardId", "deadline", "evidence", "details"];
+      if (item && Object.hasOwn(item, "editable")) fields.push("editable");
+      if (!item || !exact(item, fields) || !uuid(item.awardId) || !safeText(item.deadline, 100)
+        || !Number.isFinite(Date.parse(item.deadline)) || !safeText(item.evidence, 12000) || !item.evidence.trim()
+        || fields.includes("editable") && typeof item.editable !== "boolean" || award && item.editable === true) return null;
       const details = item.details === null ? null : decodeWinnerSupervisor(item.details);
       if (item.details !== null && !details) return null;
-      supervisorRequest = { awardId: item.awardId, deadline: item.deadline, evidence: item.evidence, details };
+      supervisorRequest = { awardId: item.awardId, deadline: item.deadline, evidence: item.evidence, details,
+        ...(typeof item.editable === "boolean" ? { editable: item.editable } : {}) };
     }
-    entries.push({ id: row.id, title: row.title, reference: row.reference as string | null, presentationFormat: row.presentationFormat as ResearchParticipantEntry["presentationFormat"], award, supervisorRequest });
+    entries.push({ id: row.id, title: row.title, reference: row.reference as string | null, presentationFormat: row.presentationFormat as ResearchParticipantEntry["presentationFormat"], award, supervisorRequest,
+      ...(Object.hasOwn(row, "presenterResponse") ? { presenterResponse } : {}), ...(Object.hasOwn(row, "presentationSchedule") ? { presentationSchedule } : {}) });
   }
   return new Set(entries.map((row) => row.id)).size === entries.length ? entries : null;
 }

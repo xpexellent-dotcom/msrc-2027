@@ -61,6 +61,8 @@ for (const locale of ["en", "ar"] as const) {
       const workspace = document.querySelector('[data-testid="abstract-workspace"]');
       return workspace !== null && Boolean(element.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING);
     })).toBe(true);
+    await page.getByRole("link", { name: formCopy.workspace, exact: true }).click();
+    await expect(page.locator("#abstract-submission-workspace")).toBeFocused();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 

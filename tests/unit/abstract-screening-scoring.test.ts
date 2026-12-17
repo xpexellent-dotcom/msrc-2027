@@ -54,9 +54,17 @@ describe("provisional recommendations stay independent from actual decisions", (
     expect(decodeDecisionBands({ ...bands, oralMin: 50 })).toBeNull();
     expect(decodeScreeningSettings({ version: 1, bands, similarityThreshold: 101, oralCapacity: null })).toBeNull();
   });
-  const input = { ethics: { passed: true, note: "Reviewed" }, relevance: { passed: true, note: "Relevant" }, externalChecked: true, externalReference: "SYNTHETIC-REPORT", similarityNote: "Reviewed", failureDisposition: null, note: "", investigation: false, investigationNote: "" };
-  it("requires rationale, investigation notes and a report reference without accepting evidence extras", () => {
+  const policy = { at50: "manual", at75: "reject", sameEditionCorpus: "finalized", includeEarlierAccepted: false, comparisonPrecision: "raw" };
+  it("requires all similarity policy choices and rejects invalid exact-boundary outcomes", () => {
+    expect(decodeScreeningSettings({ version: 1, bands, similarityPolicy: policy, oralCapacity: null })?.similarityPolicy).toEqual(policy);
+    for (const patch of [{ at50: "reject" }, { at75: "pass" }, { comparisonPrecision: 7 }, { sameEditionCorpus: null }, { includeEarlierAccepted: "false" }]) {
+      expect(decodeScreeningSettings({ version: 1, bands, similarityPolicy: { ...policy, ...patch }, oralCapacity: null })).toBeNull();
+    }
+  });
+  const input = { ethics: { passed: true, note: "Reviewed" }, relevance: { passed: true, note: "Relevant" }, similarityDecision: true, similarityReviewKey: "a".repeat(64), similarityNote: "Reviewed", note: "", investigation: false, investigationNote: "" };
+  it("binds a manual judgment to its evidence and rationale without accepting external reports or correctable failures", () => {
     expect(decodeScreeningInput(input)).toEqual(input);
-    for (const patch of [{ externalReference: "" }, { ethics: { passed: true, note: "" } }, { investigation: true }, { failureDisposition: "final" }, { evidence: "PRIVATE" }]) expect(decodeScreeningInput({ ...input, ...patch })).toBeNull();
+    for (const patch of [{ similarityNote: "" }, { similarityReviewKey: null }, { similarityDecision: null }, { ethics: { passed: true, note: "" } }, { investigation: true }, { externalReference: "PRIVATE" }, { failureDisposition: "correctable" }, { evidence: "PRIVATE" }]) expect(decodeScreeningInput({ ...input, ...patch })).toBeNull();
+    expect(decodeScreeningInput({ ...input, similarityDecision: null, similarityReviewKey: null, similarityNote: "" })).toMatchObject({ similarityDecision: null, similarityReviewKey: null });
   });
 });

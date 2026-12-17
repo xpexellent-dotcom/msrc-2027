@@ -43,7 +43,7 @@ const statisticGroups = {
 } as const;
 const priorityRows = [
   { module: "registrations", dimension: "status", status: "pending_approval", area: "registration", label: "registrationApprovals", query: "?status=pending_approval" },
-  { module: "submissions", dimension: "stage", status: "submitted", area: "science", label: "submissionsToScreen" },
+  { module: "submissions", dimension: "stage", status: "submitted", area: "science", label: "submissionsToScreen", query: "?stage=screening" },
   { module: "reviews", dimension: "research", status: "assigned", area: "review", label: "abstractAssignments" },
   { module: "reviews", dimension: "hackathon", status: "assigned", area: "competition-review", label: "hackathonAssignments" },
   { module: "reviews", dimension: "three_minute_thesis", status: "assigned", area: "competition-review", label: "thesisAssignments" },
@@ -53,10 +53,12 @@ const priorityRows = [
 function DashboardPriorities({ locale, cells, menu }: { locale: Locale; cells: readonly OrganizerCell[]; menu: readonly MenuItem[] }) {
   const copy = organizerCopy[locale];
   const rows = priorityRows.flatMap(({ module, dimension, status, area, label, ...options }) => {
-    const destination = menu.find((item) => item.key === area && item.built);
+    const science = area === "review" ? menu.find((item) => item.key === "science" && item.built) : undefined;
+    const destination = science ?? menu.find((item) => item.key === area && item.built);
     const count = cells.find((cell) => cell.module === module && cell.dimension === dimension && cell.value === status)?.count;
     if (!destination || typeof count !== "number" || count === 0) return [];
-    return [{ label: copy[label], count, href: staffAreaHref(locale, destination) + ("query" in options ? options.query : "") }];
+    const query = science ? "?stage=reviews" : "query" in options ? options.query : "";
+    return [{ label: copy[label], count, href: staffAreaHref(locale, destination) + query }];
   });
 
   return <section className="staff-organizer-priorities" aria-labelledby="organizer-priorities">

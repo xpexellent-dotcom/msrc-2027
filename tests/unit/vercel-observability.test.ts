@@ -29,7 +29,7 @@ describe("isCountedPage", () => {
     // ENG-022: illustrative Team/Sponsors pages stay outside analytics for this demo.
     // ENG-043: registration can contain a private signed-in request form.
     // ENG-077: entries contains private project and roster information.
-    const excluded = ["contact", "privacy", "terms", "team", "sponsors", "registration", "entries"];
+    const excluded = ["contact", "privacy", "terms", "team", "sponsors", "registration", "entries", "archive"];
     const folders = readdirSync("src/app/[locale]/(preview)", { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
     const missing = folders.filter((folder) => !(countedSections as readonly string[]).includes(folder) && !excluded.includes(folder));
     expect(missing, "New public page: explicitly decide whether it may be counted").toEqual([]);
