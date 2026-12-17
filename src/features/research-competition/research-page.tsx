@@ -43,7 +43,27 @@ export function ResearchCompetitionPage({ locale }: { locale: Locale }) {
         </ul>
       </Container>
     </nav>
-    <section className="research-section research-journey" aria-labelledby="research-journey"><Container><SectionHeading id="research-journey" title={copy.journey} /><AbstractRoadmap locale={locale} variant="public" /></Container></section>
+    <section className="research-section research-journey" aria-labelledby="research-journey">
+      <Container>
+        <SectionHeading id="research-journey" title={copy.journey} />
+        <AbstractRoadmap locale={locale} variant="public" />
+        <div className="research-journey-notices">
+          <div>
+            <h3>{copy.beforeSubmission.title}</h3>
+            <p><strong>{copy.beforeSubmission.rule}</strong> {copy.beforeSubmission.example}</p>
+          </div>
+          <div>
+            <h3>{copy.afterAcceptance.title}</h3>
+            <p>
+              <strong>{copy.afterAcceptance.deadline}</strong>{" "}
+              {copy.afterAcceptance.uncertain}{" "}
+              <Link href={`/${locale}/contact`}>{copy.afterAcceptance.contact}</Link>{" "}
+              {copy.afterAcceptance.consequence}
+            </p>
+          </div>
+        </div>
+      </Container>
+    </section>
     <section className="research-section research-presentations" aria-labelledby="research-presentations">
       <Container>
         <SectionHeading id="research-presentations" title={copy.presentations} />

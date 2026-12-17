@@ -16,10 +16,16 @@ for (const locale of ["en", "ar"] as const) {
       await expect(page.getByRole("main")).not.toContainText(/early.access|التسجيل المبكر|organizer approval|موافقة المنظ|Resend/);
       await expect(page.getByTestId("registration-opening-notice")).toHaveCount(route === "participate" ? 1 : 0);
       if (route === "abstracts") {
-        const timeline = page.getByRole("region", { name: researchCompetitionCopy[locale].journey });
+        const copy = researchCompetitionCopy[locale];
+        const timeline = page.getByRole("region", { name: copy.journey });
         await expect(timeline.getByRole("list")).toHaveCount(1);
         await expect(timeline.getByRole("listitem")).toHaveCount(6);
-        await expect(timeline.locator("h3")).toHaveText(researchCompetitionCopy[locale].steps);
+        await expect(timeline.getByRole("listitem").getByRole("heading")).toHaveText(copy.steps);
+        const notices = timeline.locator(".research-journey-notices");
+        await expect(notices.getByRole("heading")).toHaveText([copy.beforeSubmission.title, copy.afterAcceptance.title]);
+        await expect(notices.getByText(copy.beforeSubmission.rule)).toBeVisible();
+        await expect(notices.getByText(copy.afterAcceptance.deadline)).toBeVisible();
+        await expect(notices.getByRole("link", { name: copy.afterAcceptance.contact })).toHaveAttribute("href", `/${locale}/contact`);
         await expect(timeline.locator("time")).toHaveCount(0);
         for (const detail of await timeline.locator(".research-step-detail").all()) {
           await expect(detail).toHaveCSS("opacity", "1");

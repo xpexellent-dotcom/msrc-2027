@@ -397,3 +397,21 @@ After changing the artwork or confirmed conference dates, run
 Playwright Chromium available. Review both cards at full width and in
 a 112 × 112 center crop, and bump `shareCardRevision` when publishing
 updated PNGs.
+
+## Team leadership and Research Principles Club, 17 December 2026
+
+ORG-101. The following JPEGs live in `public/media/team/`. The Team page
+serves local files through Next Image. There are no social embeds or remote
+image requests. The supplied chart informs the hierarchy only. The organizer's
+club overview and [club introduction](https://x.com/Research__PC/status/1911636382151246228)
+inform the bilingual copy. The logo and activity photo come from the club's
+account as requested. Public reuse clearance for third-party portraits remains
+to be confirmed before release. No subject's likeness was generated.
+
+| Asset | Origin | Use |
+| --- | --- | --- |
+| [tareef-alaama-v1.jpg](https://kau.edu.sa/web/static?path=uploads/2025/Sep/sections/ljQeBSUePTPQctu2.jpeg) | [KAU President](https://kau.edu.sa/ar/administration?code=6f51eb0e-a02b-41d1-a944-cc40b79bf238) | University President, 1280 × 808 |
+| [waleed-alghamdi-v1.jpg](https://kau.edu.sa/web/static?path=uploads/2026/11/mediacenter/sections/a49ad0fd6fdf4d0bbc727b12cae4a76e.jpeg) | [KAU Faculty of Medicine](https://kau.edu.sa/faculty/ar/medicine/page/college-administration) | Conference chair, 825 × 1024 |
+| [mahmoud-almutadares-v1.jpg](https://cdn.prod.website-files.com/6303b6d32a466a16cfdcf17c/6964cd9ca2315f594808bd7a_%D8%A7%D9%84%D9%85%D8%AA%D8%AF%D8%A7%D8%B1%D8%B3.jpg) | [Dr. Soliman Fakeeh Hospital profile](https://en.dsfhjeddah.fakeeh.care/doctor/dr-mahmoud-n-almutadares) | Conference vice chair, 599 × 900 |
+| [research-principles-club-v1.jpg](https://pbs.twimg.com/profile_images/2103900116646051840/oh5YxFWd_400x400.jpg) | [Research Principles Club](https://x.com/Research__PC) | Club logo, 379 × 379 |
+| [journal-club-v1.jpg](https://pbs.twimg.com/media/HW2RgQ8WYAAt5Y6.jpg) | [Journal Club session](https://x.com/Research__PC/status/2120510993726079358) | Critical appraisal session, 1200 × 675 |

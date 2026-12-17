@@ -250,15 +250,21 @@ for (const locale of ["en", "ar"] as const) {
     await expect(speakers.getByRole("link", { name: narrative.speakersLink, exact: true })).toHaveAttribute("href", `/${locale}/speakers`);
     await expect(speakers.locator(".rail-track, .speaker-preview-card")).toHaveCount(0);
     const legacy = page.locator("#legacy");
-    for (const text of [expectations.historyBody, expectations.attendance, expectations.editions, expectations.historyEdition, expectations.lastEdition, expectations.research]) await expect(legacy).toContainText(text);
+    await expect(legacy.locator(".legacy-film-note")).toHaveText(locale === "en" ? "Across all four editions, 2023–2026" : "حصيلة النسخ الأربع من ٢٠٢٣ إلى ٢٠٢٦");
+    await expect(legacy.locator(".history-numbers dt")).toHaveText([expectations.attendance, expectations.abstracts, expectations.awards]);
     expect(await legacy.locator(".history-numbers > div").evaluateAll((groups) => groups.map((group) => [...group.children].map((child) => child.tagName)))).toEqual([["DT", "DD"], ["DT", "DD"], ["DT", "DD"]]);
     await expect(legacy.locator(".history-total .history-count-suffix")).toBeVisible();
     await expect(legacy.locator(".history-total .history-count-suffix")).toHaveText("+");
-    await expect(legacy.locator(".history-total dd > .sr-only")).toHaveText(locale === "en" ? "4,007+" : "٤٬٠٠٧+");
-    for (const edition of await legacy.locator(".history-numbers bdi").all()) {
-      if (locale === "en") await expect(edition).toHaveAttribute("lang", "en");
-      else await expect(edition).not.toHaveAttribute("lang", "en");
-    }
+    await expect(legacy.locator(".history-numbers dd > .sr-only")).toHaveText(
+      locale === "en" ? ["4,007+", "879", "75,000"] : ["٤٬٠٠٧+", "٨٧٩", "٧٥٬٠٠٠"],
+    );
+    await expect(legacy.locator(".history-count")).toHaveText(
+      locale === "en" ? ["4,007+", "879", "75,000"] : ["٤,٠٠٧+", "٨٧٩", "٧٥,٠٠٠"],
+    );
+    await expect(legacy.locator(".history-awards .history-currency")).toBeVisible();
+    await expect(legacy.locator(".history-awards")).toMatchAriaSnapshot(
+      locale === "en" ? "- definition: 75,000 SAR" : "- definition: ٧٥٬٠٠٠ ريال سعودي",
+    );
     for (const image of demoImages.gallery) await expect(legacy).toContainText(image.caption[locale]);
     const venue = page.locator("#venue");
     for (const text of [expectations.venueName, expectations.venueBody, expectations.venueLocation]) await expect(venue).toContainText(text);
@@ -318,6 +324,12 @@ for (const locale of ["en", "ar"] as const) {
       }
       const maxHeight = width <= 800 ? 350 : 220;
       expect((await page.locator(".history-numbers").boundingBox())!.height).toBeLessThanOrEqual(maxHeight);
+      const statsFit = await page.locator(".history-numbers .history-count, .history-currency").evaluateAll((values) => values.every((value) => {
+        const card = value.closest("div")!.getBoundingClientRect();
+        const box = value.getBoundingClientRect();
+        return value.scrollWidth <= value.clientWidth + 1 && box.left >= card.left && box.right <= card.right;
+      }));
+      expect(statsFit, `${locale} at ${width}px`).toBe(true);
       const next = page.locator(".legacy-section .rail-buttons button").last();
       await next.focus();
       await expect(next).toHaveCSS("outline-color", "rgb(201, 162, 74)");

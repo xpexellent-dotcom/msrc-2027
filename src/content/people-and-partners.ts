@@ -1,14 +1,12 @@
-/** Local approval-demo content only. None of these slots identifies an appointed person or partner. */
+/** Shared public page headings. The committee and partner records load separately. */
 export const peopleAndPartnersCopy = {
   en: {
     home: "Home",
     breadcrumb: "Breadcrumb",
     team: {
       label: "Our Team",
-      title: "The minds behind\nthe fifth edition.",
-      lead: "Two committees. One shared vision. Meet the students and researchers bringing MSRC 2027 to life.",
-      groupTitle: "The MSRC team.",
-      person: "Name to be announced",
+      title: "The people behind\nMSRC 2027",
+      lead: "Meet the faculty, student leaders and committees who organize the fifth Medical Students Research Conference at King Abdulaziz University.",
       nextTitle: "A shared ambition.\nA conference for discovery.",
       nextLink: "Find your place",
     },
@@ -27,10 +25,8 @@ export const peopleAndPartnersCopy = {
     breadcrumb: "مسار التنقل",
     team: {
       label: "فريقنا",
-      title: "العقول التي تصنع\nالنسخة الخامسة.",
-      lead: "لجنتان، ورؤية واحدة. تعرّفوا على الطلاب والباحثين الذين يصنعون مؤتمر MSRC 2027.",
-      groupTitle: "فريق MSRC.",
-      person: "سيُعلن الاسم لاحقًا",
+      title: "فريق مؤتمر\nMSRC 2027",
+      lead: "تعرّفوا على أعضاء هيئة التدريس والقيادات الطلابية واللجان التي تنظّم المؤتمر الخامس لأبحاث طلاب الطب بجامعة الملك عبدالعزيز.",
       nextTitle: "طموح يجمعنا.\nومؤتمر يفتح باب الاكتشاف.",
       nextLink: "اختر مسارك",
     },

@@ -6,10 +6,23 @@ import { researchCompetitionCopy } from "@/features/research-competition/copy";
 import { researchCtaState } from "@/features/research-competition/cta-state";
 import { AbstractSubmissionCta } from "@/features/research-competition/submission-cta";
 import { AbstractRoadmap } from "@/features/research-competition/abstract-roadmap";
+import { ResearchCompetitionPage } from "@/features/research-competition/research-page";
 import { abstractSettings, abstractSubmission } from "../fixtures/abstracts";
 
 const ready = { state: "ready" as const, settings: abstractSettings, submissions: [], profileComplete: true, formToken: "synthetic" };
 describe("ORG-068 public research competition", () => {
+  it.each(["en", "ar"] as const)("shows the %s disqualification and attendance rules on the public page without signing in", (locale) => {
+    const html = renderToStaticMarkup(createElement(ResearchCompetitionPage, { locale }));
+    const text = html.replace(/<[^>]+>/g, "");
+    if (locale === "en") {
+      expect(text).toMatch(/Any error in your abstract.*required format.*automatic disqualification.*in Arabic instead of English/);
+      expect(text).toMatch(/10–14 days.*confirm attendance.*receive your acceptance email.*unsure.*contact the organizers within the same period.*neither.*disqualified/);
+    } else {
+      expect(text).toMatch(/يُستبعد ملخصك تلقائيًا.*أي خطأ.*التنسيق المطلوب.*باللغة العربية بدلًا من الإنجليزية/);
+      expect(text).toMatch(/١٠ إلى ١٤ يومًا.*استلام رسالة القبول عبر البريد الإلكتروني.*تأكيد حضورك.*تواصل مع المنظمين خلال المهلة نفسها.*دون تأكيد الحضور أو التواصل معنا.*فستُستبعد/);
+    }
+    expect(html).toContain(`href="/${locale}/contact">${researchCompetitionCopy[locale].afterAcceptance.contact}</a>`);
+  });
   it.each(["en", "ar"] as const)("retains all %s journey details and receipt semantics with decorative locale numerals", (locale) => {
     const html = renderToStaticMarkup(createElement(AbstractRoadmap, { locale, currentStep: 4 }));
     const copy = researchCompetitionCopy[locale];

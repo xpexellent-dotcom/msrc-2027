@@ -1,5 +1,41 @@
 # Progress and session handover
 
+## 17 December 2026 — Home, Abstracts and Our Team
+
+- [Public page notes](features/public-conference-updates.md) cover ORG-099
+  through ORG-101. The Home totals cover all four past editions. Abstracts
+  shows the disqualification and attendance rules in both languages. Team
+  introduces the KAU president, conference chairs and Research Principles Club
+  above the existing committee directory.
+- Built from `074b7dc` in a separate worktree. Node 24.21.0 and pnpm 11.19.0.
+  `pnpm install --frozen-lockfile` passed with the existing lockfile after
+  the offline cache proved incomplete. The first lint run flagged two local
+  QA helpers. Removed the download helper and converted the probe to ESM.
+  `pnpm check` then passed ESLint, route generation, TypeScript, 5,802 unit
+  tests across 149 files and the production build (144 static pages).
+- `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts tests/e2e/public-copy-dates.spec.ts tests/e2e/home-v2.spec.ts tests/e2e/editorial-motion.spec.ts --grep "team is accessible|abstracts public copy|lower sections|review fixes|Arabic history grouping|historical attendance|reflow at 280px|reduced motion starts with final history|v2 is accessible" --reporter=list`
+  passed 29 Chromium tests. Five duplicate mobile cases were intentionally
+  skipped by the existing desktop-only viewport matrices. Covered EN/AR
+  content, RTL, order, anchor focus, portraits, count-up, reduced motion,
+  reflow and automated accessibility.
+- `node scripts/build-content-e2e.ts` built the three synthetic states.
+  `pnpm exec playwright test --config playwright.content.config.ts --grep "public partners and team" --reporter=list`
+  passed 12 desktop and mobile cases with published, empty and unavailable
+  providers. No hosted content was modified.
+- Local Playwright probes against the production build inspected the changed
+  regions at normal and 200% text across 42 page/locale/viewport cases
+  (Chromium 320, 390, 768, 1024, 1366 px and WebKit 390, 768 px). No horizontal
+  page or text overflow, broken images or page errors detected. Eight keyboard
+  runs covered the directory and localized Contact links with and without
+  JavaScript. Reviewed desktop and mobile screenshots in the ignored `output/`
+  directory. `git diff --check` passed.
+- NOT TESTED on physical phones or hosted environments. No deployment,
+  workflow changes or participant messages. Confirm external portrait reuse
+  before publication. Areen's surname remains pending per organizer direction.
+  See [media sources](MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026).
+  Requirements SCP-02, DSN-01/02, LOC-01–03, ACC-01, CMS-03/04, MED-01/02,
+  ABS-01–04/12, REG-08, REV-05/07/08, TIM-01 and SUP-01.
+
 ## 30 November 2026 — Staff account reporting and workflow refresh
 
 - Read-only production checks confirmed the deployed Overview used the

@@ -23,8 +23,8 @@ export const conferenceExpectations = {
     venueBody: "Join our research community at King Abdulaziz University in Jeddah, and plan your two-day visit.",
     venueLink: "Explore the venue", venueLocation: "King Abdulaziz University · Jeddah", venueAlt: "Exterior of King Faisal Conference Center at King Abdulaziz University, showing its curved facade and entrance.",
     historyTitle: "A growing community.\nA shared ambition.",
-    historyBody: "Every edition brings new conversations and possibilities to MSRC.",
-    attendance: "Total visitors", lastEdition: "Visitors", research: "Research abstracts submitted", editions: "2023–2026", historyEdition: "MSRC 2026", legacyLink: "Explore previous editions",
+    historyBody: "Across all four editions, 2023–2026",
+    attendance: "Total visitors", abstracts: "Total abstracts", awards: "Total awards", currency: "SAR", legacyLink: "Explore previous editions",
   },
   ar: {
     title: "ابدأ بفضولك.\nواكتشف إمكاناتك.",
@@ -43,10 +43,10 @@ export const conferenceExpectations = {
     venueBody: "انضم إلى مجتمعنا البحثي في جامعة الملك عبدالعزيز بجدة، وخطّط لزيارتك خلال اليومين.",
     venueLink: "استكشف المقر", venueLocation: "جامعة الملك عبدالعزيز · جدة", venueAlt: "واجهة مركز الملك فيصل للمؤتمرات بجامعة الملك عبدالعزيز، وتظهر الواجهة المنحنية والمدخل.",
     historyTitle: "مجتمع ينمو.\nوطموح يجمعنا.",
-    historyBody: "تضيف كل نسخة حوارات وآفاقًا جديدة إلى المؤتمر.",
-    attendance: "إجمالي الزوار", lastEdition: "زائرًا", research: "ملخصًا بحثيًا مقدمًا", editions: "٢٠٢٣–٢٠٢٦", historyEdition: "MSRC ٢٠٢٦", legacyLink: "استكشف النسخ السابقة",
+    historyBody: "حصيلة النسخ الأربع من ٢٠٢٣ إلى ٢٠٢٦",
+    attendance: "إجمالي الزوار", abstracts: "إجمالي الملخصات", awards: "إجمالي قيمة الجوائز", currency: "ريال سعودي", legacyLink: "استكشف النسخ السابقة",
   },
-} satisfies Record<Locale, { title: string; introduction: string; link: string; benefits: { icon: BenefitIcon; title: string; body: string; homepageBody?: string }[]; venueTitle: string; venueName: string; venueBody: string; venueLink: string; venueLocation: string; venueAlt: string; historyTitle: string; historyBody: string; attendance: string; lastEdition: string; research: string; editions: string; historyEdition: string; legacyLink: string }>;
+} satisfies Record<Locale, { title: string; introduction: string; link: string; benefits: { icon: BenefitIcon; title: string; body: string; homepageBody?: string }[]; venueTitle: string; venueName: string; venueBody: string; venueLink: string; venueLocation: string; venueAlt: string; historyTitle: string; historyBody: string; attendance: string; abstracts: string; awards: string; currency: string; legacyLink: string }>;
 
 // Supplied MSRC27 draft PDF pp.5/7/9/11; summed attendances, not unique people.
 export const editionHistory = [
@@ -56,3 +56,5 @@ export const editionHistory = [
   { year: 2026, attendance: 2257, lowerBound: false },
 ] as const;
 export const totalHistoricalAttendance = editionHistory.reduce((sum, edition) => sum + edition.attendance, 0);
+export const totalHistoricalAbstracts = 879;
+export const totalHistoricalAwardsSAR = 75_000;

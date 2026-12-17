@@ -1,0 +1,42 @@
+# Public conference updates, 17 December 2026
+
+The organizer's [ORG-099 through ORG-101 decisions](../DECISIONS.md#org-099--home-totals-across-editions-17-december-2026)
+apply to both locales. See [progress](../PROGRESS.md) for verification.
+
+## Home
+
+The [historical counters](homepage-v2.md#all-time-totals-17-december-2026)
+show 4,007+ total visitors, 879 abstracts and SAR 75,000 in awards across
+the four previous editions. Keep the edition-level attendance data for
+the sum. Future editions will need updated totals and a corresponding
+date range in `src/content/conference-expectations.ts`.
+
+## Abstracts
+
+The public six-step journey now has two persistent notices. They explain
+disqualification for an error or incorrect format, with Arabic as the
+example of an ineligible language, and the 10–14 days after receipt of an
+acceptance email to confirm attendance or contact the organizers.
+The contact link opens the matching locale's existing form. It submits
+nothing on navigation. The timeline and the private receipt remain separate.
+
+Before any future automation, specify how the deadline is chosen within
+the range, how receipt and timely contact are recorded, and who adjudicates
+nonresponse. This work changes no eligibility checks, stored decisions,
+deadlines, registration, outbound messages or workflow flags.
+
+## Our Team
+
+The page opens with the president, then pairs the dean and vice dean with
+their conference roles. The club's profile explains what students do, names
+its three initiatives, and lists the supervisor and club leaders. The
+[media register](../MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026)
+records image origins. Confirm external portrait reuse before publication.
+The organizer will supply Areen's surname separately.
+
+The introduction uses `src/content/team.ts`. It renders before every roster
+variant. The two existing committees still use published content when
+available, including grouping, co-leads, member lists and public media.
+The local fallback still works when the provider is empty or unavailable.
+The new leadership and aggregate fields have no CMS editor in this change.
+No import or write to the published roster is required.

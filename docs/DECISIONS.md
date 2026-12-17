@@ -6039,3 +6039,48 @@ of the affected count before submitting bulk seat actions or early-access
 removals. The organizer approved releasing this dashboard fix and its reporting
 migration after verification. Requirements AUTH-01/02, ADM-01–04, ROL-01/10,
 SEC-02, LOC-01/03 and ACC-01.
+
+## ORG-099 — Home totals across editions, 17 December 2026
+
+The organizer replaces ENG-026's two single-edition counters with cumulative
+abstracts (879) and awards (SAR 75,000). Keep the approved 4,007+ total visitors
+across 2023–2026. Individual people may have visited more than one edition.
+The award total is historical. ORG-079's 2027 amounts remain pending.
+The edition archive, photographs and film retain their original dates.
+Requirements SCP-02, DSN-01/02, LOC-01/03, CMS-04 and ACC-01.
+
+## ORG-100 — Public abstract disqualification rules, 17 December 2026
+
+The organizer requires automatic disqualification for any error in an abstract
+or failure to follow its prescribed format. Submitting in Arabic is one example.
+After receiving an acceptance email, applicants have 10–14 days to confirm
+attendance or, if unsure they can attend, contact the organizers. Taking neither
+action within that same period results in disqualification.
+
+These are public instructions on both Abstracts pages. No precise cutoff within
+that range, receipt tracking mechanism or new automated adjudication was
+specified. Preserve human decision authority, the separate REV-08 revision
+deadline, ORG-068/069 eligibility and format rules, and ORG-079's withdrawal of
+calendar milestones. No change to admission, email or submission workflows.
+Requirements ABS-01–04/12, REG-08, REV-05/07/08, SUP-01, TIM-01, LOC-01–03 and ACC-01.
+
+## ORG-101 — University, faculty and club leadership, 17 December 2026
+
+The organizer confirmed the first tier is Dr. Tareef Alaama, President of
+King Abdulaziz University. The current instructions supersede the reference
+chart's older conference roster. Show Dr. Waleed Alghamdi as dean and conference
+chair and Dr. Mahmoud Almutadares as vice dean and conference vice chair.
+The [faculty directory](https://kau.edu.sa/faculty/ar/medicine/page/college-administration)
+dated 24 December 2025 lists Dr. Almutadares as a department head. The current
+vice-dean title comes from the organizer. No specific vice-deanship or formal
+patronage is inferred from the chart.
+
+Replace the empty founders panel. Introduce the Research Principles Club,
+its president and supervisor Dr. Emad Khoja and its leaders Fahad Alghamdi
+and Areen. The organizer will confirm Areen's surname later. Keep her first
+name only and do not associate her with another entry. Preserve ORG-050's
+conference leaders, committees, member lists and published content precedence.
+See [Team media](MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026).
+Requirements SCP-02, CMS-03/04, DSN-01/02, LOC-01/03, MED-01/02 and ACC-01.
+The new leadership copy and historical totals are maintained in source.
+Structured editing of these fields under CMS-01 remains open.

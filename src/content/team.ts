@@ -23,10 +23,6 @@ export type TeamPerson = {
   noMembers?: boolean;
 };
 
-/** MSRC founders for the header panel. Empty until the organizers supply them; never invented. */
-export type TeamFounder = { slug: string; name: Record<Locale, string>; role?: Record<Locale, string>; profile?: string; photo?: string };
-export const teamFounders: TeamFounder[] = [];
-
 export type TeamCommittee = { id: "scientific" | "organization"; title: Record<Locale, string>; lead: TeamPerson; leads: TeamPerson[] };
 
 // -v4: uniform eye spacing and eye line, tight crop, white background. Photos already on white are
@@ -99,8 +95,49 @@ export const teamCommittees: TeamCommittee[] = [
 ];
 
 export const teamCopy = {
-  en: { leadersTitle: "Conference leaders", leadsLabel: "leads", members: "Members", membersPending: "Members to be announced", founders: "Founders", foundersPending: "Founders to be announced", profile: "LinkedIn" },
-  ar: { leadersTitle: "قيادة المؤتمر", leadsLabel: "قادة", members: "الأعضاء", membersPending: "سيُعلن عن الأعضاء لاحقًا", founders: "المؤسسون", foundersPending: "سيُعلن عن المؤسسين لاحقًا", profile: "لينكدإن" },
+  en: { leadersTitle: "Conference leaders", leadsLabel: "leads", members: "Members", membersPending: "Members to be announced", profile: "LinkedIn" },
+  ar: { leadersTitle: "قيادة المؤتمر", leadsLabel: "قادة", members: "الأعضاء", membersPending: "سيُعلن عن الأعضاء لاحقًا", profile: "لينكدإن" },
+} as const;
+
+/** ORG-101. Leadership sits above the separately published committee roster.
+ * The club leader's surname is pending. Do not infer it from a roster entry. */
+export const teamLeadership = {
+  en: {
+    president: "Dr. Tareef Alaama",
+    universityRole: "President of King Abdulaziz University",
+    chairs: "Conference chairs",
+    chair: { name: "Dr. Waleed Alghamdi", role: "Conference Chair", facultyRole: "Dean of the Faculty of Medicine" },
+    viceChair: { name: "Dr. Mahmoud Almutadares", role: "Conference Vice Chair", facultyRole: "Vice Dean of the Faculty of Medicine" },
+    clubLink: "About the club",
+    rosterLink: "Meet the committees",
+    club: "Research Principles Club",
+    about: "Students at King Abdulaziz University’s Faculty of Medicine in Jeddah run the Research Principles Club. In workshops and group projects, members learn to ask research questions, evaluate evidence and conduct research ethically.",
+    initiatives: "The club organizes MSRC, the Research Summer School and the Journal Club, where students discuss published studies.",
+    photo: "Students discuss how to evaluate a clinical trial at a Journal Club session.",
+    follow: "Follow the club on X",
+    supervisorRole: "Club president and supervisor",
+    supervisor: "Dr. Emad Khoja",
+    leadersRole: "Club leaders",
+    leaders: "Fahad Alghamdi and Areen",
+  },
+  ar: {
+    president: "د. طريف بن يوسف الأعمى",
+    universityRole: "رئيس جامعة الملك عبدالعزيز",
+    chairs: "رئاسة المؤتمر",
+    chair: { name: "د. وليد الغامدي", role: "رئيس المؤتمر", facultyRole: "عميد كلية الطب" },
+    viceChair: { name: "د. محمود المتدارس", role: "نائب رئيس المؤتمر", facultyRole: "وكيل كلية الطب" },
+    clubLink: "عن النادي",
+    rosterLink: "تعرّفوا على اللجان",
+    club: "نادي مبادئ البحث العلمي",
+    about: "يدير النادي طلاب وطالبات كلية الطب بجامعة الملك عبدالعزيز في جدة. ويتعلّم أعضاؤه من خلال ورش العمل والمشاريع المشتركة كيف يصوغون أسئلة بحثية ويقيّمون الأدلة ويلتزمون بأخلاقيات البحث العلمي.",
+    initiatives: "ينظّم النادي مؤتمر أبحاث طلاب الطب والمدرسة البحثية الصيفية ونادي المجلة العلمية، حيث يناقش الطلاب الدراسات المنشورة.",
+    photo: "طلاب يناقشون كيفية تقييم تجربة سريرية في لقاء لنادي المجلة العلمية.",
+    follow: "تابعوا النادي على منصة إكس",
+    supervisorRole: "رئيس النادي والمشرف عليه",
+    supervisor: "د. عماد خوجة",
+    leadersRole: "قادة النادي",
+    leaders: "فهد الغامدي وأرين",
+  },
 } as const;
 
 export function initials(name: string) {
