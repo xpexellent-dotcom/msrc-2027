@@ -125,6 +125,13 @@ for (const locale of ["en", "ar"] as const) {
           ? "وكيل الكلية للدراسات العليا والبحث العلمي"
           : "Vice Dean of the College for Graduate Studies and Scientific Research");
         await expect(viceChair.locator("img")).toHaveAttribute("src", /sultan-hassan-alamri-v1\.jpg/);
+        const chairFrames = main.locator(".team-chairs .team-faculty-portrait");
+        await expect(chairFrames).toHaveCount(2);
+        const [chairWidth, viceWidth] = await chairFrames.evaluateAll(frames =>
+          frames.map(frame => frame.getBoundingClientRect().width));
+        expect(chairWidth).toBeCloseTo(viceWidth, 1);
+        expect(chairWidth).toBeLessThanOrEqual(page.viewportSize()!.width <= 640 ? 80 : 120);
+        await expect(viceChair.locator("img")).toHaveCSS("object-fit", "contain");
         await expect(main.locator(".team-president p")).toHaveText(ar ? "رئيس جامعة الملك عبدالعزيز" : "President of King Abdulaziz University");
         await expect(main.locator(".team-chair-role")).toHaveText(ar ? ["رئيس المؤتمر", "نائب رئيس المؤتمر"] : ["Conference Chair", "Conference Vice Chair"]);
         await expect(main.locator("#team-club a")).toHaveAttribute("href", "https://x.com/Research__PC");
@@ -144,6 +151,7 @@ for (const locale of ["en", "ar"] as const) {
           await image.scrollIntoViewIfNeeded();
           await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
         }
+        expect(await chairFrames.evaluateAll(frames => frames.map(frame => frame.scrollTop))).toEqual([0, 0]);
         // Leads with a photo come first; the rest follow (owner request).
         for (const committee of ["scientific", "organization"]) {
           const hasPhoto = await main.locator(`.team-committee--${committee} .team-row`).evaluateAll((rows) => rows.map((row) => !!row.querySelector(".team-row-lead > .team-person:first-child .team-photo img")));
