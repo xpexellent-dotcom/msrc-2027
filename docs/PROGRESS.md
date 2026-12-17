@@ -2,8 +2,8 @@
 
 ## 17 December 2026 — Home, Abstracts and Our Team
 
-- [Public page notes](features/public-conference-updates.md) cover ORG-099
-  through ORG-101. The Home totals cover all four past editions. Abstracts
+- [Public page notes](features/public-conference-updates.md) cover ORG-100
+  through ORG-102. The Home totals cover all four past editions. Abstracts
   shows the disqualification and attendance rules in both languages. Team
   introduces the KAU president, conference chairs and Research Principles Club
   above the existing committee directory.
@@ -42,6 +42,11 @@
   local Chromium and WebKit checks verified the club and committee names in
   EN/AR and reflow at normal and 200% text. Refreshed the local screenshots.
   Hosted environments were not changed.
+- PR preparation. Reserved ORG-099 for the separate research workflow in
+  #169 and assigned ORG-102 to the Home totals. A local `git merge-tree`
+  check against `84ae143` found overlap in the decision and progress logs
+  and the public abstract journey. Preserve both sets of changes when
+  integrating the second PR.
 
 ## 30 November 2026 — Staff account reporting and workflow refresh
 

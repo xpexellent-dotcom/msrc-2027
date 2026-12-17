@@ -1,6 +1,6 @@
 # Public conference updates, 17 December 2026
 
-The organizer's [ORG-099 through ORG-101 decisions](../DECISIONS.md#org-099--home-totals-across-editions-17-december-2026)
+The organizer's [ORG-100 through ORG-102 decisions](../DECISIONS.md#org-100--public-abstract-disqualification-rules-17-december-2026)
 apply to both locales. See [progress](../PROGRESS.md) for verification.
 
 ## Home

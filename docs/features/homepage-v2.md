@@ -114,7 +114,7 @@ copy and artwork, including the pending accreditation qualifier on CME hours.
 
 ## All-time totals, 17 December 2026
 
-ORG-099 scopes all three Home counters to the four previous editions.
+ORG-102 scopes all three Home counters to the four previous editions.
 The attendance sum retains its lower-bound suffix. Abstracts and total award
 value are organizer-supplied aggregates. The accessible amount includes the
 currency while the animated digits stay hidden from screen readers. On phones

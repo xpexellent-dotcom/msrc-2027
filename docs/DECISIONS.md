@@ -6040,15 +6040,6 @@ removals. The organizer approved releasing this dashboard fix and its reporting
 migration after verification. Requirements AUTH-01/02, ADM-01–04, ROL-01/10,
 SEC-02, LOC-01/03 and ACC-01.
 
-## ORG-099 — Home totals across editions, 17 December 2026
-
-The organizer replaces ENG-026's two single-edition counters with cumulative
-abstracts (879) and awards (SAR 75,000). Keep the approved 4,007+ total visitors
-across 2023–2026. Individual people may have visited more than one edition.
-The award total is historical. ORG-079's 2027 amounts remain pending.
-The edition archive, photographs and film retain their original dates.
-Requirements SCP-02, DSN-01/02, LOC-01/03, CMS-04 and ACC-01.
-
 ## ORG-100 — Public abstract disqualification rules, 17 December 2026
 
 The organizer requires automatic disqualification for any error in an abstract
@@ -6085,3 +6076,12 @@ See [Team media](MEDIA_REGISTER.md#team-leadership-and-research-principles-club-
 Requirements SCP-02, CMS-03/04, DSN-01/02, LOC-01/03, MED-01/02 and ACC-01.
 The new leadership copy and historical totals are maintained in source.
 Structured editing of these fields under CMS-01 remains open.
+
+## ORG-102 — Home totals across editions, 17 December 2026
+
+The organizer replaces ENG-026's two single-edition counters with cumulative
+abstracts (879) and awards (SAR 75,000). Keep the approved 4,007+ total visitors
+across 2023–2026. Individual people may have visited more than one edition.
+The award total is historical. ORG-079's 2027 amounts remain pending.
+The edition archive, photographs and film retain their original dates.
+Requirements SCP-02, DSN-01/02, LOC-01/03, CMS-04 and ACC-01.
