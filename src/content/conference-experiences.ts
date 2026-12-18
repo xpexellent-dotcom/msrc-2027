@@ -1,5 +1,6 @@
 import { conferenceDateLabel } from "@/config/conference";
 import type { BrandIconName } from "@/components/brand/brand-icon";
+import { sparkMark } from "@/content/competition-brands";
 import { participationJourneyCopy, type JourneyCopy } from "@/content/participation-copy";
 import type { Locale } from "@/lib/i18n";
 
@@ -104,7 +105,7 @@ const englishPages: ExperienceCopy["pages"] = {
   participate: { label: "Participate", eyebrow: "Find your place at MSRC", title: "Bring a question.\nLeave with possibility.", lead: "Attend, present, build or learn. Find the experience for you." },
   registration: { label: "Attend MSRC", eyebrow: "Join the conversation", title: "Be part of\nwhat comes next.", lead: "Join a community of students, researchers and healthcare professionals." },
     submissions: { label: "Research competition", eyebrow: "Share your research", title: "Research\ncompetition.", lead: "Bring your completed research into a conversation with the scientific community." },
-  hackathon: { label: "Hackathon", eyebrow: "Research to impact", title: "Turn an idea\ninto a possibility.", lead: "Turn scientific evidence into responsible healthcare solutions, or reimagine how medical and health research works." },
+  hackathon: { label: sparkMark, eyebrow: "Research to impact", title: sparkMark, lead: "Turn scientific evidence into responsible healthcare solutions, or reimagine how medical and health research works." },
   workshops: { label: "Workshops", eyebrow: "Learn by doing", title: "New skills.\nFresh perspective.", lead: "Practical learning alongside the scientific program." },
   threeMinuteThesis: { label: "Three Minute Thesis", eyebrow: "Postgraduate research", title: "Make your\nresearch heard.", lead: "Communicate your postgraduate research through Three Minute Thesis (3MT)." },
 };
@@ -115,7 +116,7 @@ const arabicPages: ExperienceCopy["pages"] = {
   participate: { label: "المشاركة", eyebrow: "اختر مسارك في المؤتمر", title: "ابدأ بسؤال.\nواكتشف إمكانات جديدة.", lead: "احضر، أو اعرض بحثك، أو ابتكر، أو تعلّم. اكتشف التجربة التي تناسبك." },
   registration: { label: "حضور المؤتمر", eyebrow: "انضم إلى الحوار", title: "كن جزءًا\nمن الفصل القادم.", lead: "انضم إلى مجتمع من الطلاب والباحثين والممارسين الصحيين." },
     submissions: { label: "مسابقة الأبحاث", eyebrow: "شارك بحثك", title: "مسابقة\nالأبحاث.", lead: "شارك بحثك المكتمل في حوار مع المجتمع العلمي." },
-  hackathon: { label: "الهاكاثون", eyebrow: "من البحث إلى الأثر", title: "حوّل فكرتك\nإلى إمكانية.", lead: "حوّل الأدلة العلمية إلى حلول مسؤولة للرعاية الصحية، أو أعد تصور كيفية إجراء البحوث الطبية والصحية." },
+  hackathon: { label: sparkMark, eyebrow: "من البحث إلى الأثر", title: sparkMark, lead: "حوّل الأدلة العلمية إلى حلول مسؤولة للرعاية الصحية، أو أعد تصور كيفية إجراء البحوث الطبية والصحية." },
   workshops: { label: "ورش العمل", eyebrow: "تعلّم بالممارسة", title: "مهارات جديدة.\nورؤية أوسع.", lead: "تعلّم عملي إلى جانب البرنامج العلمي." },
   threeMinuteThesis: { label: "الأطروحة في ثلاث دقائق", eyebrow: "أبحاث الدراسات العليا", title: "اجعل\nبحثك مسموعًا.", lead: "شارك بحثك في الدراسات العليا ضمن مسابقة الأطروحة في ثلاث دقائق (3MT)." },
 };

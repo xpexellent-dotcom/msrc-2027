@@ -1,0 +1,72 @@
+.awards-hero, .awards-details { container: awards / inline-size; }
+.awards-hero {
+  --focus-ring: var(--color-ivory);
+  background: var(--color-purple);
+  color: var(--color-ivory);
+  padding-block: clamp(1.5rem, 3vw, 3rem) clamp(2rem, 4vw, 4rem);
+}
+.awards-hero .experience-breadcrumb { margin-block-end: clamp(1.5rem, 2.8vw, 3rem); }
+.awards-hero .experience-breadcrumb a { color: inherit; }
+.awards-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+}
+.awards-intro { padding-block-end: 3rem; }
+.awards-intro h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(3.5rem, 7vw, 6rem);
+  line-height: 1.04;
+  font-weight: 600;
+}
+.awards-intro h1 :is(span, bdi) { display: block; color: var(--color-gold-hover); }
+.awards-intro h1 bdi { font-family: var(--font-display); text-align: right; margin-block-start: .16em; }
+.awards-intro p { max-inline-size: 39ch; font-size: clamp(1.125rem, 1.5vw, 1.375rem); line-height: 1.7; }
+.awards-layout figure { min-inline-size: 0; }
+.awards-layout img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.95;
+  object-fit: cover;
+  object-position: center bottom;
+  border-radius: var(--r-card);
+}
+.awards-layout figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding-block-start: .625rem;
+  color: var(--color-lilac);
+  font-size: var(--t-small);
+}
+.awards-layout .editorial-action { color: var(--color-ivory); }
+.awards-details .site-container {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding-block: clamp(2.75rem, 5vw, 5rem);
+}
+.awards-details .brand-icon { flex: none; inline-size: clamp(4rem, 7vw, 6rem); }
+.awards-details .brand-icon img { width: 100%; height: auto; }
+.awards-details h2 {
+  color: var(--color-purple);
+  font-size: clamp(1.875rem, 3.3vw, 3.25rem);
+  line-height: 1.3;
+  margin-block-end: .5rem;
+}
+.awards-details p { font-size: 1.125rem; }
+.awards-details .button { margin-inline-start: auto; flex: none; }
+
+@container awards (max-width: 50rem) {
+  .awards-layout { grid-template-columns: minmax(0, 1fr); }
+  .awards-intro { container-type: inline-size; padding-block-end: 0; }
+  .awards-hero .experience-breadcrumb li { flex-wrap: nowrap; gap: .3em; overflow-wrap: anywhere; }
+  .awards-intro h1 { font-size: min(clamp(2.25rem, 11vw, 4.5rem), 28cqi); margin-block-end: .875rem; }
+  .awards-intro h1 :is(span, bdi) { display: inline; }
+  .awards-intro p { max-inline-size: 52ch; }
+  .awards-details .site-container { flex-direction: column; align-items: start; gap: 1rem; }
+  .awards-details .button { margin-inline-start: 0; }
+}

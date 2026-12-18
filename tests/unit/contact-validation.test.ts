@@ -17,7 +17,7 @@ describe("Contact fixed topic routing (BL-PUB-06 / SUP-01–03)", () => {
     ["registration", "[MSRC Registration]", "Registration"],
     ["abstracts", "[MSRC Abstracts]", "Research & abstracts"],
     ["workshops", "[MSRC Workshops]", "Workshops"],
-    ["hackathon", "[MSRC Hackathon]", "Hackathon"],
+    ["hackathon", "[MSRC Hackathon]", "MSRC Spark™"],
     ["3mt", "[MSRC 3MT]", "3MT"],
     ["sponsors", "[MSRC Sponsors]", "Sponsors & partners"],
     ["support", "[MSRC Support]", "Website & account support"],

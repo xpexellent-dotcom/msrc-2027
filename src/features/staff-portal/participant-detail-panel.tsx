@@ -1,5 +1,6 @@
 "use client";
 
+import { sparkName } from "@/content/competition-brands";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n";
@@ -16,11 +17,11 @@ const detailCopy = {
     registration: "Conference registration", registrationStatus: "Request status", requested: "Requested", decided: "Decided", identity: "Identity document",
     ticket: "Ticket", attendance: "Attendance", workshops: "Workshops", submissions: "Abstract submissions", competitions: "Competitions",
     arabicName: "Full name in Arabic", nationality: "Nationality", gender: "Gender", dateOfBirth: "Date of birth", city: "City", male: "Male", female: "Female",
-    hackathonProfile: "Hackathon profile", university: "University", field: "Field of study", phone: "Contact phone", enrolled: "Enrolled in Saudi Arabia",
+    hackathonProfile: `${sparkName} profile`, university: "University", field: "Field of study", phone: "Contact phone", enrolled: "Enrolled in Saudi Arabia",
     certificates: "Certificates", none: "None", yes: "Yes", no: "No", lead: "Lead", member: "Member", accepted: "accepted", pending: "pending acceptance",
     statuses: { verified: "Verified", unverified: "Unverified", suspended: "Suspended" },
     states: { denied: "You do not have access to participant details.", not_found: "This participant could not be found.", unavailable: "Participant details are unavailable. Try again.", invalid: "Participant details are unavailable. Try again.", "area-not-ready": "Participant details are not available yet.", closed: "The staff portal is closed." },
-    kinds: { hackathon: "Hackathon", three_minute_thesis: "3MT" } as Record<string, string>,
+    kinds: { hackathon: sparkName, three_minute_thesis: "3MT" } as Record<string, string>,
   },
   ar: {
     arabicName: "الاسم الكامل بالعربية", nationality: "الجنسية", gender: "الجنس", dateOfBirth: "تاريخ الميلاد", city: "المدينة", male: "ذكر", female: "أنثى",
@@ -28,11 +29,11 @@ const detailCopy = {
     created: "تاريخ إنشاء الحساب", verified: "تاريخ توثيق البريد", lastSignIn: "آخر تسجيل دخول", privacy: "إشعار الخصوصية المقبول", age: "تأكيد بلوغ ١٨ عامًا",
     registration: "التسجيل في المؤتمر", registrationStatus: "حالة الطلب", requested: "تاريخ الطلب", decided: "تاريخ القرار", identity: "وثيقة الهوية",
     ticket: "التذكرة", attendance: "الحضور", workshops: "ورش العمل", submissions: "الملخصات المقدمة", competitions: "المسابقات",
-    hackathonProfile: "ملف الهاكاثون", university: "الجامعة", field: "التخصص الدراسي", phone: "هاتف التواصل", enrolled: "مقيد في جامعة سعودية",
+    hackathonProfile: `ملف ${sparkName}`, university: "الجامعة", field: "التخصص الدراسي", phone: "هاتف التواصل", enrolled: "مقيد في جامعة سعودية",
     certificates: "الشهادات", none: "لا يوجد", yes: "نعم", no: "لا", lead: "قائد الفريق", member: "عضو", accepted: "مقبول", pending: "بانتظار القبول",
     statuses: { verified: "موثّق", unverified: "غير موثّق", suspended: "معلّق" },
     states: { denied: "ليست لديك صلاحية عرض تفاصيل المشاركين.", not_found: "تعذر العثور على هذا المشارك.", unavailable: "تفاصيل المشارك غير متاحة. حاول مرة أخرى.", invalid: "تفاصيل المشارك غير متاحة. حاول مرة أخرى.", "area-not-ready": "تفاصيل المشاركين غير متاحة بعد.", closed: "بوابة الموظفين مغلقة." },
-    kinds: { hackathon: "الهاكاثون", three_minute_thesis: "أطروحة في ثلاث دقائق" } as Record<string, string>,
+    kinds: { hackathon: sparkName, three_minute_thesis: "أطروحة في ثلاث دقائق" } as Record<string, string>,
   },
 } as const;
 

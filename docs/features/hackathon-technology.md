@@ -4,7 +4,12 @@ Scope: `/en/hackathon` and `/ar/hackathon`; DSN-01/02, LOC-01/03, ACC-01.
 The owner supplied a technology-themed landing-page reference and requested a
 restrained interpretation in MSRC colors and branding.
 
-## Current revision — Option E medical artwork
+## 18 December 2026 — MSRC Spark™
+
+[ORG-104](awards-and-spark.md) updates the name, heading and action text.
+Keep the medical hackathon descriptor, Option E artwork and closed entry state.
+
+## October revision — Option E medical artwork
 
 The owner selected the written Option E medical direction and explicitly retained
 the photographic purple header, its photograph and the gold Enter pill. The

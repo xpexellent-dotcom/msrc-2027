@@ -82,7 +82,7 @@ function Participation({ locale, registrationAvailable, abstractsAvailable, work
             <li key={item.key} data-step={item.key} data-open={item.open}>
               <BrandIcon name={pathIcons[item.key]} size={44} />
               <div className="participant-dashboard-path-copy">
-                <h3>{step.title}</h3>
+                <h3>{item.key === "hackathon" ? <bdi lang="en" dir="ltr">{step.title}</bdi> : step.title}</h3>
                 <p>{step.body}</p>
                 {item.key === "abstract" && item.open && progressAccount ? <ParticipantAbstractProgress locale={locale} account={progressAccount} /> : null}
               </div>

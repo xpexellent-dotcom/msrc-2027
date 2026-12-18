@@ -15,7 +15,7 @@ const copy = {
     closed: "The form is not open yet",
     privacy: "We receive no information from this form.",
     send: "Send message",
-    topics: ["General", "Registration", "Research & abstracts", "Workshops", "Hackathon", "3MT", "Sponsors & partners", "Website & account support", "Privacy & data requests"],
+    topics: ["General", "Registration", "Research & abstracts", "Workshops", "MSRC Spark™", "3MT", "Sponsors & partners", "Website & account support", "Privacy & data requests"],
   },
   ar: {
     title: "تواصل معنا | MSRC 2027",
@@ -27,7 +27,7 @@ const copy = {
     closed: "النموذج غير متاح حاليًا",
     privacy: "لا نتلقى أي معلومات من هذا النموذج.",
     send: "إرسال الرسالة",
-    topics: ["استفسارات عامة", "التسجيل", "البحوث والملخصات", "ورش العمل", "الهاكاثون", "مسابقة الأطروحة في ثلاث دقائق (3MT)", "الرعاة والشركاء", "دعم الموقع والحساب", "الخصوصية وطلبات البيانات"],
+    topics: ["استفسارات عامة", "التسجيل", "البحوث والملخصات", "ورش العمل", "هاكاثون \u2066MSRC Spark™\u2069", "مسابقة الأطروحة في ثلاث دقائق (3MT)", "الرعاة والشركاء", "دعم الموقع والحساب", "الخصوصية وطلبات البيانات"],
   },
 } as const;
 

@@ -40,6 +40,11 @@ for (const locale of ["en", "ar"] as const) {
       await expect(page.locator("#competition-title")).toHaveAttribute("dir", "ltr");
       await expect(page.locator("#competition-title")).toHaveAttribute("lang", "en");
       if (kind === "hackathon") {
+        const workspace = page.getByTestId("competition-workspace");
+        await expect(page.locator(".participant-account-intro")).toContainText("MSRC Spark");
+        await expect(workspace.getByRole("link", { name: "MSRC Spark™", exact: true })).toHaveAttribute("href", `/${locale}/entries?kind=hackathon`);
+        const spark = workspace.getByRole("heading", { name: "MSRC Spark™", exact: true });
+        await expect(spark.locator('bdi[lang="en"]')).toHaveAttribute("dir", "ltr");
         await page.getByLabel(framework.university, { exact: true }).fill("Synthetic Saudi University");
         await page.getByLabel(framework.fieldOfStudy, { exact: true }).fill("Engineering");
         await page.getByLabel(framework.phone, { exact: true }).fill("+966500000000");

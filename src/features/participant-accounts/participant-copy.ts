@@ -1,3 +1,4 @@
+import { sparkMark, sparkName } from "@/content/competition-brands";
 import type { Locale } from "@/lib/i18n";
 
 export const participantScreens = ["sign-up", "sign-in", "verify-email", "forgot-password", "reset-password", "my-msrc"] as const;
@@ -41,10 +42,10 @@ export const participantCopy = {
       attend: { title: "Attend the conference", body: "Request your conference seat. The organizers review each request." },
       abstract: { title: "Research competition", body: "Share completed research with the scientific community. Review the guidelines before using your one submission chance." },
       workshops: { title: "Join a workshop", body: "Practical sessions alongside the scientific program. Each workshop is booked separately." },
-      hackathon: { title: "Hackathon", body: "Develop a solution for one of the hackathon challenges." },
+      hackathon: { title: sparkMark, body: "Develop a solution for one of the hackathon challenges." },
       "three-minute-thesis": { title: "Three Minute Thesis", body: "Present your postgraduate research in three minutes." },
     },
-    stepActions: { workshops: "Browse workshops", hackathon: "Start a hackathon entry", threeMinuteThesis: "Start a 3MT entry" },
+    stepActions: { workshops: "Browse workshops", hackathon: `Start an ${sparkName} entry`, threeMinuteThesis: "Start a 3MT entry" },
     create: "Create account", signIn: "Sign in", verify: "Verify email", requestReset: "Send reset code", reset: "Reset password", resend: "Send a new code", signOut: "Sign out", retry: "Try again",
     checking: "Checking account availability…", pending: "Please wait…",
     termsLink: "Read the Terms and Conditions", privacy: "Privacy notice", privacyVersion: "Notice version", privacyLink: "Read the Privacy notice",
@@ -100,10 +101,10 @@ export const participantCopy = {
       attend: { title: "حضور المؤتمر", body: "اطلب مقعدك في المؤتمر. يراجع المنظمون كل طلب." },
       abstract: { title: "مسابقة الأبحاث", body: "شارك بحثك المكتمل مع المجتمع العلمي. راجع الإرشادات قبل استخدام فرصة التقديم الواحدة." },
       workshops: { title: "الانضمام إلى ورشة عمل", body: "جلسات تطبيقية إلى جانب البرنامج العلمي، ويُحجز كل منها على حدة." },
-      hackathon: { title: "الهاكاثون", body: "طوّر حلًا لأحد تحديات الهاكاثون." },
+      hackathon: { title: sparkMark, body: "طوّر حلًا لأحد تحديات الهاكاثون." },
       "three-minute-thesis": { title: "الأطروحة في ثلاث دقائق", body: "قدّم بحثك في الدراسات العليا في ثلاث دقائق." },
     },
-    stepActions: { workshops: "تصفح ورش العمل", hackathon: "ابدأ مشاركة في الهاكاثون", threeMinuteThesis: "ابدأ مشاركة في الأطروحة" },
+    stepActions: { workshops: "تصفح ورش العمل", hackathon: `ابدأ مشاركة في ${sparkName}`, threeMinuteThesis: "ابدأ مشاركة في الأطروحة" },
     create: "إنشاء حساب", signIn: "تسجيل الدخول", verify: "التحقق من البريد", requestReset: "إرسال رمز إعادة التعيين", reset: "إعادة تعيين كلمة المرور", resend: "إرسال رمز جديد", signOut: "تسجيل الخروج", retry: "المحاولة مجددًا",
     checking: "جارٍ التحقق من إتاحة الحسابات…", pending: "يرجى الانتظار…",
     termsLink: "اقرأ الشروط والأحكام", privacy: "إشعار الخصوصية", privacyVersion: "إصدار الإشعار", privacyLink: "اقرأ إشعار الخصوصية",

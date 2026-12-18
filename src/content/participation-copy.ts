@@ -58,7 +58,7 @@ export const participationJourneyCopy: Record<Locale, Record<ParticipationJourne
       stepsTitle: "Simple steps", steps: ["Choose a workshop", "Book it with your confirmed conference registration", "Receive your confirmation email"],
     },
     hackathon: {
-      closed: "Hackathon applications are not open yet", closedBody: "Explore the working competition overview. Application dates, venue, prize details and final participation terms are to be confirmed.",
+      closed: "Applications are not open yet", closedBody: "Explore the working competition overview. Application dates, venue, prize details and final participation terms are to be confirmed.",
       tracks: { label: "Two tracks", title: "Choose your track.", note: "Pick one track for your idea.", items: [
         { label: "Track 1", title: "Evidence to Impact", body: "Transform existing scientific evidence into a practical, responsible solution to a healthcare problem. Beneficiaries may include patients, clinicians, healthcare organizations or health systems." },
         { label: "Track 2", title: "Research Reimagined", body: "Improve how medical and health research is conducted, organized, assessed, analyzed, communicated or applied. Beneficiaries are primarily researchers and research teams." },
@@ -135,7 +135,7 @@ export const participationJourneyCopy: Record<Locale, Record<ParticipationJourne
       stepsTitle: "خطوات بسيطة", steps: ["اختر ورشة عمل", "احجزها بعد تأكيد تسجيلك في المؤتمر", "استلم رسالة تأكيد الحجز"],
     },
     hackathon: {
-      closed: "لم يُفتح التقديم للهاكاثون بعد", closedBody: "استكشف التصور المبدئي للمسابقة. مواعيد التقديم والمكان وتفاصيل الجوائز وشروط المشاركة النهائية بانتظار التأكيد.",
+      closed: "لم يُفتح التقديم بعد", closedBody: "استكشف التصور المبدئي للمسابقة. مواعيد التقديم والمكان وتفاصيل الجوائز وشروط المشاركة النهائية بانتظار التأكيد.",
       tracks: { label: "مساران", title: "اختر مسارك.", note: "اختر مسارًا واحدًا لفكرتك.", items: [
         { label: "المسار الأول", title: "من الدليل إلى الأثر", body: "تحويل الأدلة العلمية القائمة إلى حل عملي ومسؤول لمشكلة في الرعاية الصحية، بما يفيد المرضى أو الممارسين الصحيين أو المؤسسات الصحية أو النظم الصحية." },
         { label: "المسار الثاني", title: "البحث برؤية جديدة", body: "تطوير كيفية إجراء البحوث الطبية والصحية أو تنظيمها أو تقييمها أو تحليلها أو إيصالها أو تطبيقها، بما يخدم الباحثين والفرق البحثية أساسًا." },
@@ -173,8 +173,8 @@ export const participationJourneyCopy: Record<Locale, Record<ParticipationJourne
 };
 
 export const participationPathDescriptions: Record<Locale, Record<ParticipationJourney, string>> = {
-  en: { registration: "Learn and connect.", submissions: "Share your findings.", workshops: "Build practical skills.", hackathon: "Develop a new idea.", threeMinuteThesis: "Make research heard." },
-  ar: { registration: "تعلّم وتواصل.", submissions: "شارك نتائجك.", workshops: "طوّر مهاراتك.", hackathon: "طوّر فكرة جديدة.", threeMinuteThesis: "أسمعهم بحثك." },
+  en: { registration: "Learn and connect.", submissions: "Share your findings.", workshops: "Build practical skills.", hackathon: "Develop your idea in the medical hackathon.", threeMinuteThesis: "Make research heard." },
+  ar: { registration: "تعلّم وتواصل.", submissions: "شارك نتائجك.", workshops: "طوّر مهاراتك.", hackathon: "طوّر فكرتك في الهاكاثون الطبي.", threeMinuteThesis: "أسمعهم بحثك." },
 };
 
 /** Benefit artwork by meaning, not position (shared by EN and AR, which list benefits in the same order). */

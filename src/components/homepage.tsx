@@ -97,7 +97,11 @@ export function HomePageContent({ locale, media, speakers = [], sessions = [] }:
           const icon = (["13-collaboration", "06-publications", "19-workshops", "20-hackathon", "21-3mt"] as const)[index];
           return <article className={`pathway-card path-tile path-tile--${slug}`} key={pathway.href} data-pathway={pathway.href} id={`pathway-${slug}`}>
             <div className="pathway-photo"><Image src={demoImages.pathways[index]} alt="" fill sizes={attend || index === 4 ? "(max-width: 800px) 100vw, 900px" : "(max-width: 800px) 100vw, 540px"} /></div><div className="path-tile-top"><BrandIcon name={icon} size={40} /><Arrow /></div>
-            <h3 className="pathway-name"><Link className="pathway-action" href={`/${locale}${pathway.href}`} aria-describedby={`pathway-${slug}-kicker`}>{pathway.category}</Link></h3>
+            <h3 className="pathway-name">
+              <Link className="pathway-action" href={`/${locale}${pathway.href}`} aria-describedby={`pathway-${slug}-kicker`}>
+                {slug === "hackathon" ? <bdi lang="en" dir="ltr">{pathway.category}</bdi> : pathway.category}
+              </Link>
+            </h3>
             <p className="pathway-kicker" id={`pathway-${slug}-kicker`}>{pathway.title}</p>
             {attend ? <><p className="path-tile-description">{pathway.description}</p><span className="path-cue" aria-hidden="true">{narrative.pathwayLink}<Arrow /></span></> : <StatusBadge tone="neutral">{copy.closed}</StatusBadge>}
           </article>;

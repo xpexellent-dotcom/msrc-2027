@@ -1,6 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { ConferenceWordmark } from "@/components/brand/conference-wordmark";
+import { sparkMark } from "@/content/competition-brands";
+import { awardsCopy } from "@/content/awards";
 import { brandLogo, brandLogoRendition } from "@/content/brand-identity";
 import { Link } from "@/components/ui/link";
 import { MobileNav, type NavigationLink } from "@/components/mobile-nav";
@@ -18,6 +21,8 @@ const subscribeHydration = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
+const sparkLink = { label: <bdi lang="en" dir="ltr">{sparkMark}</bdi>, href: "/hackathon" };
+
 const headerCopy = {
   en: {
     navigation: "Main navigation", menu: "Menu", close: "Close menu", homeSuffix: ", home page",
@@ -25,8 +30,8 @@ const headerCopy = {
     links: [
       { label: "Participate", href: "/participate", children: [
         { label: "Attend", href: "/registration" }, { label: "Abstracts", href: "/abstracts" },
-        { label: "Workshops", href: "/workshops" }, { label: "Hackathon", href: "/hackathon" },
-        { label: "3MT", href: "/3mt" },
+        { label: "Workshops", href: "/workshops" }, sparkLink,
+        { label: "3MT", href: "/3mt" }, { label: awardsCopy.en.name, href: "/awards" },
       ] },
       { label: "Program", href: "/program" }, { label: "Speakers", href: "/speakers" },
       { label: "Sponsors", href: "/sponsors" }, { label: "Venue", href: "/dates-venue" },
@@ -39,8 +44,8 @@ const headerCopy = {
     links: [
       { label: "المشاركة", href: "/participate", children: [
         { label: "الحضور", href: "/registration" }, { label: "الملخصات", href: "/abstracts" },
-        { label: "ورش العمل", href: "/workshops" }, { label: "الهاكاثون", href: "/hackathon" },
-        { label: "أطروحة في ثلاث دقائق", href: "/3mt" },
+        { label: "ورش العمل", href: "/workshops" }, sparkLink,
+        { label: "أطروحة في ثلاث دقائق", href: "/3mt" }, { label: awardsCopy.ar.name, href: "/awards" },
       ] },
       { label: "البرنامج", href: "/program" }, { label: "المتحدثون", href: "/speakers" },
       { label: "الرعاة", href: "/sponsors" }, { label: "المقر", href: "/dates-venue" },
@@ -229,7 +234,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <a className="wordmark" href={`/${locale}`}>
           <Image src={brandLogo.onPurple} alt="" width={brandLogoRendition.width} height={brandLogoRendition.height} loading="eager" unoptimized className="wordmark-logo wordmark-logo--dark" />
           <Image src={brandLogo.onWhite} alt="" width={brandLogoRendition.width} height={brandLogoRendition.height} loading="eager" unoptimized className="wordmark-logo wordmark-logo--light" />
-          <span className="brand-word" dir="ltr" lang="en" aria-hidden="true">MSRC’27</span>
+          <ConferenceWordmark />
           <span className="wordmark-name sr-only" dir="ltr" lang="en">MSRC 2027</span>
           <span className="wordmark-edition sr-only">{copy.edition}</span>
           <span className="sr-only">{copy.homeSuffix}</span>
@@ -280,7 +285,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
                     <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4" /></svg>
                   </button>
                   <div className="header-dropdown" id={dropdownId} inert={!open}>
-                    {link.children.map((child) => <Link key={child.href} href={child.href} prefetch={open ? undefined : false} onClick={onNavigate}>{child.label}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 19 19 5M5 5h14v14" /></svg></Link>)}
+                    {link.children.map((child) => <Link key={child.href} href={child.href} prefetch={open ? undefined : false} aria-current={pathname === child.href ? "page" : undefined} onClick={onNavigate}>{child.label}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 19 19 5M5 5h14v14" /></svg></Link>)}
                   </div>
                 </> : null}
               </div>;

@@ -24,10 +24,10 @@ describe("public indexing", () => {
     expect(urls).toContain("https://www.msrc2027.com/ar/program");
     expect(urls).toContain("https://www.msrc2027.com/en/contact");
     expect(urls).toContain("https://www.msrc2027.com/ar/contact");
-    expect(urls).toHaveLength(30);
+    expect(urls).toHaveLength(32);
     expect(urls.some((url) => url.endsWith("/about"))).toBe(false);
     expect(urls.some((url) => /registration|submissions|admin|draft|v1\.0/.test(url))).toBe(false);
-    for (const kind of ["privacy", "terms", "team", "sponsors", "abstracts"]) for (const locale of ["en", "ar"]) {
+    for (const kind of ["privacy", "terms", "team", "sponsors", "abstracts", "awards"]) for (const locale of ["en", "ar"]) {
       const url = `https://www.msrc2027.com/${locale}/${kind}`;
       expect(urls).toContain(url);
       expect(sitemap().find((entry) => entry.url === url)?.alternates?.languages).toEqual({

@@ -234,6 +234,7 @@ for (const locale of ["en", "ar"] as const) {
     await expect(main.getByTestId("participant-profile-email")).toHaveText(account.email);
     await expect(main.getByTestId("participant-member-since")).toBeVisible();
     await expect(profileCard.locator("progress")).toHaveAttribute("value", "0");
+    await expect(profileCard).toContainText("MSRC Spark");
     await expect(inbox).toContainText(participantAnnouncementsCopy[locale].empty);
     await expect(main.getByRole("link", { name: participantCopy[locale].links["sign-in"], exact: true })).toHaveCount(0);
     await expect(main.getByRole("button", { name: participantCopy[locale].signOut, exact: true })).toBeEnabled();
@@ -246,6 +247,8 @@ for (const locale of ["en", "ar"] as const) {
       ["three-minute-thesis", "false", "/3mt"],
     ];
     await expect(nextSteps.getByRole("listitem")).toHaveCount(steps.length);
+    const spark = nextSteps.locator('[data-step="hackathon"]').getByRole("heading", { name: "MSRC Spark™", exact: true });
+    await expect(spark.locator('bdi[lang="en"]')).toHaveAttribute("dir", "ltr");
     for (const [step, open, path] of steps) {
       const item = nextSteps.locator(`[data-step="${step}"]`);
       await expect(item).toHaveAttribute("data-open", open);

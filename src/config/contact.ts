@@ -1,3 +1,5 @@
+import { sparkLabel } from "../content/competition-brands.ts";
+
 /** BL-PUB-06 / SUP-01–03. Public routing only; delivery configuration is server-only. */
 export const contactConfig = Object.freeze({
   recipient: "contact@msrc2027.com",
@@ -17,7 +19,7 @@ export const contactTopics = Object.freeze([
   { id: "registration", tag: "[MSRC Registration]", label: { en: "Registration", ar: "التسجيل" } },
   { id: "abstracts", tag: "[MSRC Abstracts]", label: { en: "Research & abstracts", ar: "البحوث والملخصات" } },
   { id: "workshops", tag: "[MSRC Workshops]", label: { en: "Workshops", ar: "ورش العمل" } },
-  { id: "hackathon", tag: "[MSRC Hackathon]", label: { en: "Hackathon", ar: "الهاكاثون" } },
+  { id: "hackathon", tag: "[MSRC Hackathon]", label: sparkLabel },
   { id: "3mt", tag: "[MSRC 3MT]", label: { en: "3MT", ar: "مسابقة الأطروحة في ثلاث دقائق (3MT)" } },
   { id: "sponsors", tag: "[MSRC Sponsors]", label: { en: "Sponsors & partners", ar: "الرعاة والشركاء" } },
   { id: "support", tag: "[MSRC Support]", label: { en: "Website & account support", ar: "دعم الموقع والحساب" } },
