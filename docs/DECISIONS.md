@@ -6250,6 +6250,9 @@ follow-up. Her separate committee role as Media Production Lead
 (قيادة الإنتاج الإعلامي) remains unchanged. Preserve ORG-050's
 conference leaders, committees, member lists and published content precedence.
 See [Team media](MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026).
+On 18 December 2026 the organizer selected the club's full 2026 Research
+Summer School group photo for the Team page in both languages. Replace
+the Journal Club image and keep the complete group in frame.
 Requirements SCP-02, CMS-03/04, DSN-01/02, LOC-01/03, MED-01/02 and ACC-01.
 The new leadership copy and historical totals are maintained in source.
 Structured editing of these fields under CMS-01 remains open.

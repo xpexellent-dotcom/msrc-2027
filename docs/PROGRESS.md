@@ -1,5 +1,18 @@
 # Progress and session handover
 
+## 18 December 2026 — Research Summer School group photo (ORG-101, MED-01/02, LOC-01/03, ACC-01)
+
+- The Team page uses the club's complete 2048 × 1365 group photo in
+  place of the Journal Club lecture. The English and Arabic captions
+  identify the 2026 students and organizers. The RPC logo and the
+  leadership portraits are unchanged.
+- Scoped ESLint, `pnpm exec vitest run tests/unit/image-sizes.test.ts`,
+  `pnpm build` and `git diff --check` passed. All four cases passed with
+  `pnpm exec playwright test tests/e2e/axiom-experiences.spec.ts --grep "team is accessible" --reporter=list`.
+  A local production build passed seven Chromium and WebKit layout checks
+  from 320 to 1366 px, including both sides of the 900 px breakpoint.
+  The group stays in frame at the source aspect ratio in both languages.
+
 ## 18 December 2026 — Circular chair portraits (ORG-103, MED-02, DSN-02)
 
 - Replaced Dr. Sultan Hassan Alamri's close-up with the new 617 × 874 PNG.

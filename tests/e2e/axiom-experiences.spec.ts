@@ -147,6 +147,9 @@ for (const locale of ["en", "ar"] as const) {
         await expect(main.locator("#team-club a")).toHaveAttribute("href", "https://x.com/Research__PC");
         await expect(main.locator("#team-club")).toContainText(ar ? "المدرسة البحثية الصيفية" : "Research Summer School");
         await expect(main.locator("#team-club")).toContainText(ar ? "نادي المجلة العلمية" : "Journal Club");
+        const clubPhoto = main.locator("#team-club figure");
+        await expect(clubPhoto.locator("img")).toHaveAttribute("src", /research-summer-school-2026-v1\.jpg/);
+        await expect(clubPhoto.locator("figcaption")).toContainText(ar ? "المدرسة البحثية الصيفية لعام ٢٠٢٦" : "2026 Research Summer School");
         for (const id of ["team-club", "team-directory", "team-scientific", "team-organization"]) {
           await main.locator(`a[href="#${id}"]`).click();
           await expect(main.locator(`#${id}`)).toBeFocused();
@@ -160,6 +163,8 @@ for (const locale of ["en", "ar"] as const) {
           await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
         }
         expect(await chairFrames.evaluateAll(frames => frames.map(frame => frame.scrollTop))).toEqual([0, 0]);
+        const group = await clubPhoto.locator("img").boundingBox();
+        expect(group!.width / group!.height).toBeCloseTo(2048 / 1365, 2);
         // Leads with a photo come first; the rest follow (owner request).
         for (const committee of ["scientific", "organization"]) {
           const hasPhoto = await main.locator(`.team-committee--${committee} .team-row`).evaluateAll((rows) => rows.map((row) => !!row.querySelector(".team-row-lead > .team-person:first-child .team-photo img")));
