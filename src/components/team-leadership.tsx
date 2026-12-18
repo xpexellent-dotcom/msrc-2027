@@ -114,7 +114,7 @@ function ResearchPrinciplesClub({ locale }: { locale: Locale }) {
           )}
         </div>
         <figure>
-          <Image src="/media/team/journal-club-v1.jpg" width={1200} height={675} sizes="(max-width: 900px) 94vw, 46vw" alt="" />
+          <Image src="/media/team/research-summer-school-2026-v1.jpg" width={2048} height={1365} sizes="(max-width: 900px) 94vw, 46vw" alt="" />
           <figcaption>{copy.photo}</figcaption>
         </figure>
         <dl className="team-club-leadership">

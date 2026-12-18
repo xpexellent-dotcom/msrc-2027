@@ -34,6 +34,8 @@ and Scientific Research. The club's profile explains what students do, names
 its three initiatives, and lists the supervisor and club leaders. The
 [media register](../MEDIA_REGISTER.md#team-leadership-and-research-principles-club-17-december-2026)
 records image origins. Confirm external portrait reuse before publication.
+The club section shows the full 2026 Research Summer School group photo
+at its original aspect ratio, with a localized caption beneath it.
 The club lists Fahad Alghamdi and Areen Youssef (أرين يوسف) as its leaders.
 Areen's separate committee entry remains Media Production Lead (قيادة الإنتاج الإعلامي).
 
