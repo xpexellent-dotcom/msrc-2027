@@ -415,3 +415,10 @@ to be confirmed before release. No subject's likeness was generated.
 | sultan-hassan-alamri-v2.png | Organizer-supplied portrait of Dr. Sultan Hassan Alamri (ORG-103), 18 December 2026, original PNG | Conference vice chair, 617 × 874 |
 | [research-principles-club-v1.jpg](https://pbs.twimg.com/profile_images/2103900116646051840/oh5YxFWd_400x400.jpg) | [Research Principles Club](https://x.com/Research__PC) | Club logo, 379 × 379 |
 | [research-summer-school-2026-v1.jpg](https://pbs.twimg.com/media/HOPbW9WWoAALfHx.jpg?name=large) | [Research Principles Club, 27 July 2026](https://x.com/Research__PC/status/2081748653312503915) | 2026 Research Summer School group, 2048 × 1365. Organizer selected the complete photo on 18 December 2026 for the bilingual Team page (ORG-101). |
+
+**MED-02 · Research Summer School photo v1** — On 18 December 2026 the
+organizer confirmed in this task that the club has reuse permission and
+group consent for the public Team page in English and Arabic. The recorded
+response was “Yes, the club has permission and group consent for this use”.
+This confirmation covers the selected group photograph in the club section.
+No withdrawal was reported at the time of confirmation.
