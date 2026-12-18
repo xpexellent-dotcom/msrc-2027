@@ -124,19 +124,23 @@ for (const locale of ["en", "ar"] as const) {
         await expect(viceChair.locator("h3 + p")).toHaveText(ar
           ? "وكيل الكلية للدراسات العليا والبحث العلمي"
           : "Vice Dean of the College for Graduate Studies and Scientific Research");
-        await expect(viceChair.locator("img")).toHaveAttribute("src", /sultan-hassan-alamri-v1\.jpg/);
+        await expect(viceChair.locator("img")).toHaveAttribute("src", /sultan-hassan-alamri-v2\.png/);
         const chairFrames = main.locator(".team-chairs .team-faculty-portrait");
         await expect(chairFrames).toHaveCount(2);
         const [chair, vice] = await chairFrames.evaluateAll(frames =>
           frames.map(frame => ({ width: frame.clientWidth, height: frame.clientHeight })));
         expect(chair).toEqual(vice);
+        expect(chair.width).toBe(chair.height);
         expect(chair.width).toBeLessThanOrEqual(page.viewportSize()!.width <= 640 ? 56 : 76);
-        const closeUp = viceChair.locator("img");
-        await expect(closeUp).toHaveCSS("object-fit", "contain");
-        await expect(closeUp).toHaveCSS("transform", "none");
-        for (const portrait of await chairFrames.locator("img").all()) {
+        for (const frame of await chairFrames.all()) {
+          await expect(frame).toHaveCSS("border-radius", "50%");
+          await expect(frame).toHaveCSS("overflow", "clip");
+          const portrait = frame.locator("img");
+          await expect(portrait).toHaveCSS("object-fit", "cover");
           await expect(portrait).toHaveCSS("clip-path", "none");
           await expect(portrait).toHaveCSS("mask-image", "none");
+          const bounds = await portrait.boundingBox();
+          expect(bounds!.width).toBeCloseTo(bounds!.height, 1);
         }
         await expect(main.locator(".team-president p")).toHaveText(ar ? "رئيس جامعة الملك عبدالعزيز" : "President of King Abdulaziz University");
         await expect(main.locator(".team-chair-role")).toHaveText(ar ? ["رئيس المؤتمر", "نائب رئيس المؤتمر"] : ["Conference Chair", "Conference Vice Chair"]);
@@ -156,8 +160,6 @@ for (const locale of ["en", "ar"] as const) {
           await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
         }
         expect(await chairFrames.evaluateAll(frames => frames.map(frame => frame.scrollTop))).toEqual([0, 0]);
-        const photoRatio = await closeUp.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight);
-        expect(Math.abs(vice.width - vice.height * photoRatio)).toBeLessThan(1);
         // Leads with a photo come first; the rest follow (owner request).
         for (const committee of ["scientific", "organization"]) {
           const hasPhoto = await main.locator(`.team-committee--${committee} .team-row`).evaluateAll((rows) => rows.map((row) => !!row.querySelector(".team-row-lead > .team-person:first-child .team-photo img")));

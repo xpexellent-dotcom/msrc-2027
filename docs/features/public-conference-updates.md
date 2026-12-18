@@ -37,11 +37,10 @@ records image origins. Confirm external portrait reuse before publication.
 The club lists Fahad Alghamdi and Areen Youssef (أرين يوسف) as its leaders.
 Areen's separate committee entry remains Media Production Lead (قيادة الإنتاج الإعلامي).
 
-Both conference chairs use matching portrait frames with softly rounded
-corners, up to 76 CSS pixels wide on desktop and 56 on mobile. The frame
-matches the vice chair's supplied portrait. Show that image at full height
-and align the chair's wider shot at the top. Check both photos together
-in English and Arabic when replacing either source.
+Both conference chairs use matching circular frames, up to 76 CSS pixels
+across on desktop and 56 on mobile. Each image fills its circle at its
+original proportions. Adjust the crop to align the eye lines when replacing
+either photo and check the pair in English and Arabic.
 
 The introduction uses `src/content/team.ts`. It renders before every roster
 variant. The two existing committees still use published content when

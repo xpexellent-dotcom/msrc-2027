@@ -66,8 +66,8 @@ function UniversityIntro({ locale }: { locale: Locale }) {
 function FacultyChairs({ locale }: { locale: Locale }) {
   const copy = teamLeadership[locale];
   const chairs = [
-    { ...copy.chair, image: "waleed-alghamdi" },
-    { ...copy.viceChair, image: "sultan-hassan-alamri" },
+    { ...copy.chair, image: "waleed-alghamdi-v1.jpg" },
+    { ...copy.viceChair, image: "sultan-hassan-alamri-v2.png" },
   ];
   return (
     <section className="team-chairs" aria-labelledby="team-chairs-title">
@@ -77,7 +77,7 @@ function FacultyChairs({ locale }: { locale: Locale }) {
           {chairs.map(person => (
             <li key={person.image}>
               <div className="team-faculty-portrait">
-                <Image src={`/media/team/${person.image}-v1.jpg`} alt="" fill sizes="(max-width: 640px) 96px, 160px" />
+                <Image src={`/media/team/${person.image}`} alt="" fill sizes="(max-width: 640px) 96px, 160px" />
               </div>
               <div>
                 <p className="team-chair-role">{person.role}</p>

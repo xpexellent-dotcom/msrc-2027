@@ -6270,4 +6270,6 @@ The organizer replaced the ORG-101 vice chair with Dr. Sultan Hassan Alamri
 His title is Vice Dean of the College for Graduate Studies and Scientific
 Research (وكيل الكلية للدراسات العليا والبحث العلمي). Keep the conference
 vice chair role and the rest of the hierarchy unchanged.
+On 18 December the organizer supplied a wider portrait to replace the
+close-up and requested round frames that preserve both photos' proportions.
 Requirements SCP-02, LOC-01/03, MED-01/02 and ACC-01.
