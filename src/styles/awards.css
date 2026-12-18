@@ -1,3 +1,4 @@
+.awards-hero, .awards-details { container: awards / inline-size; }
 .awards-hero {
   --focus-ring: var(--color-ivory);
   background: var(--color-purple);
@@ -59,7 +60,7 @@
 .awards-details p { font-size: 1.125rem; }
 .awards-details .button { margin-inline-start: auto; flex: none; }
 
-@media (max-width: 50rem) {
+@container awards (max-width: 50rem) {
   .awards-layout { grid-template-columns: minmax(0, 1fr); }
   .awards-intro { container-type: inline-size; padding-block-end: 0; }
   .awards-hero .experience-breadcrumb li { flex-wrap: nowrap; gap: .3em; overflow-wrap: anywhere; }

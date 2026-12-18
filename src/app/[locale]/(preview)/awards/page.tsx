@@ -11,7 +11,6 @@ import { awardsPhoto } from "@/content/cinematic-demo";
 import { experienceCopy } from "@/content/conference-experiences";
 import { isLocale } from "@/lib/i18n";
 import { localizedPageMetadata, siteTitle } from "@/lib/metadata";
-import "./awards.css";
 
 type PageProps = { params: Promise<{ locale: string }> };
 

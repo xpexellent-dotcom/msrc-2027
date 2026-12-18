@@ -50,12 +50,16 @@ for (const locale of ["en", "ar"] as const) {
     const brand = await page.locator(".wordmark").boundingBox();
     const menu = await page.locator(".menu-toggle").boundingBox();
     expect(Math.abs(brand!.y - menu!.y)).toBeLessThan(5);
-    for (const percent of [100, 200]) {
+    for (const [width, percent] of [[280, 100], [280, 200], [810, 100], [810, 200]]) {
+      await page.setViewportSize({ width, height: 800 });
       await page.evaluate(size => { document.documentElement.style.fontSize = size + "%"; }, percent);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(280);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       // The acronym and the award name may stack but should each fit one line.
-      const lines = await page.locator("h1").evaluate(heading =>
-        heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight));
+      const lines = await page.locator("h1").evaluate(heading => {
+        const name = getComputedStyle(heading.querySelector("span, bdi")!);
+        const gap = name.display === "block" ? parseFloat(name.marginBlockStart) : 0;
+        return (heading.getBoundingClientRect().height - gap) / parseFloat(getComputedStyle(heading).lineHeight);
+      });
       expect(lines).toBeLessThan(2.1);
       await expect(page.locator(".footer-copyright")).toBeVisible();
     }

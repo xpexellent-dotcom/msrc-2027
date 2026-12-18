@@ -125,7 +125,9 @@ html[lang="ar"]:has(.site-header) .footer-directory-group h2 { letter-spacing: 0
 @media (min-width: 560px) { .wordmark-logo { block-size: 36px; } }
 @media (min-width: 701px) { .brand-icon { inline-size: 56px; block-size: 56px; } }
 @media (max-width: 800px) { .speaker-preview-card { inline-size: min(80vw, 25rem); } }
-@media (max-width: 700px) { .footer-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 2rem; } }
+@container footer (width < 38rem) {
+  .footer-directory { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 3rem 2rem; }
+}
 @media (max-width: 480px) {
   .speaker-preview-card { inline-size: 82vw; }
   .speaker-preview-content { padding: 1.25rem; }

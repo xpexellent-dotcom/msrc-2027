@@ -28,6 +28,15 @@
   at phone sizes. Verified the close icon, RTL trademark order and enlarged
   Awards heading after corrections. Local logs and previews are in
   `.tools/awards/`. Physical phones and hosted release are NOT TESTED.
+- PR #177 exposed a stylesheet preload warning on WebKit and contact button
+  overflow on the Awards page at 200% text on tablets. Moved the Awards
+  styles into the shared bundle and made the layout and footer columns
+  respond to text size. Added an 810px regression case alongside 280px.
+  After the fixes, `pnpm build`, `pnpm exec tsc --noEmit` and targeted ESLint
+  passed. Playwright passed all 8 Awards cases and 42 targeted discovery
+  cases with iPhone, iPad and four social user-agent profiles in WebKit.
+  Both protected preview routes in both languages were checked on the first
+  PR revision. Verify the final revision and serving deployment separately.
 - Next, add approved category and eligibility copy when available. No changes
   to live workflows, account activation, analytics collection or deployment.
 
