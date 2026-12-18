@@ -53,7 +53,7 @@ for (const locale of ["en", "ar"] as const) {
 
   test(`${locale} public documents keep their baseline policy across static and published content routes`, async ({ page }) => {
     const { routes } = JSON.parse(readFileSync(".next/prerender-manifest.json", "utf8"));
-    for (const path of ["/dates-venue", "/participate", "/workshops", "/hackathon", "/3mt", "/abstracts", "/privacy", "/privacy/v1.0", "/terms", "/terms/v1.0"]) {
+    for (const path of ["/dates-venue", "/participate", "/workshops", "/hackathon", "/3mt", "/awards", "/abstracts", "/privacy", "/privacy/v1.0", "/terms", "/terms/v1.0"]) {
       expect(routes[`/${locale}${path}`], `${locale}${path} remains SSG`).toBeDefined();
     }
     // CMS collections serve cached public snapshots. They must not preserve a

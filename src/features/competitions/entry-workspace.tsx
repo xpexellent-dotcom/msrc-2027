@@ -189,10 +189,11 @@ export function EntryWorkspace({ locale, kind, initial }: { locale: Locale; kind
       : thesis !== null && Object.values(thesis.declarations).every(Boolean) && thesis.narrative.trim() !== "" && thesis.presenter.trim() !== "" && thesis.affiliation.trim() !== "");
   const fieldDisabled = pending || preview || locked || !entryOpen || !isLead;
   const statusLabel = (status: string) => (copy.status as Record<string, string>)[status] ?? (status === "ineligible" ? copy.status.rejected : copy.status.submitted);
+  const kindLabel = (option: CompetitionKind) => option === "hackathon" ? <bdi lang="en" dir="ltr">{copy[option]}</bdi> : copy[option];
   return <div className="competition-workspace" data-testid="competition-workspace">
     {result.profileComplete !== true ? <ProfileSubmissionGate locale={locale} /> : null}
     <nav className="competition-kind-nav" aria-label={copy.title}>
-      {(["hackathon", "three_minute_thesis"] as const).map((option) => <a key={option} href={`/${locale}/entries?kind=${option}`} aria-current={kind === option ? "page" : undefined}>{copy[option]}</a>)}
+      {(["hackathon", "three_minute_thesis"] as const).map((option) => <a key={option} href={`/${locale}/entries?kind=${option}`} aria-current={kind === option ? "page" : undefined}>{kindLabel(option)}</a>)}
     </nav>
     <aside className="participant-account-card competition-guidance"><p>{kind === "hackathon" ? copy.guidance : copy.postgraduate}</p></aside>
     {kind === "hackathon" ? <section className="participant-account-card" data-testid="hackathon-profile"><h2>{framework.profile}</h2>
@@ -207,7 +208,7 @@ export function EntryWorkspace({ locale, kind, initial }: { locale: Locale; kind
       {settings.applicationDeadline ? <p>{framework.deadline}: <bdi>{new Date(settings.applicationDeadline).toLocaleString(locale, { timeZone: "Asia/Riyadh", timeZoneName: "short" })}</bdi></p> : null}
     </section> : null}
     <section className="participant-account-card">
-      <h2>{copy[kind]}</h2>
+      <h2>{kindLabel(kind)}</h2>
       {!entryOpen ? <p role="status">{copy.windowClosed}</p> : null}
       {!entries.length ? <p>{copy.empty}</p> : <ul className="competition-list">{entries.map((entry) => <li key={entry.id}>
         <div><strong lang="en" dir="ltr">{entry.document.title || copy.newDraft}</strong><span>{statusLabel(entry.status)}</span></div>

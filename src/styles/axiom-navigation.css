@@ -268,10 +268,11 @@
 .axiom-header .wordmark-logo--light { display: none; }
 .axiom-header[data-header-tone="light"] .wordmark-logo--dark { display: none; }
 .axiom-header[data-header-tone="light"] .wordmark-logo--light { display: block; }
+.brand-word sup { margin-inline-start: .16em; font: 600 .54em/0 var(--font-interface); top: -.68em; }
 .brand-word { font-family: var(--font-fraunces), Georgia, serif; font-weight: 600; font-size: 1.3rem; line-height: 1.2; letter-spacing: .01em; white-space: nowrap; }
 .axiom-header :is(.desktop-nav > .header-nav-item > a, .header-dropdown-toggle, .language-switch, .menu-toggle) { color: var(--header-ink); transition: border-color 180ms ease, box-shadow 180ms ease; }
 .axiom-header[data-header-tone="light"] :is(.menu-toggle, .header-mobile-language .language-switch) { border-color: rgb(59 30 109 / .4); }
-.axiom-header .menu-toggle[aria-expanded="true"] { color: var(--color-purple); }
+.axiom-header[data-menu-open="true"] .menu-toggle[aria-expanded="true"] { color: var(--color-purple); }
 .axiom-header .header-primary-action-wrap { pointer-events: auto; }
 @container navigation (width < 35rem) { .axiom-header .header-primary-action-wrap { display: none; } }
 @media (hover: hover) and (pointer: fine) {
@@ -293,4 +294,7 @@
   .axiom-header[data-header-tone="light"] { --header-ink: LinkText; --header-highlight: Highlight; }
 }
 
-@container navigation (width < 20rem) { .axiom-header .brand-word { font-size: min(1.125rem, 6.5cqi); } .axiom-header .wordmark { gap: .35rem; } }
+@container navigation (width < 20rem) {
+  .axiom-header .brand-word { font-size: min(1.125rem, 6cqi); }
+  .axiom-header .wordmark { gap: 4px; padding-inline-end: 0; }
+}

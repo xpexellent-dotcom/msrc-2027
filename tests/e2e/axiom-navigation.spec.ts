@@ -187,7 +187,7 @@ for (const locale of ["en", "ar"] as const) {
       }
     }
     await options.last().click();
-    await expect(page).toHaveURL(new RegExp(`/${locale}/3mt$`));
+    await expect(page).toHaveURL(new RegExp(`/${locale}/awards$`));
     await expect(page.getByRole("main")).toBeFocused();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
@@ -203,7 +203,11 @@ for (const locale of ["en", "ar"] as const) {
     await participation.hover();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(research).toBeVisible();
-    await page.getByRole("heading", { level: 1 }).click();
+    // The sixth menu item now covers the centre of the Speakers heading.
+    // Click the exposed inline-start edge of the heading to dismiss the menu.
+    const heading = page.getByRole("heading", { level: 1 });
+    const bounds = (await heading.boundingBox())!;
+    await heading.click({ position: { x: locale === "en" ? 10 : bounds.width - 10, y: 10 } });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await participation.hover();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -237,7 +241,7 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.getByRole("main")).toBeFocused();
   });
 
-  test(`${locale} navigation lists all five paths and the closed registration destination`, async ({ page, isMobile }) => {
+  test(`${locale} navigation lists the five paths and MSRC Awards under Participate`, async ({ page, isMobile }) => {
     await page.goto(`/${locale}`);
     await settle(page);
     await expect(page.locator(".header-primary-action")).toHaveAttribute("aria-haspopup", "dialog");
@@ -245,9 +249,11 @@ for (const locale of ["en", "ar"] as const) {
     const order = ["participate", "program", "speakers", "sponsors", "dates-venue", "team", "contact"];
     const topLinks = page.locator(".desktop-nav > .header-nav-item > a");
     expect(await topLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(order.map((route) => `/${locale}/${route}`));
-    const expected = ["/registration", "/abstracts", "/workshops", "/hackathon", "/3mt"];
+    const expected = ["/registration", "/abstracts", "/workshops", "/hackathon", "/3mt", "/awards"];
     if (isMobile) {
       await page.locator(".menu-toggle").click();
+      const close = page.locator(".menu-toggle[aria-expanded=true]");
+      await expect.poll(() => close.evaluate(button => getComputedStyle(button).color !== getComputedStyle(button).backgroundColor)).toBe(true);
       for (const href of expected) await expect(page.locator(`.mobile-nav-children a[href="/${locale}${href}"]`)).toBeVisible();
       await expect(page.locator(`.mobile-menu a[href="/${locale}/team"]`)).toBeVisible();
       await expect(page.locator(".header-mobile-language .language-switch")).toBeVisible();

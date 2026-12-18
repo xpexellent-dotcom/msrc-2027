@@ -5,11 +5,13 @@ import { editionPhotoFocus } from "@/content/edition-photo-framing";
 // the review; provenance and original source boundaries remain in docs/media/.
 const photo = (file: string) => `/media/msrc-demo/${file}`;
 
+export const awardsPhoto = { src: "/media/editions/2026/photo-9.webp", edition: 2026, width: 1663, height: 1111, objectPosition: editionPhotoFocus["2026-9"], alt: { en: "Four people holding an award and certificate on the MSRC 2026 stage.", ar: "أربعة أشخاص يحملون جائزة وشهادة على منصة مؤتمر ٢٠٢٦." }, caption: { en: "A moment to celebrate.", ar: "لحظة نحتفي بها." } } as const;
+
 export const demoImages = {
   pathways: [photo("attend-audience.jpg"), photo("share-research-manar-2560.jpg"), photo("learn-doing-manar-2529.jpg"), "/media/editions/2026/build-on-an-idea.webp", photo("three-minute-talk.jpg")],
   programme: photo("programme-panel.jpg"),
   gallery: [
-    { src: "/media/editions/2026/photo-9.webp", edition: 2026, width: 1663, height: 1111, objectPosition: editionPhotoFocus["2026-9"], alt: { en: "Four people holding an award and certificate on the MSRC 2026 stage.", ar: "أربعة أشخاص يحملون جائزة وشهادة على منصة مؤتمر ٢٠٢٦." }, caption: { en: "A moment to celebrate.", ar: "لحظة نحتفي بها." } },
+    awardsPhoto,
     { src: "/media/editions/2026/photo-4.webp", edition: 2026, width: 1733, height: 1014, objectPosition: editionPhotoFocus["2026-4"], alt: { en: "A researcher discussing a digital poster with attendees at MSRC 2026.", ar: "باحث يناقش ملصقًا رقميًا مع الحضور في مؤتمر ٢٠٢٦." }, caption: { en: "Research, shared.", ar: "أبحاث نتشاركها." } },
     { src: "/media/editions/2026/photo-6.webp", edition: 2026, width: 1977, height: 1109, objectPosition: editionPhotoFocus["2026-6"], alt: { en: "Four speakers in a seated discussion on the MSRC 2026 stage.", ar: "أربعة متحدثين في نقاش على منصة مؤتمر ٢٠٢٦." }, caption: { en: "A community in conversation.", ar: "مجتمع يجمعه الحوار." } },
     { src: "/media/editions/2025/photo-3.webp", edition: 2025, width: 743, height: 582, objectPosition: editionPhotoFocus["2025-3"], alt: { en: "Three people discussing a digital research poster at MSRC 2025.", ar: "ثلاثة أشخاص يناقشون ملصقًا بحثيًا رقميًا في مؤتمر ٢٠٢٥." }, caption: { en: "Ideas become conversations.", ar: "أفكار تفتح باب الحوار." } },

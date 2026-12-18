@@ -17,6 +17,8 @@ import { ConferenceDayLinks } from "@/components/conference-day-links";
 import { MediaImage } from "@/components/media-image";
 import { AmbientArtwork } from "@/components/ambient-artwork";
 import { datesVenueCopy } from "@/content/dates-venue";
+import { awardsCopy } from "@/content/awards";
+import { sparkName } from "@/content/competition-brands";
 import { participationBenefitIcons, participationPathDescriptions } from "@/content/participation-copy";
 import { BenefitArtwork } from "@/components/benefit-artwork";
 import { JourneyArtwork, type JourneyArtworkMotif } from "@/components/journey-artwork";
@@ -89,14 +91,21 @@ export function ExperienceIntro({ locale, page, announcement, children }: { loca
   const intro = copy.pages[page];
   const photo = experiencePhotos[page];
   const lines = intro.title.split("\n");
+  const accentStart = intro.title.lastIndexOf(" ") + 1;
   return <section data-header-section={photo ? "dark" : "light"} className={`experience-intro experience-intro--${page}${photo ? " premium-photo-hero fluid-journey-hero" : ""}`} data-publication-pending={announcement ? true : undefined} aria-labelledby="experience-title">
     {photo ? <div className="premium-hero-image" aria-hidden="true"><Image src={photo.startsWith("/") ? photo : `/media/msrc-demo/${photo}`} alt="" fill sizes="100vw" priority /></div> : null}
     <Container>
-      <nav aria-label={copy.breadcrumb} className="experience-breadcrumb"><ol><li><Link href={`/${locale}`}>{copy.home}</Link></li><li><span aria-hidden="true">/</span><span aria-current="page">{intro.label}</span></li></ol></nav>
+      <nav aria-label={copy.breadcrumb} className="experience-breadcrumb"><ol><li><Link href={`/${locale}`}>{copy.home}</Link></li><li><span aria-hidden="true">/</span><span aria-current="page">{page === "hackathon" ? <bdi lang="en" dir="ltr">{sparkName}</bdi> : intro.label}</span></li></ol></nav>
       <div className="experience-intro-grid">
         <div>
           {page === "hackathon" ? <p className="hackathon-hero-label"><span aria-hidden="true" />{locale === "ar" ? "الهاكاثون الطبي" : "MEDICAL HACKATHON"} · <bdi>MSRC 2027</bdi></p> : null}
-          <h1 id="experience-title">{lines.map((line, index) => <span key={line} className={page !== "hackathon" && index === lines.length - 1 ? "premium-title-accent" : undefined}>{index > 0 ? <><br />{" "}</> : null}{page === "hackathon" && index === lines.length - 1 ? <>{line.slice(0, line.lastIndexOf(" ") + 1)}<span className="hackathon-title-word">{line.slice(line.lastIndexOf(" ") + 1)}</span></> : line}</span>)}</h1>
+          <h1 id="experience-title">
+            {page === "hackathon" ? (
+              <bdi lang="en" dir="ltr">{intro.title.slice(0, accentStart)}<span className="hackathon-title-word">{intro.title.slice(accentStart)}</span></bdi>
+            ) : lines.map((line, index) => (
+              <span key={line} className={index === lines.length - 1 ? "premium-title-accent" : undefined}>{index > 0 ? <><br />{" "}</> : null}{line}</span>
+            ))}
+          </h1>
           {announcement ? <p className="experience-publication-status">{announcement}</p> : null}<p className="experience-lead">{intro.lead}</p>{children ? <div className="fluid-journey-hero-actions">{children}</div> : null}
         </div>
         <div className="experience-intro-art">{page === "hackathon" ? <HackathonTechArt /> : page === "program" ? <div className="program-date-panel" role="group" aria-label={conferenceConfig.dates ? datesVenueCopy[locale].datesHeading : conferenceConfig.monthLabel[locale]}><ConferenceDayLinks locale={locale} />{conferenceConfig.dates ? <a className="text-link program-calendar-link" href={`/${locale}/msrc-2027.ics`} download="msrc-2027.ics">{datesVenueCopy[locale].addToCalendar}</a> : null}</div> : showsEventFacts(page) ? <div className="experience-location"><span dir="ltr">MSRC / 2027</span><span>{copy.dates}</span><span>{copy.location}</span></div> : null}</div>
@@ -309,6 +318,13 @@ export function MediaCard({ locale, record, session }: { locale: Locale; record:
 
 export function ParticipateExperience({ locale }: { locale: Locale }) {
   const copy = experienceCopy[locale];
+  const awards = awardsCopy[locale];
+  const destinations = [
+    ...participationPaths.map((path) => ({
+      ...path, label: copy.pages[path.id].label, description: participationPathDescriptions[locale][path.id],
+    })),
+    { id: "awards", href: "/awards", icon: "14-awards", label: awards.name, description: awards.summary } as const,
+  ];
   const options = locale === "ar" ? "استكشف مسارات المشاركة" : "Explore ways to participate";
   return <>
     <ExperienceIntro locale={locale} page="participate" />
@@ -319,11 +335,14 @@ export function ParticipateExperience({ locale }: { locale: Locale }) {
     <section id="participation-options" tabIndex={-1} className="participation-hub" aria-label={copy.pages.participate.label}>
       <Container>
         <div className="participation-paths">
-          {participationPaths.map((path) => (
+          {destinations.map((path) => (
             <article className={`participation-path participation-path--${path.id}`} key={path.id} id={path.id === "threeMinuteThesis" ? "three-minute-thesis" : path.id} tabIndex={-1}>
               <Link className="participation-path-link" href={`/${locale}${path.href}`}>
                 <span className="participation-path-icon" aria-hidden="true"><BrandIcon name={path.icon} size={96} /></span>
-                <div className="participation-path-copy"><h2>{copy.pages[path.id].label}</h2><p>{participationPathDescriptions[locale][path.id]}</p></div>
+                <div className="participation-path-copy">
+                  <h2>{path.id === "hackathon" ? <bdi lang="en" dir="ltr">{path.label}</bdi> : path.label}</h2>
+                  <p>{path.description}</p>
+                </div>
                 <Arrow />
               </Link>
             </article>
@@ -381,12 +400,12 @@ export function JourneyExperience({ locale, journey, workshops: approvedWorkshop
 
 const journeyActionCopy = {
   en: {
-    primary: { registration: "Sign up for MSRC", submissions: "Submit your abstract", workshops: "Explore workshops", hackathon: "Enter the hackathon", threeMinuteThesis: "Enter 3MT" },
+    primary: { registration: "Sign up for MSRC", submissions: "Submit your abstract", workshops: "Explore workshops", hackathon: `Enter ${sparkName}`, threeMinuteThesis: "Enter 3MT" },
     resources: "Your next move.", ticket: "View my ticket", ticketPending: "Tickets will be available after registration opens and your place is confirmed by email.",
     guidelines: "View submission guidelines", requirements: "Review participation requirements", faq: "Frequently asked questions", brochure: "Download the program", brochurePending: "The program brochure will be available once published.",
   },
   ar: {
-    primary: { registration: "سجّل في MSRC", submissions: "قدّم ملخصك البحثي", workshops: "استكشف ورش العمل", hackathon: "شارك في الهاكاثون", threeMinuteThesis: "شارك في 3MT" },
+    primary: { registration: "سجّل في MSRC", submissions: "قدّم ملخصك البحثي", workshops: "استكشف ورش العمل", hackathon: <span>شارك في <bdi lang="en" dir="ltr">{sparkName}</bdi></span>, threeMinuteThesis: "شارك في 3MT" },
     resources: "خطوتك التالية.", ticket: "عرض تذكرتي", ticketPending: "ستتاح التذاكر بعد فتح التسجيل وتأكيد مقعدك عبر البريد الإلكتروني.",
     guidelines: "عرض إرشادات التقديم", requirements: "مراجعة متطلبات المشاركة", faq: "الأسئلة الشائعة", brochure: "تنزيل البرنامج", brochurePending: "سيتاح كتيّب البرنامج بعد نشره.",
   },

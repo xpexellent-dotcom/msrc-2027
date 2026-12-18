@@ -1,3 +1,5 @@
+import { ConferenceWordmark } from "@/components/brand/conference-wordmark";
+import { conferenceWordmark } from "@/content/brand-identity";
 import { Link } from "@/components/ui/link";
 import Image from "next/image";
 import { SocialLinksRow } from "@/components/social-links-row";
@@ -15,6 +17,7 @@ export const footerCopy = {
     groups: ["The conference", "Take part", "Information"],
     designSystem: "Design system preview",
     soon: "Soon",
+    rights: "All rights reserved.",
   },
   ar: {
     description: "المؤتمر الخامس لأبحاث طلاب الطب.",
@@ -24,12 +27,13 @@ export const footerCopy = {
     groups: ["المؤتمر", "المشاركة", "معلومات"],
     designSystem: "معاينة نظام التصميم",
     soon: "قريبًا",
+    rights: "جميع الحقوق محفوظة.",
   },
 } as const;
 
 const directoryGroups = [
   ["home", "dates", "program", "speakers", "teams"],
-  ["workshops", "participation", "research", "sponsors", "gallery"],
+  ["workshops", "participation", "research", "hackathon", "awards", "sponsors", "gallery"],
   ["announcements", "faq", "contact", "privacy", "terms"],
 ] as const;
 
@@ -45,7 +49,7 @@ export function Footer({locale, showDesignSystem = false}: {locale: Locale; show
             <div className="footer-brand">
               <div className="footer-wordmark" dir="ltr" aria-hidden="true">
                 <Image src={footerSeal.src} alt="" width={footerSeal.size} height={footerSeal.size} unoptimized className="footer-logo" />
-                <span className="brand-word" lang="en">MSRC’27</span>
+                <ConferenceWordmark />
               </div>
               <span className="footer-identity sr-only" dir="ltr" lang="en">MSRC<span>2027</span></span>
               <div className="footer-brand-details">
@@ -81,7 +85,7 @@ export function Footer({locale, showDesignSystem = false}: {locale: Locale; show
             </nav>
           </div>
           <div className="footer-bottom">
-            <p dir="ltr" lang="en">MSRC / 2027</p>
+            <p className="footer-copyright"><bdi dir="ltr" lang="en">{conferenceWordmark} ©</bdi> {footer.rights}</p>
             {/* ORG-038: the Research Principles Club organizes on behalf of the Faculty of Medicine, KAU. */}
             <p className="footer-organizer">{homepageNarrative[locale].organizer}</p>
             <a className="footer-return" href="#main-content">{homepageCopy[locale].backToTop}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-5 5 5-5 5 5" /></svg></a>

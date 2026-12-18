@@ -1,7 +1,9 @@
+import { sparkMark, sparkName } from "@/content/competition-brands";
+
 export const competitionCopy = {
   en: {
-    title: "My competition entries", lead: "Save your Hackathon or Three Minute Thesis entry and follow its progress.",
-    hackathon: "Hackathon", three_minute_thesis: "Three Minute Thesis", back: "My MSRC", signIn: "Sign in",
+    title: "My competition entries", lead: `Save your ${sparkName} or Three Minute Thesis entry and follow its progress.`,
+    hackathon: sparkMark, three_minute_thesis: "Three Minute Thesis", back: "My MSRC", signIn: "Sign in",
     closed: "Competition entries are not open.", notReady: "This workspace is awaiting its database release. Your sign-in is retained.",
     denied: "Sign in with your verified participant account to view your entries.", unavailable: "The workspace is temporarily unavailable. Your saved work is retained.",
     create: "Create a draft", edit: "Open entry", empty: "You have no saved entries in this pathway.", newDraft: "New draft", save: "Save draft", saving: "Saving…", saved: "Draft saved", unsaved: "Unsaved changes",
@@ -21,8 +23,8 @@ export const competitionCopy = {
     status: { draft: "Draft", submitted: "Submitted", eligibility_review: "Eligibility review", eligible: "Eligible", review: "In review", in_review: "In review", accepted: "Accepted by committee", rejected: "Not selected", withdrawn: "Withdrawn", final_material_received: "Final material received", judged: "Judged" },
   },
   ar: {
-    title: "مشاركاتي في المسابقات", lead: "احفظ مشاركتك في الهاكاثون أو مسابقة عرض الأطروحة في ثلاث دقائق وتابع حالتها.",
-    hackathon: "الهاكاثون", three_minute_thesis: "عرض الأطروحة في ثلاث دقائق", back: "حسابي في MSRC", signIn: "تسجيل الدخول",
+    title: "مشاركاتي في المسابقات", lead: `احفظ مشاركتك في هاكاثون ${sparkName} أو مسابقة عرض الأطروحة في ثلاث دقائق وتابع حالتها.`,
+    hackathon: sparkMark, three_minute_thesis: "عرض الأطروحة في ثلاث دقائق", back: "حسابي في MSRC", signIn: "تسجيل الدخول",
     closed: "تقديم المشاركات في المسابقات غير مفتوح حاليًا.", notReady: "هذه المساحة بانتظار إصدار قاعدة البيانات. لم يتم تسجيل خروجك.",
     denied: "سجّل الدخول بحساب مشارك ذي بريد إلكتروني موثّق لعرض مشاركاتك.", unavailable: "مساحة المشاركات غير متاحة مؤقتًا. تبقى أعمالك المحفوظة محفوظة.",
     create: "إنشاء مسودة", edit: "فتح المشاركة", empty: "لا توجد مشاركات محفوظة في هذا المسار.", newDraft: "مسودة جديدة", save: "حفظ المسودة", saving: "جارٍ الحفظ…", saved: "حُفظت المسودة", unsaved: "تغييرات غير محفوظة",

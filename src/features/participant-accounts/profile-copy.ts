@@ -1,7 +1,9 @@
-﻿export const profileCopy = {
+﻿import { sparkName } from "@/content/competition-brands";
+
+export const profileCopy = {
   en: {
     groups: { studies: "Studies", about: "About you", contact: "Contact", identity: "Identity document" },
-    title: "Profile details", optionalProfile: "Participant profile", lead: "Complete your profile before submitting an abstract, a hackathon entry or a Three Minute Thesis entry.",
+    title: "Profile details", optionalProfile: "Participant profile", lead: `Complete your profile before submitting an abstract, an ${sparkName} entry or a Three Minute Thesis entry.`,
     privacy: "Only you and authorized organizers can see your profile.",
     complete: "Profile complete", edit: "Edit profile", cancelEditing: "Cancel editing", progress: "Profile progress", filled: "{count} of {total} items added", loading: "Loading your profile…",
     openingEditor: "Opening your profile editor…",
@@ -22,7 +24,7 @@
   },
   ar: {
     groups: { studies: "الدراسة", about: "معلومات عنك", contact: "التواصل", identity: "وثيقة الهوية" },
-    title: "بيانات الملف الشخصي", optionalProfile: "الملف الشخصي للمشارك", lead: "أكمل ملفك الشخصي قبل تقديم ملخص بحثي أو المشاركة في الهاكاثون أو مسابقة الأطروحة في ثلاث دقائق.",
+    title: "بيانات الملف الشخصي", optionalProfile: "الملف الشخصي للمشارك", lead: `أكمل ملفك الشخصي قبل تقديم ملخص بحثي أو المشاركة في هاكاثون ${sparkName} أو مسابقة الأطروحة في ثلاث دقائق.`,
     privacy: "لا يطّلع على ملفك الشخصي إلا أنت والمنظمون المخوّلون.",
     complete: "ملفك الشخصي مكتمل", edit: "تعديل الملف الشخصي", cancelEditing: "إلغاء التعديل", progress: "اكتمال الملف الشخصي", filled: "العناصر المكتملة {count} من {total}", loading: "جارٍ تحميل ملفك الشخصي…",
     openingEditor: "جارٍ فتح محرّر الملف الشخصي…",

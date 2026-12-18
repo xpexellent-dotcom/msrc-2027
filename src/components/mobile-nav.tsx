@@ -5,10 +5,10 @@ import { Container } from "@/components/ui/container";
 import { ButtonLink } from "@/components/ui/button";
 import { ReserveSeat } from "@/components/reserve-seat";
 import { flushSync } from "react-dom";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
 
-export type NavigationLink = { href: string; label: string; children?: readonly { href: string; label: string }[] };
+export type NavigationLink = { href: string; label: string; children?: readonly { href: string; label: ReactNode }[] };
 
 /** A disclosure navigation, not a modal: native Tab order stays intact. */
 export function MobileNav({ id, label, links, locale, pathname, status, action, actionHref, animate, closing, onExited, onNavigate, reserveFocusReturn }: {
@@ -33,7 +33,7 @@ export function MobileNav({ id, label, links, locale, pathname, status, action, 
         onNavigate();
         if (pathname === link.href) document.getElementById("main-content")?.focus();
       }}>{link.label}</Link>
-      {link.children ? <div className="mobile-nav-children">{link.children.map((child) => <Link key={child.href} href={child.href}
+      {link.children ? <div className="mobile-nav-children">{link.children.map((child) => <Link key={child.href} href={child.href} aria-current={pathname === child.href ? "page" : undefined}
         onClick={onNavigate}>{child.label}</Link>)}</div> : null}
     </div>)}</nav>
   </Container></div>;

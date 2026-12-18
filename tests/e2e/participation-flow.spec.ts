@@ -50,7 +50,7 @@ for (const locale of ["en", "ar"] as const) {
       await expect(photo.locator("img")).toHaveAttribute("alt", "");
       await expect(photo.locator("img")).toHaveAttribute("src", /participate-header-v1.jpg/);
       const cards = page.locator(".participation-path-link");
-      await expect(cards).toHaveCount(5);
+      await expect(cards).toHaveCount(6);
       for (const size of ["100%", "200%"]) {
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, size);
         await page.evaluate(() => document.fonts.ready);

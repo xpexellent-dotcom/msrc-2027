@@ -6273,3 +6273,22 @@ vice chair role and the rest of the hierarchy unchanged.
 On 18 December the organizer supplied a wider portrait to replace the
 close-up and requested round frames that preserve both photos' proportions.
 Requirements SCP-02, LOC-01/03, MED-01/02 and ACC-01.
+
+## ORG-104 — MSRC Awards, MSRC Spark and the conference wordmark, 18 December 2026
+
+The organizer requested an MSRC Awards page under Participate. It recognizes
+contributions to medical research. The organizer confirmed that 2027 categories
+and eligibility remain to be announced. The categories in S3 pp30–31 remain
+proposals. No new entry path, award criteria, prize, nomination rule, judging
+decision or release is approved. Historical photographs retain their dates.
+
+The hackathon's brand is MSRC Spark, superseding the HAC-02 working name.
+Use MSRC Spark™ in prominent public labels and keep the medical hackathon
+description. Retain the /hackathon URL, internal identifiers, both tracks,
+access rules and existing workflow status. The organizer specified MSRC’27 ©
+for the wordmark and footer. Apply © beside the site lettering without
+altering the supplied seal. These display instructions do not establish
+registration, a rights transfer or institutional legal approval.
+
+Requirements SCP-02, HAC-01/02, CFG-04, REV-10, LOC-01/03, DSN-01/02, ACC-01,
+MED-01/02 and PRV-08. See [feature notes](features/awards-and-spark.md).

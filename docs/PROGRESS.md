@@ -1,5 +1,36 @@
 # Progress and session handover
 
+## 18 December 2026 — MSRC Awards, MSRC Spark™ and MSRC’27 © (ORG-104)
+
+- Added the bilingual Awards page to Participate, the participation hub, the
+  footer and public sitemap. The page recognizes research contributions, links
+  to the 2026 album and leaves 2027 categories and eligibility unannounced.
+  Applied the Spark name to public, participant and staff labels while keeping
+  existing URLs and workflow gates. Added © to both public wordmarks and the
+  footer notice. See [scope and review notes](features/awards-and-spark.md).
+- Local checks passed with Node 24.22.3 and pnpm 11.19.0. Ran
+  `pnpm install --frozen-lockfile --prefer-offline`, `pnpm lint`,
+  `pnpm typecheck`, `pnpm test` (5,967 tests across 152 files),
+  `pnpm build` (152 static pages including both Awards routes) and
+  `git diff --check`.
+- Ran `pnpm exec playwright test` with targeted filters. Awards, Spark,
+  navigation, Contact, hub reflow, public CSP and hackathon artwork passed
+  48 cases with 8 device-specific skips. The homepage tile matrix passed
+  2 more. The sixth row covered the old test's outside-click target. Moved
+  that click to the exposed edge of the same heading and verified dismissal
+  in both languages. Ran the real-user navigation config separately after
+  a local port conflict. All 10 first-activation cases passed on Chromium
+  and WebKit including phone and tablet emulation.
+- Synthetic Playwright checks passed for the participant profile (8), entries
+  (4), staff competitions (8) and staff roles, dashboards and mobile layouts
+  (8 with 2 device-specific skips). No live submissions or communications.
+  Visual checks covered English and Arabic from 280 to 1440px with 200% text
+  at phone sizes. Verified the close icon, RTL trademark order and enlarged
+  Awards heading after corrections. Local logs and previews are in
+  `.tools/awards/`. Physical phones and hosted release are NOT TESTED.
+- Next, add approved category and eligibility copy when available. No changes
+  to live workflows, account activation, analytics collection or deployment.
+
 ## 18 December 2026 — Circular chair portraits (ORG-103, MED-02, DSN-02)
 
 - Replaced Dr. Sultan Hassan Alamri's close-up with the new 617 × 874 PNG.

@@ -1,4 +1,6 @@
 import type { Locale } from "@/lib/i18n";
+import { awardsCopy } from "@/content/awards";
+import { sparkLabel, sparkMark } from "@/content/competition-brands";
 import { brandLogo } from "@/content/brand-identity";
 import type { HomepageSponsor } from "@/content/sponsor-belt";
 
@@ -14,6 +16,8 @@ export type PublicPage = Readonly<{
 /** S1 SCP-02: full future public sitemap; it does not claim empty pages exist. */
 export const publicSitemap = [
   { id: "research", path: "/abstracts", label: { en: "Research competition", ar: "مسابقة الأبحاث" }, previewHref: "/abstracts" },
+  { id: "hackathon", path: "/hackathon", label: sparkLabel, previewHref: "/hackathon" },
+  { id: "awards", path: "/awards", label: { en: awardsCopy.en.name, ar: awardsCopy.ar.name }, previewHref: "/awards" },
   { id: "home", path: "/", label: { en: "Home", ar: "الرئيسية" }, previewHref: "/" },
   { id: "dates", path: "/dates-venue", label: { en: "Dates & venue", ar: "المواعيد والمقر" }, previewHref: "/dates-venue" },
   { id: "program", path: "/program", label: { en: "Program", ar: "البرنامج" }, previewHref: "/program" },
@@ -80,7 +84,7 @@ export const homepageCopy: Record<Locale, HomepageCopy> = {
       { category: "Attend", title: "Be part of the conversation", description: "Meet the people asking the next questions in medicine.", href: "/registration" },
       { category: "Research competition", title: "Share your research", description: "Present completed research and discuss your scientific findings.", href: "/abstracts" },
       { category: "Workshops", title: "Learn by doing", description: "Build practical skills through hands-on learning.", href: "/workshops" },
-      { category: "Hackathon", title: "Build on an idea", description: "Turn research into practice, or advance the way medical students do research.", href: "/hackathon" },
+      { category: sparkMark, title: "Build on an idea", description: "Turn research into practice, or advance the way medical students do research.", href: "/hackathon" },
     ],
     programEyebrow: "3 / The experience", programTitle: "Ideas take\nthe stage.",
     programBody: "Research presentations, scientific conversations, and practical learning. The full schedule will follow when confirmed.",
@@ -109,7 +113,7 @@ export const homepageCopy: Record<Locale, HomepageCopy> = {
       { category: "الحضور", title: "كن جزءًا من الحوار", description: "التقِ بمن يطرحون أسئلة الطب القادمة.", href: "/registration" },
       { category: "مسابقة الأبحاث", title: "شارك بحثك", description: "اعرض بحثًا مكتملًا وناقش نتائجك العلمية.", href: "/abstracts" },
       { category: "ورش العمل", title: "تعلّم بالممارسة", description: "طوّر مهاراتك العملية بالتعلّم التطبيقي.", href: "/workshops" },
-      { category: "الهاكاثون", title: "ابنِ على فكرتك", description: "حوّل البحث إلى تطبيق، أو طوّر طريقة إجراء طلاب الطب لأبحاثهم.", href: "/hackathon" },
+      { category: sparkMark, title: "ابنِ على فكرتك", description: "حوّل البحث إلى تطبيق، أو طوّر طريقة إجراء طلاب الطب لأبحاثهم.", href: "/hackathon" },
     ],
     programEyebrow: "٣ / تجربة المؤتمر", programTitle: "أفكار\nعلى المنصّة.",
     programBody: "عروض أبحاث، وحوارات علمية، وتعلّم عملي. سنعلن الجدول الكامل بعد تأكيده.",
